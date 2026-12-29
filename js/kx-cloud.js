@@ -1,6 +1,7 @@
 /* ============================================================================
-   Korvexa Cloud ERP v12 — Production Hybrid Cloud & Relational Sync Engine
-   Configured for: https://gbmblmkgbipyrbokdrdb.supabase.co
+   Korvexa Cloud ERP v14.0 — Production Hybrid Cloud & PostgreSQL Sync Engine
+   Full Replacement: Auth, RPC Onboarding, Team Invites, Direct Table CRUD,
+   and Automatic Push/Pull Sync with Offline Queue
    ============================================================================ */
 (function () {
   'use strict';
@@ -13,12 +14,11 @@
 
   const CFG_KEY = 'kx_cloud_cfg';
   const SESSION_KEY = 'kx_sb_session';
+  const QUEUE_KEY = 'kx_cloud_sync_queue';
 
   let cfg = null;
   try { cfg = JSON.parse(localStorage.getItem(CFG_KEY) || 'null'); } catch (e) { cfg = null; }
-  if (!cfg || !cfg.url || !cfg.key) {
-    cfg = { url: DEFAULT_URL, key: DEFAULT_ANON_KEY };
-  }
+  if (!cfg || !cfg.url || !cfg.key) cfg = { url: DEFAULT_URL, key: DEFAULT_ANON_KEY };
 
   let sbSession = null;
   try { sbSession = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); } catch (e) { sbSession = null; }
@@ -61,7 +61,7 @@
     return new Error(msg);
   }
 
-  /* ---------- Self-Service Tenant Authentication (Production SaaS) ---------- */
+  /* ---------- Session Management ---------- */
   function saveSession(data, tenantInfo) {
     sbSession = {
       access_token: data.access_token,
@@ -75,12 +75,10 @@
   }
 
   Cloud.getSession = function () { return sbSession; };
+  Cloud.getTenantId = function () { return sbSession && sbSession.tenant ? sbSession.tenant.id : null; };
 
-  /** 1. تسجيل منشأة جديدة بالكامل في Supabase وتأسيس شجرة الحسابات والعملات */
   Cloud.signupTenant = async function ({ companyAr, companyEn, ownerName, email, password, country, currency, lang }) {
     const url = Cloud.getUrl(), key = Cloud.getKey();
-
-    // أ) إنشاء مستخدم في Supabase Auth
     const res = await fetch(url + '/auth/v1/signup', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'apikey': key },
@@ -92,18 +90,11 @@
     });
     if (!res.ok) throw await parseError(res);
     const authData = await res.json();
-    if (!authData.access_token) {
-      throw new Error('تم إنشاء الحساب، يرجى التحقق من إعدادات Auth في Supabase.');
-    }
+    if (!authData.access_token) throw new Error('تم إنشاء الحساب، يرجى التحقق من إعدادات Auth في Supabase.');
 
-    // ب) استدعاء دالة RPC لتأسيس المنشأة وشجرة الحسابات والعملات تلقائياً
     const rpcRes = await fetch(url + '/rest/v1/rpc/register_new_tenant', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'apikey': key,
-        'Authorization': 'Bearer ' + authData.access_token
-      },
+      headers: { 'Content-Type': 'application/json', 'apikey': key, 'Authorization': 'Bearer ' + authData.access_token },
       body: JSON.stringify({
         p_company_name_ar: companyAr,
         p_company_name_en: companyEn || companyAr,
@@ -116,14 +107,12 @@
     if (!rpcRes.ok) throw await parseError(rpcRes);
     const tenantId = await rpcRes.json();
 
-    // ج) جلب بيانات المنشأة كاملة وحفظ الجلسة
     saveSession(authData, { id: tenantId });
     const tenant = await Cloud.fetchMyTenant();
     saveSession(authData, tenant);
     return sbSession;
   };
 
-  /** 2. تسجيل دخول مستخدم إلى منشأته */
   Cloud.loginUser = async function (email, password) {
     const res = await fetch(Cloud.getUrl() + '/auth/v1/token?grant_type=password', {
       method: 'POST',
@@ -135,6 +124,7 @@
     saveSession(authData, null);
     const tenant = await Cloud.fetchMyTenant();
     saveSession(authData, tenant);
+    Cloud.flushQueue().catch(() => {});
     return sbSession;
   };
 
@@ -143,7 +133,6 @@
     localStorage.removeItem(SESSION_KEY);
   };
 
-  /** تجديد التوكن تلقائياً عند انتهاء صلاحيته */
   async function ensureToken() {
     if (sbSession && sbSession.access_token) {
       if (sbSession.expires_at > Date.now() + 30000) return sbSession.access_token;
@@ -160,10 +149,10 @@
         }
       }
     }
-    throw new Error('انتهت الجلسة، يرجى تسجيل الدخول مرة أخرى');
+    throw new Error('انتهت الجلسة السحابية، يرجى تسجيل الدخول مرة أخرى');
   }
 
-  /* ---------- Relational PostgreSQL API (Production Tables) ---------- */
+  /* ---------- Relational PostgreSQL REST Wrapper ---------- */
   Cloud.table = function (tableName) {
     async function req(method, query, body, prefer) {
       const token = await ensureToken();
@@ -191,20 +180,226 @@
     };
   };
 
-  /** جلب بيانات المنشأة الحالية للمستخدم المسجل */
   Cloud.fetchMyTenant = async function () {
     const rows = await Cloud.table('tenants').select('?select=*&limit=1');
     return (rows && rows[0]) || null;
   };
 
-  /** جلب العملات وأسعار الصرف الخاصة بالمنشأة */
-  Cloud.fetchCurrencies = async function () {
-    return Cloud.table('currencies').select('?select=*&order=is_base.desc,code.asc');
+  Cloud.fetchMyMemberProfile = async function () {
+    if (!sbSession || !sbSession.user) return null;
+    const rows = await Cloud.table('tenant_users').select(`?select=*&auth_user_id=eq.${sbSession.user.id}&limit=1`);
+    return (rows && rows[0]) || null;
   };
 
-  /** مزامنة البيانات الأساسية من السحابة إلى IndexedDB المحلي عند فتح التطبيق */
+  Cloud.inviteMember = async function ({ fullName, email, role, permissions }) {
+    const url = Cloud.getUrl(), key = Cloud.getKey();
+    const adminToken = await ensureToken();
+    const tempPassword = 'Kx#' + Math.floor(100000 + Math.random() * 900000);
+
+    const res = await fetch(url + '/auth/v1/signup', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'apikey': key },
+      body: JSON.stringify({
+        email: email.trim().toLowerCase(),
+        password: tempPassword,
+        data: { full_name: fullName, invited_by: sbSession.user.email }
+      })
+    });
+    if (!res.ok) throw await parseError(res);
+    const newAuth = await res.json();
+    const newUserId = newAuth.user && newAuth.user.id;
+    if (!newUserId) throw new Error('تعذر إنشاء حساب المستخدم السحابي');
+
+    const rpcRes = await fetch(url + '/rest/v1/rpc/add_tenant_member', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'apikey': key, 'Authorization': 'Bearer ' + adminToken },
+      body: JSON.stringify({
+        p_auth_user_id: newUserId,
+        p_full_name: fullName,
+        p_email: email.trim().toLowerCase(),
+        p_role: role || 'cashier',
+        p_permissions: permissions || []
+      })
+    });
+    if (!rpcRes.ok) throw await parseError(rpcRes);
+
+    fetch(url + '/auth/v1/recover', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'apikey': key },
+      body: JSON.stringify({ email: email.trim().toLowerCase() })
+    }).catch(() => {});
+
+    return {
+      email: email.trim().toLowerCase(),
+      tempPassword: tempPassword,
+      loginUrl: window.location.origin + window.location.pathname.replace(/[^/]*$/, 'login.html')
+    };
+  };
+
+  Cloud.updateMyCredentials = async function ({ newPassword, newEmail, fullName, phone }) {
+    const url = Cloud.getUrl(), key = Cloud.getKey();
+    const token = await ensureToken();
+
+    const authPatch = {};
+    if (newPassword) authPatch.password = newPassword;
+    if (newEmail && newEmail !== sbSession.user.email) authPatch.email = newEmail.trim().toLowerCase();
+
+    if (Object.keys(authPatch).length > 0) {
+      const res = await fetch(url + '/auth/v1/user', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', 'apikey': key, 'Authorization': 'Bearer ' + token },
+        body: JSON.stringify(authPatch)
+      });
+      if (!res.ok) throw await parseError(res);
+      sbSession.user = await res.json();
+      localStorage.setItem(SESSION_KEY, JSON.stringify(sbSession));
+    }
+
+    const memberPatch = { must_change_password: false };
+    if (fullName) memberPatch.full_name = fullName;
+    if (phone !== undefined) memberPatch.phone = phone;
+    if (newEmail) memberPatch.email = newEmail.trim().toLowerCase();
+
+    await Cloud.table('tenant_users').update(`?auth_user_id=eq.${sbSession.user.id}`, memberPatch);
+    return true;
+  };
+
+  /* ---------- Real-Time Push & Offline Sync Queue ---------- */
+  function loadQueue() {
+    try { return JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]'); } catch (e) { return []; }
+  }
+  function saveQueue(q) {
+    localStorage.setItem(QUEUE_KEY, JSON.stringify(q));
+  }
+
+  /** Push a record immediately to PostgreSQL, or queue if offline */
+  Cloud.pushRecord = async function (tableName, payload, conflictCol) {
+    const tid = Cloud.getTenantId();
+    if (!tid) return false;
+    const row = Object.assign({ tenant_id: tid }, payload);
+    try {
+      await Cloud.table(tableName).upsert([row], conflictCol);
+      return true;
+    } catch (e) {
+      const q = loadQueue();
+      q.push({ table: tableName, row: row, conflict: conflictCol, ts: Date.now() });
+      saveQueue(q);
+      console.warn('[Cloud Queue] Saved offline for sync:', tableName, e.message);
+      return false;
+    }
+  };
+
+  /** Push a full Journal Entry (header + lines) to PostgreSQL */
+  Cloud.pushJournalEntry = async function (entry) {
+    const tid = Cloud.getTenantId();
+    if (!tid || !entry) return false;
+    try {
+      const accounts = await Cloud.table('accounts').select('?select=id,code');
+      const codeMap = {};
+      (accounts || []).forEach(a => { codeMap[a.code] = a.id; });
+
+      const header = {
+        tenant_id: tid,
+        entry_number: entry.no || entry.id,
+        entry_date: entry.date || KX.today(),
+        description: entry.memo || '',
+        reference_type: entry.source || 'manual',
+        currency_code: (sbSession.tenant && sbSession.tenant.base_currency) || 'EGP',
+        exchange_rate: 1,
+        status: 'posted'
+      };
+      const inserted = await Cloud.table('journal_entries').upsert([header], 'tenant_id,entry_number');
+      const entryId = inserted && inserted[0] && inserted[0].id;
+      if (entryId && Array.isArray(entry.lines)) {
+        await Cloud.table('journal_lines').remove(`?entry_id=eq.${entryId}`);
+        const linesPayload = entry.lines
+          .filter(l => codeMap[l.code])
+          .map(l => ({
+            tenant_id: tid,
+            entry_id: entryId,
+            account_id: codeMap[l.code],
+            debit: Number(l.debit || 0),
+            credit: Number(l.credit || 0),
+            notes: l.memo || ''
+          }));
+        if (linesPayload.length) await Cloud.table('journal_lines').insert(linesPayload);
+      }
+      return true;
+    } catch (e) {
+      console.warn('[Cloud JE Sync]', e.message);
+      return false;
+    }
+  };
+
+  /** Push a Sales or Purchase Invoice (header + items) to PostgreSQL */
+  Cloud.pushInvoice = async function (doc, docCategory) {
+    const tid = Cloud.getTenantId();
+    if (!tid || !doc) return false;
+    try {
+      const typeMap = {
+        invoice: 'sale', pos: 'sale', sret: 'sale_return',
+        purchase: 'purchase', pret: 'purchase_return'
+      };
+      const invType = typeMap[doc.kind] || docCategory || 'sale';
+      const totals = doc.totals || {};
+      const header = {
+        tenant_id: tid,
+        invoice_number: doc.no || doc.id,
+        type: invType,
+        invoice_date: doc.date || KX.today(),
+        currency_code: (sbSession.tenant && sbSession.tenant.base_currency) || 'EGP',
+        exchange_rate: 1,
+        subtotal: Number(totals.sub || totals.net || 0),
+        tax_amount: Number(totals.tax || 0),
+        discount_amount: Number(totals.disc || 0),
+        total_amount: Number(totals.total || 0),
+        paid_amount: Number(doc.paid || 0),
+        status: doc.status === 'ملغى' ? 'cancelled' : 'posted',
+        notes: doc.note || ''
+      };
+      const inserted = await Cloud.table('invoices').upsert([header], 'tenant_id,type,invoice_number');
+      const invId = inserted && inserted[0] && inserted[0].id;
+      if (invId && Array.isArray(doc.lines)) {
+        await Cloud.table('invoice_items').remove(`?invoice_id=eq.${invId}`);
+        const itemsPayload = doc.lines.map(l => ({
+          tenant_id: tid,
+          invoice_id: invId,
+          description: l.name || l.productName || 'صنف',
+          quantity: Number(l.qty || 1),
+          unit_price: Number(l.price || 0),
+          tax_rate: Number(l.taxRate || 0),
+          line_total: Number(l.total || (l.qty * l.price) || 0)
+        }));
+        if (itemsPayload.length) await Cloud.table('invoice_items').insert(itemsPayload);
+      }
+      return true;
+    } catch (e) {
+      console.warn('[Cloud Invoice Sync]', e.message);
+      return false;
+    }
+  };
+
+  Cloud.flushQueue = async function () {
+    const q = loadQueue();
+    if (!q.length || !Cloud.getTenantId()) return 0;
+    const remaining = [];
+    let synced = 0;
+    for (const item of q) {
+      try {
+        await Cloud.table(item.table).upsert([item.row], item.conflict);
+        synced++;
+      } catch (e) {
+        remaining.push(item);
+      }
+    }
+    saveQueue(remaining);
+    return synced;
+  };
+
+  /* ---------- Pull Workspace Down from PostgreSQL ---------- */
   Cloud.syncWorkspaceDown = async function () {
     if (!sbSession || !sbSession.tenant) return false;
+    await Cloud.flushQueue();
     const tenant = sbSession.tenant;
 
     await KX.DB.saveSettings({
@@ -246,112 +441,12 @@
     return true;
   };
 
-  /* ---------- Diagnostics ---------- */
+  window.addEventListener('online', () => { Cloud.flushQueue().catch(() => {}); });
+
   Cloud.test = async function () {
-    const res = await fetch(Cloud.getUrl() + '/rest/v1/', {
-      headers: { 'apikey': Cloud.getKey() }
-    });
+    const res = await fetch(Cloud.getUrl() + '/rest/v1/', { headers: { 'apikey': Cloud.getKey() } });
     if (!res.ok) throw new Error('فشل الاتصال بخادم Supabase');
     return true;
   };
   Cloud.quietPull = async function () { return false; };
-     /* ---------- Team Management & User Profile Updates ---------- */
-
-  /** 1. جلب بيانات العضو الحالي (صلاحياته + هل يجب عليه تغيير كلمة المرور) */
-  Cloud.fetchMyMemberProfile = async function () {
-    if (!sbSession || !sbSession.user) return null;
-    const rows = await Cloud.table('tenant_users').select(`?select=*&auth_user_id=eq.${sbSession.user.id}&limit=1`);
-    return (rows && rows[0]) || null;
-  };
-
-  /** 2. إضافة مستخدم جديد للمنشأة وتوليد كلمة مرور افتراضية وإرسال دعوة لبريده */
-  Cloud.inviteMember = async function ({ fullName, email, role, permissions }) {
-    const url = Cloud.getUrl(), key = Cloud.getKey();
-    const adminToken = await ensureToken(); // توكن المدير الحالي
-
-    // توليد كلمة مرور افتراضية قوية وسهلة القراءة (مثل: Kx#849201)
-    const tempPassword = 'Kx#' + Math.floor(100000 + Math.random() * 900000);
-
-    // إنشاء حساب للمستخدم في Supabase Auth
-    const res = await fetch(url + '/auth/v1/signup', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'apikey': key },
-      body: JSON.stringify({
-        email: email.trim().toLowerCase(),
-        password: tempPassword,
-        data: { full_name: fullName, invited_by: sbSession.user.email }
-      })
-    });
-    if (!res.ok) throw await parseError(res);
-    const newAuth = await res.json();
-    const newUserId = newAuth.user && newAuth.user.id;
-    if (!newUserId) throw new Error('تعذر إنشاء حساب المستخدم السحابي');
-
-    // ربط المستخدم بمنشأة المدير عبر دالة RPC
-    const rpcRes = await fetch(url + '/rest/v1/rpc/add_tenant_member', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'apikey': key,
-        'Authorization': 'Bearer ' + adminToken
-      },
-      body: JSON.stringify({
-        p_auth_user_id: newUserId,
-        p_full_name: fullName,
-        p_email: email.trim().toLowerCase(),
-        p_role: role || 'cashier',
-        p_permissions: permissions || []
-      })
-    });
-    if (!rpcRes.ok) throw await parseError(rpcRes);
-
-    // إرسال بريد استعادة/تعيين كلمة المرور الرسمي من Supabase كإشعار إضافي لبريده
-    fetch(url + '/auth/v1/recover', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'apikey': key },
-      body: JSON.stringify({ email: email.trim().toLowerCase() })
-    }).catch(() => {});
-
-    return {
-      email: email.trim().toLowerCase(),
-      tempPassword: tempPassword,
-      loginUrl: window.location.origin + window.location.pathname.replace(/[^/]*$/, 'login.html')
-    };
-  };
-
-  /** 3. تغيير المستخدم لكلمة مروره أو بريده الإلكتروني من داخل البرنامج */
-  Cloud.updateMyCredentials = async function ({ newPassword, newEmail, fullName, phone }) {
-    const url = Cloud.getUrl(), key = Cloud.getKey();
-    const token = await ensureToken();
-
-    // أ) تحديث البريد أو كلمة المرور في Supabase Auth
-    const authPatch = {};
-    if (newPassword) authPatch.password = newPassword;
-    if (newEmail && newEmail !== sbSession.user.email) authPatch.email = newEmail.trim().toLowerCase();
-
-    if (Object.keys(authPatch).length > 0) {
-      const res = await fetch(url + '/auth/v1/user', {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          'apikey': key,
-          'Authorization': 'Bearer ' + token
-        },
-        body: JSON.stringify(authPatch)
-      });
-      if (!res.ok) throw await parseError(res);
-      const updatedUser = await res.json();
-      sbSession.user = updatedUser;
-      localStorage.setItem(SESSION_KEY, JSON.stringify(sbSession));
-    }
-
-    // ب) تحديث الاسم والهاتف وإلغاء علامة إجبار تغيير الباسوورد في tenant_users
-    const memberPatch = { must_change_password: false };
-    if (fullName) memberPatch.full_name = fullName;
-    if (phone !== undefined) memberPatch.phone = phone;
-    if (newEmail) memberPatch.email = newEmail.trim().toLowerCase();
-
-    await Cloud.table('tenant_users').update(`?auth_user_id=eq.${sbSession.user.id}`, memberPatch);
-    return true;
-  };
 })();
