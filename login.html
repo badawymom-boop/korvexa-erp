@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" id="loginHtmlRoot">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://googleapis.com">
   <link rel="preconnect" href="https://gstatic.com" crossorigin>
   <link href="https://googleapis.com" rel="stylesheet">
-  <link rel="stylesheet" href="css/korvexa.css?v=17.3">
+  <link rel="stylesheet" href="css/korvexa.css?v=17.5">
   <style>
     body.login-page {
       margin: 0;
@@ -24,7 +24,7 @@
       width: 100% !important;
     }
 
-    /* Brand Identity Cloud & Data-Grid Backdrop for Right Hero Column */
+    /* Brand Identity Cloud & Data-Grid Backdrop */
     .login-hero {
       position: relative !important;
       display: flex !important;
@@ -43,7 +43,6 @@
       background-size: 100% 100%, 100% 100%, 100% 100%, 38px 38px, 38px 38px !important;
     }
 
-    /* Decorative Glowing Orbs */
     .login-hero::before {
       content: "";
       position: absolute;
@@ -68,10 +67,7 @@
       pointer-events: none;
     }
 
-    .lh-inner, .lh-foot {
-      position: relative;
-      z-index: 2;
-    }
+    .lh-inner, .lh-foot { position: relative; z-index: 2; }
 
     .lh-pill {
       display: inline-flex;
@@ -95,16 +91,9 @@
       color: #ffffff;
     }
 
-    .login-hero h1 span {
-      color: #34d399;
-    }
+    .login-hero h1 span { color: #34d399; }
 
-    .lh-cards {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      margin-top: 10px;
-    }
+    .lh-cards { display: flex; flex-direction: column; gap: 12px; margin-top: 10px; }
 
     .lh-card {
       background: rgba(15, 23, 42, 0.68) !important;
@@ -120,19 +109,8 @@
       border-color: rgba(16, 185, 129, 0.55) !important;
     }
 
-    .lh-card b {
-      display: block;
-      font-size: 0.94rem;
-      color: #ffffff;
-      margin-bottom: 3px;
-    }
-
-    .lh-card span {
-      display: block;
-      font-size: 0.81rem;
-      color: #cbd5e1;
-      line-height: 1.5;
-    }
+    .lh-card b { display: block; font-size: 0.94rem; color: #ffffff; margin-bottom: 3px; }
+    .lh-card span { display: block; font-size: 0.81rem; color: #cbd5e1; line-height: 1.5; }
 
     .lh-foot {
       font-size: 0.78rem;
@@ -142,18 +120,105 @@
       margin-top: 24px;
     }
 
-    /* Left Panel */
+    /* Form Panel */
     .login-panel {
       display: flex !important;
       align-items: center !important;
       justify-content: center !important;
-      padding: 32px 6% !important;
+      padding: 28px 6% !important;
       background: var(--bg, #f8fafc);
     }
 
-    .login-box {
+    .login-box { width: 100%; max-width: 445px; }
+
+    .lb-top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .login-lang-btn {
+      background: #ffffff;
+      border: 1px solid var(--border, #cbd5e1);
+      color: #0f172a;
+      padding: 6px 14px;
+      border-radius: 99px;
+      font-family: inherit;
+      font-weight: 800;
+      font-size: 0.82rem;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+      transition: border-color 0.2s, background 0.2s;
+    }
+
+    .login-lang-btn:hover {
+      border-color: var(--primary, #10b981);
+      background: #f0fdf4;
+    }
+
+    /* Custom Real-Flag Country Dial Picker (Works on Windows, Mac & Mobile) */
+    .dial-picker {
+      position: relative;
+      width: 145px;
+      flex-shrink: 0;
+    }
+    .dial-btn {
       width: 100%;
-      max-width: 440px;
+      height: 100%;
+      min-height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 6px 10px;
+      background: var(--card, #ffffff);
+      border: 1px solid var(--border, #cbd5e1);
+      border-radius: 10px;
+      font-family: inherit;
+      font-weight: 800;
+      font-size: 0.85rem;
+      color: var(--text, #0f172a);
+      cursor: pointer;
+    }
+    .dial-btn img, .dial-opt img {
+      width: 22px;
+      height: 15px;
+      object-fit: cover;
+      border-radius: 2px;
+      box-shadow: 0 0 2px rgba(0,0,0,0.25);
+      flex-shrink: 0;
+    }
+    .dial-menu {
+      position: absolute;
+      top: 108%;
+      left: 0;
+      width: 235px;
+      max-height: 240px;
+      overflow-y: auto;
+      background: var(--card, #ffffff);
+      border: 1px solid var(--border, #cbd5e1);
+      border-radius: 12px;
+      box-shadow: 0 15px 35px rgba(0,0,0,0.18);
+      padding: 5px;
+      z-index: 3000;
+      display: none;
+    }
+    .dial-menu.open { display: block; }
+    .dial-opt {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.83rem;
+      font-weight: 700;
+      color: var(--text, #0f172a);
+      direction: ltr;
+    }
+    .dial-opt:hover {
+      background: rgba(16, 185, 129, 0.12);
     }
 
     .pass-wrap { position: relative; display: flex; align-items: center; }
@@ -174,28 +239,41 @@
     <div class="login-hero">
       <div class="lh-inner">
         <a href="index.html"><img src="assets/logo-full.png" alt="Korvexa Cloud ERP" style="max-width:210px;margin-bottom:16px;"></a>
-        <div class="lh-pill">🛰️ منصة سحابية متكاملة — الذكاء الاصطناعى فى ابهى صوره</div>
-        <h1>منشأتك كاملة،<br><span>في منصة واحدة</span></h1>
+        <div class="lh-pill" data-i18n="lh_pill">🛰️ منصة SaaS سحابية متكاملة — متعددة العملات واللغات</div>
+        <h1>
+          <span data-i18n="lh_h1_1">منشأتك كاملة،</span><br>
+          <span data-i18n="lh_h1_2">في منصة واحدة</span>
+        </h1>
         <div class="lh-cards">
-          <div class="lh-card"><b>🔐 دخول موحد وآمن لفريق العمل</b><span>كل موظف يدخل ببريده الإلكتروني وكلمة مروره حسب الصلاحيات التي يحددها المدير</span></div>
-          <div class="lh-card"><b>💱 محرك عملات ولغات عالمي</b><span>إصدار فواتير وتقارير مالية بأي عملة (جنيه، ريال، درهم، دولار) وبالعربية أو الإنجليزية</span></div>
-          <div class="lh-card"><b>🏛️ امتثال ضرائب الوطن العربي</b><span>22 دولة: ETA مصر، فاتورة ZATCA السعودية، FTA الإمارات — فواتير إلكترونية وQR متوافق</span></div>
+          <div class="lh-card">
+            <b data-i18n="lh_c1_t">🔐 دخول موحد وآمن لفريق العمل</b>
+            <span data-i18n="lh_c1_d">كل موظف يدخل ببريده الإلكتروني وكلمة مروره حسب الصلاحيات التي يحددها المدير</span>
+          </div>
+          <div class="lh-card">
+            <b data-i18n="lh_c2_t">💱 محرك عملات ولغات عالمي</b>
+            <span data-i18n="lh_c2_d">إصدار فواتير وتقارير مالية بأي عملة (جنيه، ريال، درهم، دولار) وبالعربية أو الإنجليزية</span>
+          </div>
+          <div class="lh-card">
+            <b data-i18n="lh_c3_t">🏛️ امتثال ضرائب الوطن العربي</b>
+            <span data-i18n="lh_c3_d">22 دولة: ETA مصر، فاتورة ZATCA السعودية، FTA الإمارات — فواتير إلكترونية وQR متوافق</span>
+          </div>
         </div>
       </div>
-      <div class="lh-foot">Korvexa Cloud Platform v17.3 — Enterprise Multi-Tenant Security</div>
+      <div class="lh-foot">Korvexa Cloud Platform v17.5 — Enterprise Multi-Tenant Security</div>
     </div>
 
     <!-- Left Column: Login & Signup Box -->
     <div class="login-panel">
       <div class="login-box">
-        <div class="lb-head" style="text-align:center;margin-bottom:14px;">
-          <img src="assets/logo-icon.png" alt="Korvexa" style="width:46px;height:46px;object-fit:contain;">
+        <div class="lb-top-bar">
+          <a href="index.html"><img src="assets/logo-icon.png" alt="Korvexa" style="width:42px;height:42px;object-fit:contain;"></a>
+          <button type="button" class="login-lang-btn" id="btnLoginLang">🌐 English</button>
         </div>
 
         <!-- Public Tabs Only (Platform Owner Tab is Hidden from Public) -->
         <div class="login-tabs" style="display:grid;grid-template-columns:1fr 1fr;">
-          <button type="button" class="lt-btn active" data-mode="tenant">🔐 تسجيل الدخول</button>
-          <button type="button" class="lt-btn" data-mode="signup">✨ تسجيل منشأة جديدة</button>
+          <button type="button" class="lt-btn active" data-mode="tenant" data-i18n="tab_login">🔐 تسجيل الدخول</button>
+          <button type="button" class="lt-btn" data-mode="signup" data-i18n="tab_signup">✨ تسجيل منشأة جديدة</button>
           <button type="button" class="lt-btn" data-mode="platform" id="tabPlatformOwner" style="display:none;">🛰️ مالك المنصة</button>
         </div>
 
@@ -204,11 +282,11 @@
         <!-- 1. Unified Email & Password Login -->
         <div id="paneTenant">
           <div class="form-group">
-            <label>البريد الإلكتروني</label>
+            <label data-i18n="lbl_email">البريد الإلكتروني</label>
             <input class="form-control" id="loginEmail" type="email" autocomplete="email" placeholder="name@company.com">
           </div>
           <div class="form-group" style="margin-top:11px;">
-            <label>كلمة المرور</label>
+            <label data-i18n="lbl_pass">كلمة المرور</label>
             <div class="pass-wrap">
               <input class="form-control" id="loginPass" type="password" autocomplete="current-password" placeholder="••••••••">
               <button type="button" class="pass-eye" id="passEye" title="إظهار / إخفاء كلمة المرور">👁️</button>
@@ -216,12 +294,12 @@
           </div>
           <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:.82rem;">
             <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-weight:700;color:var(--muted);">
-              <input type="checkbox" id="chkRemember" checked> تذكرني
+              <input type="checkbox" id="chkRemember" checked> <span data-i18n="lbl_rem">تذكرني</span>
             </label>
-            <a href="#" id="btnForgotPass" style="color:var(--primary);font-weight:700;text-decoration:none;">نسيت كلمة المرور؟</a>
+            <a href="#" id="btnForgotPass" style="color:var(--primary);font-weight:700;text-decoration:none;" data-i18n="lbl_forgot">نسيت كلمة المرور؟</a>
           </div>
-          <button type="button" class="btn btn-primary" id="btnDoLogin" style="width:100%;margin-top:14px;padding:12px;">🔓 دخول إلى النظام</button>
-          <div class="form-hint" style="margin-top:10px;text-align:center;">
+          <button type="button" class="btn btn-primary" id="btnDoLogin" style="width:100%;margin-top:14px;padding:12px;" data-i18n="btn_login">🔓 دخول إلى النظام</button>
+          <div class="form-hint" style="margin-top:10px;text-align:center;" data-i18n="login_hint">
             إذا أضافك مدير المنشأة، استخدم البريد الإلكتروني وكلمة المرور الافتراضية المرسلة إليك.
           </div>
         </div>
@@ -229,63 +307,63 @@
         <!-- 2. Admin First-Time Company Registration -->
         <div id="paneSignup" style="display:none;">
           <div class="form-group">
-            <label>اسم المنشأة / الشركة *</label>
+            <label data-i18n="su_comp">اسم المنشأة / الشركة *</label>
             <input class="form-control" id="suName" placeholder="شركة النور للتجارة والتوزيع">
           </div>
           <div class="form-group" style="margin-top:10px;">
-            <label>اسم المدير العام (Admin) *</label>
+            <label data-i18n="su_owner">اسم المدير العام (Admin) *</label>
             <input class="form-control" id="suOwnerName" placeholder="أحمد محمد">
           </div>
           <div class="form-group" style="margin-top:10px;">
-            <label>البريد الإلكتروني للعمل *</label>
+            <label data-i18n="su_email">البريد الإلكتروني للعمل *</label>
             <input class="form-control" id="suEmail" type="email" placeholder="admin@company.com">
           </div>
           <div class="form-group" style="margin-top:10px;">
-            <label>رقم الجوال / واتساب (مع مفتاح الدولة)</label>
+            <label data-i18n="su_phone">رقم الجوال / واتساب (مع مفتاح الدولة)</label>
             <div style="display:flex;gap:8px;direction:ltr;">
-              <select class="form-control" id="suDialCode" style="width:145px;flex-shrink:0;font-weight:800;">
-                <option value="+20" data-country="EG" selected>🇪🇬 +20 (مصر)</option>
-                <option value="+966" data-country="SA">🇸🇦 +966 (السعودية)</option>
-                <option value="+971" data-country="AE">🇦🇪 +971 (الإمارات)</option>
-                <option value="+965" data-country="KW">🇰🇼 +965 (الكويت)</option>
-                <option value="+974" data-country="QA">🇶🇦 +974 (قطر)</option>
-                <option value="+973" data-country="BH">🇧🇭 +973 (البحرين)</option>
-                <option value="+968" data-country="OM">🇴🇲 +968 (عُمان)</option>
-                <option value="+962" data-country="JO">🇯🇴 +962 (الأردن)</option>
-                <option value="+1" data-country="US">🇺🇸 +1 (USA)</option>
-                <option value="+44" data-country="GB">🇬🇧 +44 (UK)</option>
-              </select>
+              <!-- Real Flag Image Dropdown -->
+              <div class="dial-picker" id="dialPickerBox">
+                <input type="hidden" id="suDialCode" value="+20">
+                <button type="button" class="dial-btn" id="dialBtn">
+                  <span style="display:inline-flex;align-items:center;gap:7px;">
+                    <img id="dialFlagImg" src="https://flagcdn.com" alt="EG">
+                    <span id="dialCodeTxt">+20</span>
+                  </span>
+                  <span style="font-size:.7rem;">▾</span>
+                </button>
+                <div class="dial-menu" id="dialMenu"></div>
+              </div>
               <input class="form-control" id="suPhone" type="tel" placeholder="1001234567" style="flex:1;">
             </div>
           </div>
           <div class="form-grid" style="margin-top:10px;">
             <div class="form-group">
-              <label>مجال العمل *</label>
+              <label data-i18n="su_sec">مجال العمل *</label>
               <select class="form-control" id="suSector"></select>
             </div>
             <div class="form-group">
-              <label>الدولة والضريبة *</label>
+              <label data-i18n="su_cnt">الدولة والضريبة *</label>
               <select class="form-control" id="suCountry"></select>
             </div>
           </div>
           <div class="form-grid" style="margin-top:10px;">
             <div class="form-group">
-              <label>العملة الأساسية *</label>
+              <label data-i18n="su_curr">العملة الأساسية *</label>
               <select class="form-control" id="suCurrency">
-                <option value="EGP">🇪🇬 EGP — جنيه مصري</option>
-                <option value="SAR">🇸🇦 SAR — ريال سعودي</option>
-                <option value="AED">🇦🇪 AED — درهم إماراتي</option>
-                <option value="KWD">🇰🇼 KWD — دينار كويتي</option>
-                <option value="QAR">🇶🇦 QAR — ريال قطري</option>
-                <option value="BHD">🇧🇭 BHD — دينار بحريني</option>
-                <option value="OMR">🇴🇲 OMR — ريال عماني</option>
-                <option value="JOD">🇯🇴 JOD — دينار أردني</option>
-                <option value="USD">🇺🇸 USD — دولار أمريكي ($)</option>
-                <option value="EUR">🇪🇺 EUR — يورو (€)</option>
+                <option value="EGP">EGP — جنيه مصري</option>
+                <option value="SAR">SAR — ريال سعودي</option>
+                <option value="AED">AED — درهم إماراتي</option>
+                <option value="KWD">KWD — دينار كويتي</option>
+                <option value="QAR">QAR — ريال قطري</option>
+                <option value="BHD">BHD — دينار بحريني</option>
+                <option value="OMR">OMR — ريال عماني</option>
+                <option value="JOD">JOD — دينار أردني</option>
+                <option value="USD">USD — دولار أمريكي ($)</option>
+                <option value="EUR">EUR — يورو (€)</option>
               </select>
             </div>
             <div class="form-group">
-              <label>لغة النظام الافتراضية *</label>
+              <label data-i18n="su_lang">لغة النظام الافتراضية *</label>
               <select class="form-control" id="suLang">
                 <option value="ar">العربية (RTL)</option>
                 <option value="en">English (LTR)</option>
@@ -293,13 +371,13 @@
             </div>
           </div>
           <div class="form-group" style="margin-top:10px;">
-            <label>كلمة مرور المدير (6 أحرف على الأقل) *</label>
+            <label data-i18n="su_pass">كلمة مرور المدير (6 أحرف على الأقل) *</label>
             <div class="pass-wrap">
               <input class="form-control" id="suPass" type="password" placeholder="••••••••">
               <button type="button" class="pass-eye" id="suPassEye" title="إظهار / إخفاء كلمة المرور">👁️</button>
             </div>
           </div>
-          <button type="button" class="btn btn-green" id="btnSignup" style="width:100%;margin-top:14px;padding:12px;">✨ إنشاء المنشأة وبدء التجربة (14 يوم)</button>
+          <button type="button" class="btn btn-green" id="btnSignup" style="width:100%;margin-top:14px;padding:12px;" data-i18n="btn_signup">✨ إنشاء المنشأة وبدء التجربة (14 يوم)</button>
         </div>
 
         <!-- 3. Hidden Platform Super-Admin Login (Accessible ONLY via ?mode=platform) -->
@@ -321,19 +399,166 @@
         </div>
 
         <div style="margin-top:18px;text-align:center;">
-          <a href="index.html" style="font-size:.82rem;color:var(--primary);text-decoration:none;font-weight:700;">← العودة للصفحة الرئيسية</a>
+          <a href="index.html" style="font-size:.82rem;color:var(--primary);text-decoration:none;font-weight:700;" data-i18n="back_home">← العودة للصفحة الرئيسية</a>
         </div>
       </div>
     </div>
   </div>
 
-  <script src="js/kx-core.js?v=17.3"></script>
-  <script src="js/kx-db.js?v=17.3"></script>
-  <script src="js/kx-ui.js?v=17.3"></script>
-  <script src="js/kx-auth.js?v=17.3"></script>
-  <script src="js/kx-tax.js?v=17.3"></script>
-  <script src="js/kx-saas.js?v=17.3"></script>
-  <script src="js/kx-cloud.js?v=17.3"></script>
-  <script src="js/kx-login.js?v=17.3"></script>
+  <!-- Bilingual & Real Country Flag Picker Script -->
+  <script>
+    (function () {
+      var DIAL_COUNTRIES = [
+        { code: 'eg', dial: '+20', name: 'مصر / Egypt' },
+        { code: 'sa', dial: '+966', name: 'السعودية / KSA' },
+        { code: 'ae', dial: '+971', name: 'الإمارات / UAE' },
+        { code: 'kw', dial: '+965', name: 'الكويت / Kuwait' },
+        { code: 'qa', dial: '+974', name: 'قطر / Qatar' },
+        { code: 'bh', dial: '+973', name: 'البحرين / Bahrain' },
+        { code: 'om', dial: '+968', name: 'عُمان / Oman' },
+        { code: 'jo', dial: '+962', name: 'الأردن / Jordan' },
+        { code: 'iq', dial: '+964', name: 'العراق / Iraq' },
+        { code: 'lb', dial: '+961', name: 'لبنان / Lebanon' },
+        { code: 'ma', dial: '+212', name: 'المغرب / Morocco' },
+        { code: 'dz', dial: '+213', name: 'الجزائر / Algeria' },
+        { code: 'tn', dial: '+216', name: 'تونس / Tunisia' },
+        { code: 'ly', dial: '+218', name: 'ليبيا / Libya' },
+        { code: 'sd', dial: '+249', name: 'السودان / Sudan' },
+        { code: 'ye', dial: '+967', name: 'اليمن / Yemen' },
+        { code: 'us', dial: '+1', name: 'USA / Canada' },
+        { code: 'gb', dial: '+44', name: 'United Kingdom' }
+      ];
+
+      var dialMenu = document.getElementById('dialMenu');
+      var dialBtn = document.getElementById('dialBtn');
+      var dialInput = document.getElementById('suDialCode');
+      var dialFlagImg = document.getElementById('dialFlagImg');
+      var dialCodeTxt = document.getElementById('dialCodeTxt');
+
+      dialMenu.innerHTML = DIAL_COUNTRIES.map(function (c) {
+        return '<div class="dial-opt" data-code="' + c.code + '" data-dial="' + c.dial + '">' +
+          '<img src="https://flagcdn.com' + c.code + '.png" alt="' + c.code.toUpperCase() + '">' +
+          '<b>' + c.dial + '</b>' +
+          '<span style="color:var(--muted);font-size:.78rem;">' + c.name + '</span>' +
+        '</div>';
+      }).join('');
+
+      dialBtn.onclick = function (e) {
+        e.stopPropagation();
+        dialMenu.classList.toggle('open');
+      };
+
+      dialMenu.querySelectorAll('.dial-opt').forEach(function (opt) {
+        opt.onclick = function () {
+          var code = opt.getAttribute('data-code');
+          var dial = opt.getAttribute('data-dial');
+          dialInput.value = dial;
+          dialFlagImg.src = 'https://flagcdn.com' + code + '.png';
+          dialFlagImg.alt = code.toUpperCase();
+          dialCodeTxt.textContent = dial;
+          dialMenu.classList.remove('open');
+        };
+      });
+
+      document.addEventListener('click', function () {
+        dialMenu.classList.remove('open');
+      });
+
+      /* Bilingual Switcher */
+      var LOGIN_DICT = {
+        ar: {
+          lh_pill: '🛰️ منصة SaaS سحابية متكاملة — متعددة العملات واللغات',
+          lh_h1_1: 'منشأتك كاملة،',
+          lh_h1_2: 'في منصة واحدة',
+          lh_c1_t: '🔐 دخول موحد وآمن لفريق العمل',
+          lh_c1_d: 'كل موظف يدخل ببريده الإلكتروني وكلمة مروره حسب الصلاحيات التي يحددها المدير',
+          lh_c2_t: '💱 محرك عملات ولغات عالمي',
+          lh_c2_d: 'إصدار فواتير وتقارير مالية بأي عملة (جنيه، ريال، درهم، دولار) وبالعربية أو الإنجليزية',
+          lh_c3_t: '🏛️ امتثال ضرائب الوطن العربي',
+          lh_c3_d: '22 دولة: ETA مصر، فاتورة ZATCA السعودية، FTA الإمارات — فواتير إلكترونية وQR متوافق',
+          tab_login: '🔐 تسجيل الدخول',
+          tab_signup: '✨ تسجيل منشأة جديدة',
+          lbl_email: 'البريد الإلكتروني',
+          lbl_pass: 'كلمة المرور',
+          lbl_rem: 'تذكرني',
+          lbl_forgot: 'نسيت كلمة المرور؟',
+          btn_login: '🔓 دخول إلى النظام',
+          login_hint: 'إذا أضافك مدير المنشأة، استخدم البريد الإلكتروني وكلمة المرور الافتراضية المرسلة إليك.',
+          su_comp: 'اسم المنشأة / الشركة *',
+          su_owner: 'اسم المدير العام (Admin) *',
+          su_email: 'البريد الإلكتروني للعمل *',
+          su_phone: 'رقم الجوال / واتساب (مع مفتاح الدولة)',
+          su_sec: 'مجال العمل *',
+          su_cnt: 'الدولة والضريبة *',
+          su_curr: 'العملة الأساسية *',
+          su_lang: 'لغة النظام الافتراضية *',
+          su_pass: 'كلمة مرور المدير (6 أحرف على الأقل) *',
+          btn_signup: '✨ إنشاء المنشأة وبدء التجربة (14 يوم)',
+          back_home: '← العودة للصفحة الرئيسية'
+        },
+        en: {
+          lh_pill: '🛰️ All-in-One Cloud SaaS ERP — Multi-Currency & Bilingual',
+          lh_h1_1: 'Your Entire Business,',
+          lh_h1_2: 'In One Unified Platform',
+          lh_c1_t: '🔐 Unified & Secure Team Login',
+          lh_c1_d: 'Every employee signs in with their email & password according to role permissions',
+          lh_c2_t: '💱 Global Currency & Language Engine',
+          lh_c2_d: 'Issue invoices and financial reports in any currency (EGP, SAR, AED, USD) in Arabic or English',
+          lh_c3_t: '🏛️ Arab World Tax Compliance',
+          lh_c3_d: '22 Countries: Egypt ETA, Saudi ZATCA, UAE FTA — compliant E-Invoicing & QR codes',
+          tab_login: '🔐 Sign In',
+          tab_signup: '✨ Register Company',
+          lbl_email: 'Email Address',
+          lbl_pass: 'Password',
+          lbl_rem: 'Remember me',
+          lbl_forgot: 'Forgot password?',
+          btn_login: '🔓 Sign In to Workspace',
+          login_hint: 'If invited by your admin, use your email and temporary password sent to you.',
+          su_comp: 'Company / Business Name *',
+          su_owner: 'Admin Full Name *',
+          su_email: 'Work Email *',
+          su_phone: 'Mobile / WhatsApp (with Country Code)',
+          su_sec: 'Business Sector *',
+          su_cnt: 'Country & Tax *',
+          su_curr: 'Base Currency *',
+          su_lang: 'Default System Language *',
+          su_pass: 'Admin Password (min 6 chars) *',
+          btn_signup: '✨ Create Company & Start 14-Day Free Trial',
+          back_home: '← Back to Home Page'
+        }
+      };
+
+      var curLang = localStorage.getItem('kx_app_lang') || 'ar';
+      var btnLang = document.getElementById('btnLoginLang');
+      var htmlRoot = document.getElementById('loginHtmlRoot');
+
+      function applyLoginLang(lang) {
+        curLang = lang;
+        localStorage.setItem('kx_app_lang', lang);
+        htmlRoot.lang = lang;
+        htmlRoot.dir = lang === 'en' ? 'ltr' : 'rtl';
+        btnLang.textContent = lang === 'en' ? '🌐 عربي' : '🌐 English';
+        var dict = LOGIN_DICT[lang];
+        document.querySelectorAll('[data-i18n]').forEach(function (el) {
+          var k = el.getAttribute('data-i18n');
+          if (dict[k]) el.textContent = dict[k];
+        });
+      }
+
+      if (curLang === 'en') applyLoginLang('en');
+      btnLang.onclick = function () {
+        applyLoginLang(curLang === 'ar' ? 'en' : 'ar');
+      };
+    })();
+  </script>
+
+  <script src="js/kx-core.js?v=17.5"></script>
+  <script src="js/kx-db.js?v=17.5"></script>
+  <script src="js/kx-ui.js?v=17.5"></script>
+  <script src="js/kx-auth.js?v=17.5"></script>
+  <script src="js/kx-tax.js?v=17.5"></script>
+  <script src="js/kx-saas.js?v=17.5"></script>
+  <script src="js/kx-cloud.js?v=17.5"></script>
+  <script src="js/kx-login.js?v=17.5"></script>
 </body>
 </html>
