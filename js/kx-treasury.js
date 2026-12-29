@@ -1,6 +1,6 @@
 /* ============================================================================
    Korvexa Cloud ERP v18.4 — Enterprise Treasury, Banks, Analytics, Vouchers, Checks & Assets
-   Full Replacement:
+   Full Replacement (Clean Standardized Formatting):
    - Interactive Analytics Button (📊) in Treasuries, Vouchers, Checks, Expenses & Assets
    - Daftra-style "Treasuries & Bank Accounts" with separate Add Bank / Add Cash buttons
    - Smart Row Action Dropdown (•••) with Statement View, Edit, Default Toggle, Transfer & Safe Delete
@@ -1032,13 +1032,13 @@
   };
 
   /* ============================================================
-     
-Fixed Assets + Depreciation + Analytics 📊
-============================================================ */
-PAGES.assets = async function (root) {
-const s = await KX.DB.getSettings();
-const rows = (await KX.DB.all('assets')).sort(function (a, b) { return (b.date + b.createdAt).localeCompare(a.date + a.createdAt); });
-const trs = (await KX.DB.all('treasuries')).filter(function (t) { return t.active !== false; });
+     Fixed Assets + Depreciation + Analytics 📊
+     ============================================================ */
+  PAGES.assets = async function (root) {
+    const s = await KX.DB.getSettings();
+    const rows = (await KX.DB.all('assets')).sort(function (a, b) { return (b.date + b.createdAt).localeCompare(a.date + a.createdAt); });
+    const trs = (await KX.
+DB.all('treasuries')).filter(function (t) { return t.active !== false; });
 root.appendChild(UI.pageHeader(
 'الأصول الثابتة والإهلاك',
 '🏗️',
