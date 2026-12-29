@@ -1,10 +1,6 @@
 /* ============================================================================
-   Korvexa Cloud ERP v19.4 — 10-Min Support PIN, Account Console & Support Banner
-   Full Replacement:
-   - Displays Active Support Impersonation Banner with "Exit Support Mode" button
-   - Replaces "Chart of Accounts" button with full "Subscription & Billing Console"
-   - Anchors User Dropdown dynamically right beneath the User Profile Chip
-   - Updates Topbar Support PIN & Account ID live every second
+   Korvexa Cloud ERP v19.6 — Unified 10-Min Support PIN & Support Banner
+   Full Replacement: Exact PIN parity with Supabase verify_support_pin
    ============================================================================ */
 (function () {
   'use strict';
@@ -17,20 +13,19 @@
   let cachedWindow = -1;
 
   Support.computeLocalPin = function (tenantId) {
-    const currentWin = Math.floor(Date.now() / (10 * 60 * 1000));
+    const currentWin = Math.floor(Date.now() / 600000);
     const seed = String(tenantId || 'local') + '::' + currentWin;
     let h = 0;
     for (let i = 0; i < seed.length; i++) {
-      h = ((h << 5) - h) + seed.charCodeAt(i);
-      h |= 0;
+      h = ((h * 33) + seed.charCodeAt(i)) % 2147483647;
     }
-    return String((Math.abs(h) % 9000) + 1000);
+    return String((Math.abs(h) % 9000) + 1000).padStart(4, '0');
   };
 
   Support.syncPinFromServer = async function () {
     const sb = KX.Cloud && KX.Cloud.getSession();
     const tid = sb && sb.tenant && sb.tenant.id;
-    const currentWin = Math.floor(Date.now() / (10 * 60 * 1000));
+    const currentWin = Math.floor(Date.now() / 600000);
 
     if (!tid || !sb.access_token) {
       cachedPin = Support.computeLocalPin(tid);
@@ -52,7 +47,7 @@
       });
       if (res.ok) {
         const pin = await res.json();
-        cachedPin = String(pin);
+        cachedPin = String(pin).padStart(4, '0');
         cachedWindow = currentWin;
       } else {
         cachedPin = Support.computeLocalPin(tid);
@@ -78,7 +73,6 @@
     return 'KX-498650';
   };
 
-  /* Active Support Mode Banner (when Platform Owner enters a Client Account) */
   Support.checkSupportModeBanner = function () {
     const raw = localStorage.getItem('kx_support_session');
     if (!raw) return;
@@ -143,9 +137,7 @@
       const rect = chip.getBoundingClientRect();
       const menuW = 275;
       let leftPos = rect.left;
-      if (leftPos + menuW > window.innerWidth - 12) {
-        leftPos = window.innerWidth - menuW - 12;
-      }
+      if (leftPos + menuW > window.innerWidth - 12) leftPos = window.innerWidth - menuW - 12;
       if (leftPos < 12) leftPos = 12;
       menu.style.top = (rect.bottom + 8) + 'px';
       menu.style.left = leftPos + 'px';
@@ -197,7 +189,7 @@
     }
 
     setInterval(async function () {
-      const curWin = Math.floor(Date.now() / (10 * 60 * 1000));
+      const curWin = Math.floor(Date.now() / 600000);
       if (curWin !== cachedWindow) await Support.syncPinFromServer();
       refreshTopBadge();
       if (menu.style.display === 'block') renderMenu();
@@ -227,7 +219,6 @@
     });
   };
 
-  /* Subscription & Billing Modal */
   Support.openSubscriptionModal = function () {
     const sb = KX.Cloud && KX.Cloud.getSession();
     const tenant = (sb && sb.tenant) || {};
@@ -260,13 +251,6 @@
             '</select>' +
           '</div>' +
         '</div>' +
-        '<div class="form-group" style="margin-bottom:14px;"><label>وسيلة الدفع المفضلة</label>' +
-          '<select class="form-control" id="subPayMethod">' +
-            '<option value="card">💳 بطاقة ائتمان / مدى / فيزا</option>' +
-            '<option value="bank">🏦 تحويل بنكي مباشر</option>' +
-            '<option value="wallet">📱 محفظة إلكترونية / إنستاباي</option>' +
-          '</select>' +
-        '</div>' +
         '<button type="button" class="btn btn-green" id="btnSubmitSubReq" style="width:100%;padding:11px;font-weight:800;">✅ تأكيد طلب التجديد / الترقية</button>',
       footer: false
     });
@@ -279,7 +263,6 @@
     };
   };
 
-  /* صفحة "معلومات الحساب واستهلاك الباقة" */
   KX.pages.account_info = async function (root) {
     await Support.syncPinFromServer();
     const s = await KX.DB.getSettings();
