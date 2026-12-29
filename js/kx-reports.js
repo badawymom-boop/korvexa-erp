@@ -495,7 +495,7 @@
       document.getElementById('btnModeSum').className = 'btn btn-sm btn-outline';
       runPivotEngine();
     };
-    /* Comprehensive Data Extractor covering all 12 Business Domains */
+       /* Comprehensive Data Extractor covering all 12 Business Domains */
     async function extractRows() {
       var ds = meta.dataset;
       var rawRows = [];
@@ -566,7 +566,7 @@
               source: d.kind,
               qty: Number(l.qty || 0),
               subtotal: Number(l.total || 0),
-              discount: 0,
+              discount: Number(l.disc || 0),
               tax: 0,
               amount: Number(l.total || 0),
               paid: costTotal,
@@ -634,7 +634,7 @@
               source: 'purchase',
               qty: Number(l.qty || 0),
               subtotal: Number(l.total || 0),
-              discount: 0,
+              discount: Number(l.disc || 0),
               tax: 0,
               amount: Number(l.total || 0),
               paid: Number(l.price || 0),
@@ -973,6 +973,7 @@
       var totAmount = KX.round2(KX.sum(rows.map(function (r) { return r.amount; })));
       var totTax = KX.round2(KX.sum(rows.map(function (r) { return r.tax; })));
       var totRem = KX.round2(KX.sum(rows.map(function (r) { return r.remaining; })));
+      var totQty = KX.round2(KX.sum(rows.map(function (r) { return r.qty; })));
 
       var groups = {};
       rows.forEach(function (r) {
@@ -1015,16 +1016,16 @@
           emptyMsg: 'لا توجد بيانات مطابقة للفلاتر المحددة'
         });
       } else {
-        exportHeaders = ['التاريخ', 'رقم المستند', 'النوع', 'العميل / المورد', 'الصنف / البيان', 'المخزن', 'الكمية', 'الضريبة', 'الإجمالي', 'الحالة'];
+        exportHeaders = ['التاريخ', 'رقم المستند', 'النوع', 'العميل / المورد', 'الصنف / البيان', 'المخزن', 'مدخل العملية', 'الكمية', 'الضريبة', 'الإجمالي', 'الحالة'];
         exportMatrix = rows.map(function (r) {
-          return [r.date, r.no, r.kindLabel, r.partnerName, r.productName, r.warehouseName, r.qty, r.tax, r.amount, r.status];
+          return [r.date, r.no, r.kindLabel, r.partnerName, r.productName, r.warehouseName, r.createdBy, r.qty, r.tax, r.amount, r.status];
         });
         tableHtml = UI.table({
           columns: [
             { label: 'التاريخ', key: 'date', fmt: function (v) { return KX.dateAr(v); } },
-            { label: 'الرقم', key: 'no', fmt: function (v) { return '<b class="mono">' + KX.esc(v) + '</b>'; } },
-            { label: 'النوع', key: 'kindLabel' },
+            { label: 'فاتورة', key: 'no', fmt: function (v) { return '<b class="mono">' + KX.esc(v) + '</b>'; } },
             { label: 'العميل / المورد', key: 'partnerName' },
+            { label: 'مدخل العملية', key: 'createdBy', fmt: function (v) { return KX.esc(v || '—'); } },
             { label: 'الصنف / البيان', key: 'productName' },
             { label: 'المخزن', key: 'warehouseName' },
             { label: 'الكمية', key: 'qty', fmt: function (v) { return KX.fmt(v); }, cls: 'num' },
@@ -1038,8 +1039,12 @@
       }
 
       var chartHtml = chartLabels.length
-        ? UI.chart.bar(chartLabels, [{ label: meta.title, color: meta.domainColor, data: chartData }])
+        ? UI.chart.bar(chartLabels, [{ label: meta.title + ' (' + (s.currency || 'EGP') + ')', color: meta.domainColor, data: chartData }])
         : '';
+
+      var periodLabel = (from || to)
+        ? ('من ' + (from || 'البداية') + ' إلى ' + (to || KX.today()))
+        : ('جميع الفترات حتى ' + KX.today());
 
       outputHost.innerHTML =
         '<div class="kpi-row" style="margin-bottom:14px;">' +
@@ -1049,52 +1054,118 @@
           UI.stat('المتبقي / الصافي', KX.money(totRem), '') +
         '</div>' +
         '<div class="card" style="margin-bottom:16px;">' +
-          '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:10px;">' +
-            '<div class="card-title" style="margin:0;">📈 الرسم البياني التحليلي — ' + KX.esc(meta.title) + '</div>' +
-            '<div class="flex-row" style="gap:8px;">' +
-              '<button type="button" class="btn btn-outline btn-sm" id="expCsvBtn">📄 تصدير CSV</button>' +
-              '<button type="button" class="btn btn-green btn-sm" id="expExcelBtn">📊 تصدير Excel</button>' +
-              '<button type="button" class="btn btn-primary btn-sm" id="expPdfBtn">🖨️ طباعة / PDF</button>' +
+          /* Daftra-Style Report Toolbar: Isolated Print + Export Dropdown + Settings + Report Title */
+          '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--border);flex-wrap:wrap;gap:12px;">' +
+            '<div style="display:flex;align-items:center;gap:8px;position:relative;">' +
+              /* 1. Export Dropdown Button */
+              '<div style="position:relative;display:inline-block;">' +
+                '<button type="button" class="btn btn-primary btn-sm" id="btnExportMenu" style="padding:7px 14px;font-weight:800;">📥 خيارات التصدير ▾</button>' +
+                '<div id="exportDropdownList" style="display:none;position:absolute;top:110%;inset-inline-start:0;min-width:230px;background:var(--card,#fff);border:1px solid var(--border,#cbd5e1);border-radius:10px;box-shadow:0 12px 30px rgba(0,0,0,0.16);z-index:2000;padding:6px;">' +
+                  '<button type="button" class="btn btn-outline btn-sm" id="expCsvBtn" style="width:100%;justify-content:flex-start;border:none;margin-bottom:2px;">📄 تصدير إلى CSV</button>' +
+                  '<button type="button" class="btn btn-outline btn-sm" id="expExcelBtn" style="width:100%;justify-content:flex-start;border:none;margin-bottom:2px;">📊 تصدير إلى Excel</button>' +
+                  '<button type="button" class="btn btn-outline btn-sm" id="expExcelHeaderBtn" style="width:100%;justify-content:flex-start;border:none;margin-bottom:2px;">📋 تصدير إكسل مع رأس التقرير</button>' +
+                  '<hr style="border:none;border-top:1px solid var(--border);margin:4px 0;">' +
+                  '<button type="button" class="btn btn-outline btn-sm" id="expPdfChartBtn" style="width:100%;justify-content:flex-start;border:none;margin-bottom:2px;">📈 تصدير إلى PDF بالرسوم البيانية</button>' +
+                  '<button type="button" class="btn btn-outline btn-sm" id="expPdfNoChartBtn" style="width:100%;justify-content:flex-start;border:none;">📑 تصدير إلى PDF بدون رسوم بيانية</button>' +
+                '</div>' +
+              '</div>' +
+              /* 2. Isolated Print Button */
+              '<button type="button" class="btn btn-outline btn-sm" id="btnPrintIsolated" style="padding:7px 14px;font-weight:800;">🖨️ طباعة</button>' +
+              /* 3. Report Settings Button */
+              '<button type="button" class="btn btn-outline btn-sm" id="btnRepSettings" style="padding:7px 12px;">⚙️ الإعدادات</button>' +
+            '</div>' +
+
+            /* Center Report Title & Date Range */
+            '<div style="text-align:center;">' +
+              '<div style="font-weight:900;font-size:1.05rem;">' + KX.esc(meta.title) + '</div>' +
+              '<div class="form-hint">' + KX.esc(periodLabel) + '</div>' +
+            '</div>' +
+
+            /* Right Currency & Total Summary Pill */
+            '<div style="text-align:end;">' +
+              '<div class="form-hint">الإجمالي (' + KX.esc(s.currency || 'EGP') + ')</div>' +
+              '<div style="font-weight:900;font-size:1.05rem;color:var(--primary);">' + KX.fmt(totAmount) + '</div>' +
             '</div>' +
           '</div>' +
-          chartHtml +
+
+          /* Interactive Chart Area */
+          '<div id="biChartArea">' + chartHtml + '</div>' +
         '</div>' +
         '<div class="card">' + tableHtml + '</div>';
 
-      // 1. Export CSV
-      document.getElementById('expCsvBtn').onclick = function () {
-        UI.csv(repId + '_' + viewMode, exportHeaders, exportMatrix);
-        UI.toast('تم تصدير ملف CSV بنجاح', 'success');
+      // Toggle Export Dropdown Menu
+      var expMenuBtn = document.getElementById('btnExportMenu');
+      var expList = document.getElementById('exportDropdownList');
+      expMenuBtn.onclick = function (e) {
+        e.stopPropagation();
+        expList.style.display = expList.style.display === 'block' ? 'none' : 'block';
       };
+      document.addEventListener('click', function () {
+        if (expList) expList.style.display = 'none';
+      });
 
-      // 2. Export Excel (.xls UTF-8 HTML Table)
-      document.getElementById('expExcelBtn').onclick = function () {
+      // Helper to build Excel HTML
+      function downloadExcel(withHeader) {
+        var headerBlock = withHeader
+          ? '<tr><th colspan="' + exportHeaders.length + '" style="font-size:16px;background:#1e293b;color:#fff;padding:10px;">' + KX.esc(s.companyName) + ' — ' + KX.esc(meta.title) + '</th></tr>' +
+            '<tr><th colspan="' + exportHeaders.length + '" style="background:#f1f5f9;color:#334155;">' + KX.esc(periodLabel) + ' | عدد السجلات: ' + rows.length + ' | الإجمالي: ' + KX.fmt(totAmount) + ' ' + KX.esc(s.currency || 'EGP') + '</th></tr>'
+          : '';
         var ths = exportHeaders.map(function (h) {
-          return '<th style="background:#0f172a;color:#fff;">' + KX.esc(h) + '</th>';
+          return '<th style="background:#0f172a;color:#fff;padding:6px;">' + KX.esc(h) + '</th>';
         }).join('');
         var trs = exportMatrix.map(function (r) {
-          return '<tr>' + r.map(function (c) { return '<td>' + KX.esc(String(c)) + '</td>'; }).join('') + '</tr>';
+          return '<tr>' + r.map(function (c) { return '<td style="padding:5px;">' + KX.esc(String(c)) + '</td>'; }).join('') + '</tr>';
         }).join('');
-        var xlsHtml = '\uFEFF<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8"></head><body dir="rtl"><table border="1"><thead><tr>' + ths + '</tr></thead><tbody>' + trs + '</tbody></table></body></html>';
-        UI.download(repId + '_' + viewMode + '.xls', xlsHtml, 'application/vnd.ms-excel;charset=utf-8');
+        var xlsHtml = '\uFEFF<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8"></head><body dir="rtl"><table border="1"><thead>' + headerBlock + '<tr>' + ths + '</tr></thead><tbody>' + trs + '</tbody></table></body></html>';
+        UI.download(repId + (withHeader ? '_with_header' : '') + '.xls', xlsHtml, 'application/vnd.ms-excel;charset=utf-8');
         UI.toast('تم تصدير ملف Excel بنجاح', 'success');
-      };
+      }
 
-      // 3. Print / Export PDF
-      document.getElementById('expPdfBtn').onclick = function () {
+      // Helper to Print / Export PDF (With or Without Chart)
+      function printOrPdf(includeChart) {
+        var chartBlock = '';
+        if (includeChart) {
+          var chartDom = document.getElementById('biChartArea');
+          if (chartDom && chartDom.innerHTML.trim()) {
+            chartBlock = '<div style="margin:14px 0;padding:12px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;">' + chartDom.innerHTML + '</div>';
+          }
+        }
         var ths = exportHeaders.map(function (h) { return '<th>' + KX.esc(h) + '</th>'; }).join('');
         var trs = exportMatrix.map(function (r) {
           return '<tr>' + r.map(function (c) { return '<td>' + KX.esc(String(c)) + '</td>'; }).join('') + '</tr>';
         }).join('');
         var printBody =
-          '<div class="meta"><span>التقرير: <b>' + KX.esc(meta.title) + ' (' + (viewMode === 'summary' ? 'ملخص محوري' : 'تفصيلي') + ')</b></span>' +
-          '<span>تاريخ الاستخراج: <b>' + KX.dateAr(KX.today()) + '</b></span>' +
-          '<span>عدد السجلات: <b>' + rows.length + '</b></span></div>' +
+          '<div class="meta">' +
+            '<span>التقرير: <b>' + KX.esc(meta.title) + ' (' + (viewMode === 'summary' ? 'ملخص محوري' : 'تفصيلي') + ')</b></span>' +
+            '<span>الفترة: <b>' + KX.esc(periodLabel) + '</b></span>' +
+            '<span>عدد السجلات: <b>' + rows.length + '</b></span>' +
+            '<span>الإجمالي: <b>' + KX.fmt(totAmount) + ' ' + KX.esc(s.currency || 'EGP') + '</b></span>' +
+          '</div>' +
+          chartBlock +
           '<table><thead><tr>' + ths + '</tr></thead><tbody>' + trs + '</tbody></table>';
         UI.printDoc(meta.title, printBody, { settings: s });
+      }
+
+      // Bind all 5 Export Options + Isolated Print + Settings
+      document.getElementById('expCsvBtn').onclick = function () {
+        UI.csv(repId + '_' + viewMode, exportHeaders, exportMatrix);
+        UI.toast('تم تصدير ملف CSV بنجاح', 'success');
+      };
+      document.getElementById('expExcelBtn').onclick = function () { downloadExcel(false); };
+      document.getElementById('expExcelHeaderBtn').onclick = function () { downloadExcel(true); };
+      document.getElementById('expPdfChartBtn').onclick = function () { printOrPdf(true); };
+      document.getElementById('expPdfNoChartBtn').onclick = function () { printOrPdf(false); };
+      document.getElementById('btnPrintIsolated').onclick = function () { printOrPdf(true); };
+      document.getElementById('btnRepSettings').onclick = function () {
+        var chartArea = document.getElementById('biChartArea');
+        if (chartArea) {
+          chartArea.style.display = chartArea.style.display === 'none' ? '' : 'none';
+          UI.toast(chartArea.style.display === 'none' ? 'تم إخفاء الرسم البياني' : 'تم إظهار الرسم البياني', 'info');
+        }
       };
     }
 
     await runPivotEngine();
   };
 })();
+
