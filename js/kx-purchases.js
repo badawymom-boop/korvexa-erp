@@ -1,6 +1,10 @@
 /* ============================================================================
-   Korvexa Cloud ERP v14.0 — Production Purchases & Returns Engine
-   Full Replacement: Auto-syncs Purchase Bills & Returns to PostgreSQL Cloud
+   Korvexa Cloud ERP v19.2 — Enterprise Purchases, Returns & Analytics Engine
+   Full Replacement:
+   - Interactive Analytics Button (📊) in Purchases & Purchase Returns
+   - Smart Row Action Dropdown Menu (•••) with One-Click Supplier Payment, View, Print & Cancel
+   - Collapsible Standard Search/Filter/Sort Bar (UI.filterBar) & Numeric Pagination (UI.pagination)
+   - Auto-syncs Purchase Bills & Returns to PostgreSQL Cloud
    ============================================================================ */
 (function () {
   'use strict';
@@ -135,7 +139,6 @@
     await KX.DB.put('purchases', doc);
     await KX.DB.audit('purchase_doc', (isReturn ? 'مرتجع شراء' : 'فاتورة شراء') + ' ' + doc.no + ' بقيمة ' + totals.total);
 
-    // Sync Purchase Bill / Return to PostgreSQL Cloud
     if (KX.Cloud && KX.Cloud.pushInvoice) {
       KX.Cloud.pushInvoice(doc, isReturn ? 'purchase_return' : 'purchase').catch(function () {});
     }
@@ -192,8 +195,9 @@
       ).catch(function () {});
     }
   };
+
   /* ============================================================
-     PAGE: Purchases list
+     PAGE: Purchases list (With 📊 Analytics + ••• Row Menu + Pager)
      ============================================================ */
   function purchListPage(kind) {
     return async function (root) {
@@ -201,10 +205,84 @@
       const docs = (await KX.DB.all('purchases')).filter(function (d) { return d.kind === kind; });
       docs.sort(function (a, b) { return (b.date + b.createdAt).localeCompare(a.date + a.createdAt); });
       const ok = docs.filter(function (d) { return d.status === 'معتمد'; });
+      const trs = (await KX.DB.all('treasuries')).filter(function (t) { return t.active !== false; });
+
       const title = kind === 'purchase' ? 'سجل فواتير الشراء' : 'مرتجعات المشتريات (إشعار مدين)';
       const icon = kind === 'purchase' ? '🚚' : '↩️';
-      root.appendChild(UI.pageHeader(title, icon, kind === 'purchase' ? 'كل فواتير التوريد — المخزون والتكلفة تتحدث تلقائياً' : 'المرتجعات للموردين مع عكس الأثر محاسبياً ومخزنياً',
-        '<button class="btn btn-primary" id="puNew">+ جديد</button>'));
+
+      root.appendChild(UI.pageHeader(
+        title,
+        icon,
+        kind === 'purchase' ? 'كل فواتير التوريد — المخزون والتكلفة تتحدث تلقائياً' : 'المرتجعات للموردين مع عكس الأثر محاسبياً ومخزنياً',
+        '<div class="flex-row" style="gap:8px;">' +
+          '<button class="btn btn-primary" id="puNew">➕ جديد</button>' +
+          UI.analyticsBtnHtml('puAnalyticsBtn') +
+        '</div>'
+      ));
+
+      // BI Analytics Dashboard (📊)
+      document.getElementById('puAnalyticsBtn').onclick = function () {
+        UI.openAnalytics({
+          title: kind === 'purchase' ? 'المشتريات والتوريدات' : 'مرتجعات المشتريات',
+          getDataset: function (days) {
+            const now = Date.now();
+            const curStart = new Date(now - days * 86400000).toISOString().slice(0, 10);
+            const prevStart = new Date(now - days * 2 * 86400000).toISOString().slice(0, 10);
+
+            let curTot = 0, prevTot = 0, curPaid = 0, prevPaid = 0;
+            const byDay = {}, bySup = {}, byProd = {}, byPay = { 'نقدي': 0, 'آجل': 0, 'جزئي': 0 };
+
+            ok.forEach(function (d) {
+              if (d.date >= curStart) {
+                curTot += Number(d.totals.total || 0);
+                curPaid += Number(d.paid || 0);
+                const dk = d.date.slice(5);
+                if (!byDay[dk]) byDay[dk] = { tot: 0, paid: 0 };
+                byDay[dk].tot += Number(d.totals.total || 0);
+                byDay[dk].paid += Number(d.paid || 0);
+
+                bySup[d.partnerName || 'مورد'] = (bySup[d.partnerName || 'مورد'] || 0) + Number(d.totals.total || 0);
+                (d.lines || []).forEach(function (ln) {
+                  byProd[ln.productName] = (byProd[ln.productName] || 0) + Number(ln.total || 0);
+                });
+                const pLbl = { cash: 'نقدي', credit: 'آجل', partial: 'جزئي' }[d.payType] || 'آجل';
+                byPay[pLbl] = (byPay[pLbl] || 0) + Number(d.totals.total || 0);
+              } else if (d.date >= prevStart) {
+                prevTot += Number(d.totals.total || 0);
+                prevPaid += Number(d.paid || 0);
+              }
+            });
+
+            const dKeys = Object.keys(byDay).sort().slice(-12);
+            const supArr = Object.keys(bySup).map(function (k) { return { label: k, val: bySup[k] }; }).sort(function (a, b) { return b.val - a.val; }).slice(0, 7);
+            const prodArr = Object.keys(byProd).map(function (k) { return { label: k, val: byProd[k] }; }).sort(function (a, b) { return b.val - a.val; }).slice(0, 7);
+
+            return {
+              kpis: [
+                { label: 'إجمالي المشتريات بالفترة', val: curTot, prev: prevTot, color: 'c-cyan' },
+                { label: 'المدفوع للموردين بالفترة', val: curPaid, prev: prevPaid, color: 'c-green' },
+                { label: 'المستحق للموردين بالفترة', val: Math.max(0, curTot - curPaid), prev: Math.max(0, prevTot - prevPaid), color: 'c-amber' }
+              ],
+              trendTitle: 'المشتريات اليومية مقابل المدفوع',
+              trendLabels: dKeys.length ? dKeys : [KX.today().slice(5)],
+              trendSeries: [
+                { label: 'إجمالي الفواتير', color: '#2563eb', data: dKeys.length ? dKeys.map(function (k) { return byDay[k].tot; }) : [curTot] },
+                { label: 'المدفوع فعلياً', color: '#10b981', data: dKeys.length ? dKeys.map(function (k) { return byDay[k].paid; }) : [curPaid] }
+              ],
+              breakdownTitle: 'أعلى الموردين توريداً',
+              breakdownItems: supArr.length ? supArr : [{ label: 'لا توجد بيانات', val: 0 }],
+              sourceTitle: 'الأصناف الأكثر شراءً',
+              sourceItems: prodArr.length ? prodArr : [{ label: 'لا توجد بيانات', val: 0 }],
+              donutTitle: 'توزيع المشتريات حسب طريقة السداد',
+              donutItems: [
+                { label: 'نقدي مدفوع', value: byPay['نقدي'], color: '#10b981' },
+                { label: 'سداد جزئي', value: byPay['جزئي'], color: '#2563eb' },
+                { label: 'آجل للمورد', value: byPay['آجل'], color: '#f59e0b' }
+              ]
+            };
+          }
+        });
+      };
 
       root.appendChild(UI.el('<div class="kpi-row">' +
         UI.stat('عدد المستندات', KX.num(ok.length)) +
@@ -213,22 +291,47 @@
         UI.stat('مستحق للموردين', KX.money(KX.sum(ok.map(function (d) { return d.totals.total - d.paid; }))), 'c-amber') +
         '</div>'));
 
-      const card = UI.el('<div class="card"><div class="filters">' +
-        '<div class="form-group"><label>من تاريخ</label><input type="date" class="form-control" id="puFrom"></div>' +
-        '<div class="form-group"><label>إلى تاريخ</label><input type="date" class="form-control" id="puTo"></div>' +
-        '<div class="form-group" style="min-width:190px;"><label>بحث</label><input class="form-control" id="puQ" placeholder="رقم / مورد"></div>' +
-        '</div><div id="puTable"></div></div>');
+      let curPage = 1;
+      const pageSize = 20;
+      let fState = { q: '', status: '', payType: '', fromDate: '', toDate: '', sort: 'date_desc' };
+
+      const fb = UI.filterBar({
+        searchPlaceholder: 'بحث برقم المستند أو اسم المورد…',
+        expanded: false,
+        sortOptions: [
+          { value: 'date_desc', label: 'الأحدث تاريخاً' },
+          { value: 'tot_desc', label: 'الأكبر قيمة' },
+          { value: 'rem_desc', label: 'الأكثر استحقاقاً' }
+        ],
+        filters: [
+          { name: 'status', label: 'الحالة', type: 'select', options: [{ value: '', label: 'الكل' }, { value: 'معتمد', label: 'معتمد' }, { value: 'ملغي', label: 'ملغي' }] },
+          { name: 'payType', label: 'طريقة السداد', type: 'select', options: [{ value: '', label: 'الكل' }, { value: 'cash', label: 'نقدي' }, { value: 'partial', label: 'جزئي' }, { value: 'credit', label: 'آجل' }] },
+          { name: 'fromDate', label: 'من تاريخ', type: 'date' },
+          { name: 'toDate', label: 'إلى تاريخ', type: 'date' }
+        ],
+        onFilter: function (st) { fState = st; curPage = 1; render(); },
+        onReset: function (st) { fState = st; curPage = 1; render(); }
+      });
+      root.appendChild(fb.el);
+
+      const card = UI.el('<div class="card"><div id="puTable"></div><div id="puPager"></div></div>');
       root.appendChild(card);
 
       function render() {
-        const from = document.getElementById('puFrom').value, to = document.getElementById('puTo').value;
-        const q = (document.getElementById('puQ').value || '').trim().toLowerCase();
-        const list = docs.filter(function (d) {
-          if (from && d.date < from) return false;
-          if (to && d.date > to) return false;
-          if (q && !(d.no + ' ' + d.partnerName).toLowerCase().includes(q)) return false;
+        let list = docs.filter(function (d) {
+          if (fState.fromDate && d.date < fState.fromDate) return false;
+          if (fState.toDate && d.date > fState.toDate) return false;
+          if (fState.status && d.status !== fState.status) return false;
+          if (fState.payType && d.payType !== fState.payType) return false;
+          if (fState.q && !(d.no + ' ' + d.partnerName).toLowerCase().includes(fState.q)) return false;
           return true;
         });
+
+        if (fState.sort === 'tot_desc') list.sort(function (a, b) { return b.totals.total - a.totals.total; });
+        else if (fState.sort === 'rem_desc') list.sort(function (a, b) { return (b.totals.total - b.paid) - (a.totals.total - a.paid); });
+
+        const slice = list.slice((curPage - 1) * pageSize, curPage * pageSize);
+
         document.getElementById('puTable').innerHTML = UI.table({
           columns: [
             { label: 'الرقم', key: 'no', fmt: function (v) { return '<b class="mono">' + KX.esc(v) + '</b>'; } },
@@ -236,30 +339,77 @@
             { label: 'المورد', key: 'partnerName' },
             { label: 'السداد', key: 'payType', fmt: function (v) { return UI.badge({ cash: 'نقدي', credit: 'آجل', partial: 'جزئي' }[v] || v, { cash: 'green', credit: 'amber', partial: 'blue' }[v] || 'gray'); } },
             { label: 'الإجمالي', key: 'totals', fmt: function (v) { return '<b>' + KX.money(v.total) + '</b>'; }, cls: 'num' },
+            { label: 'المتبقي', fmt: function (v, r) { const rem = KX.round2(r.totals.total - r.paid); return rem > 0 ? '<b class="text-amber num">' + KX.fmt(rem) + '</b>' : '—'; }, cls: 'num' },
             { label: 'الحالة', key: 'status', fmt: function (v) { return UI.badge(v, v === 'معتمد' ? 'green' : 'red'); } },
-            { label: 'إجراء', fmt: function (v, r) { return '<button class="btn btn-outline btn-sm" data-v="' + r.id + '">👁️</button>' + (r.status === 'معتمد' ? ' <button class="btn btn-danger-soft btn-sm" data-x="' + r.id + '">إلغاء</button>' : ''); } }
+            {
+              label: 'الإجراءات',
+              cls: 'num',
+              actions: function (r) {
+                const rem = KX.round2(r.totals.total - r.paid);
+                const items = [
+                  { icon: '👁️', label: 'عرض وطباعة المستند', onClick: function () { viewPurch(r, s); } }
+                ];
+                if (kind === 'purchase' && r.status === 'معتمد' && rem > 0.01) {
+                  items.push({
+                    icon: '💰',
+                    label: 'سداد المتبقي للمورد (' + KX.fmt(rem) + ')',
+                    onClick: async function () {
+                      const tr = trs[0];
+                      if (!tr) return UI.toast('أضف خزينة أولاً', 'warn');
+                      const okConf = await UI.confirm('صرف المبلغ المتبقي (' + KX.money(rem) + ') للمورد من ' + tr.name + '؟');
+                      if (!okConf) return;
+                      await KX.Acc.post({
+                        date: KX.today(), ref: 'PAY-' + r.no, memo: 'سداد متبقي فاتورة شراء ' + r.no, source: 'payment',
+                        lines: [{ code: '2101', debit: rem, credit: 0 }, { code: tr.accountCode, debit: 0, credit: rem }]
+                      });
+                      await KX.Acc.adjustTreasury(tr.id, -rem);
+                      await KX.Acc.adjustPartner(r.partnerId, -rem);
+                      r.paid = r.totals.total;
+                      r.payType = 'cash';
+                      await KX.DB.put('purchases', r);
+                      UI.toast('✅ تم سداد مستحق المورد بالكامل', 'success');
+                      KX.App.refresh();
+                    }
+                  });
+                }
+                if (r.status === 'معتمد') {
+                  items.push({ divider: true });
+                  items.push({
+                    icon: '⛔',
+                    label: 'إلغاء المستند',
+                    danger: true,
+                    onClick: async function () {
+                      const ok2 = await UI.confirm('الإلغاء سينشئ قيداً عكسياً ويعيد الكميات (إن أمكن). متابعة؟', { danger: true });
+                      if (!ok2) return;
+                      try { await Purch.cancel(r.id); UI.toast('تم الإلغاء', 'success'); KX.App.refresh(); }
+                      catch (e) { UI.toast(e.message, 'error'); }
+                    }
+                  });
+                }
+                return items;
+              }
+            }
           ],
-          rows: list.slice(0, 200), emptyMsg: 'لا توجد مستندات شراء بعد',
+          rows: slice,
+          emptyMsg: 'لا توجد مستندات شراء مطابقة',
           onRow: function (r) { KX.App.navigate('doc_detail', r.id); }
         });
-        root.querySelectorAll('[data-v]').forEach(function (b) { b.onclick = function () { viewPurch(docs.find(function (d) { return d.id === b.getAttribute('data-v'); }), s); }; });
-        root.querySelectorAll('[data-x]').forEach(function (b) {
-          b.onclick = async function () {
-            const ok2 = await UI.confirm('الإلغاء سينشئ قيداً عكسياً ويعيد الكميات (إن أمكن). متابعة؟', { danger: true });
-            if (!ok2) return;
-            try { await Purch.cancel(b.getAttribute('data-x')); UI.toast('تم الإلغاء', 'success'); KX.App.refresh(); }
-            catch (e) { UI.toast(e.message, 'error'); }
-          };
-        });
+
+        const pagerHost = document.getElementById('puPager');
+        pagerHost.innerHTML = '';
+        pagerHost.appendChild(UI.pagination({
+          total: list.length,
+          pageSize: pageSize,
+          page: curPage,
+          onPage: function (p) { curPage = p; render(); }
+        }));
       }
-      ['puFrom', 'puTo', 'puQ'].forEach(function (id) {
-        const el = document.getElementById(id); el.oninput = render; el.onchange = render;
-      });
+
       render();
       root.appendChild(UI.reportBar(
         function () {
-          UI.csv('purchases', ['الرقم', 'التاريخ', 'المورد', 'السداد', 'الإجمالي', 'المدفوع', 'الحالة'],
-            docs.map(function (d) { return [d.no, d.date, d.partnerName, d.payType, d.totals.total, d.paid || 0, d.status]; }));
+          UI.csv('purchases', ['الرقم', 'التاريخ', 'المورد', 'السداد', 'الإجمالي', 'المدفوع', 'المتبقي', 'الحالة'],
+            docs.map(function (d) { return [d.no, d.date, d.partnerName, d.payType, d.totals.total, d.paid || 0, KX.round2(d.totals.total - d.paid), d.status]; }));
         },
         null
       ));
@@ -282,9 +432,9 @@
         ],
         rows: doc.lines
       }) +
-      '<div style="margin-top:12px;font-weight:800;">الإجمالي: ' + KX.money(doc.totals.total) + (doc.applyTax ? ' (شامل ض.ق.م ' + doc.taxRate + '%)' : '') + ' — مدفوع: ' + KX.money(doc.paid) + '</div>';
+      '<div style="margin-top:12px;font-weight:800;">الإجمالي: ' + KX.money(doc.totals.total) + (doc.applyTax ? ' (شامل ض.ق.م ' + doc.taxRate + '%)' : '') + ' — مدفوع: ' + KX.money(doc.paid) + ' — متبقي: ' + KX.money(KX.round2(doc.totals.total - doc.paid)) + '</div>';
     const m = UI.modal({ title: (isReturn ? '↩️ مرتجع شراء' : '🚚 فاتورة شراء') + ' ' + doc.no, wide: true, body: html, footer: true });
-    const print = UI.el('<button class="btn btn-primary">🖨️ طباعة</button>');
+    const print = UI.el('<button class="btn btn-primary">🖨️ طباعة / PDF</button>');
     print.onclick = function () {
       const body = '<div class="meta"><span>رقم المستند: <b>' + KX.esc(doc.no) + '</b></span><span>التاريخ: <b>' + doc.date + '</b></span><span>المورد: <b>' + KX.esc(doc.partnerName) + '</b></span></div>' +
         '<table><thead><tr><th>#</th><th>الصنف</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr></thead><tbody>' +
