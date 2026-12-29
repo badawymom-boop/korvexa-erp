@@ -1,10 +1,10 @@
 /* ============================================================================
-   Korvexa Cloud ERP v17.8 — Server-Synced 10-Min Support PIN & Account Console
+   Korvexa Cloud ERP v19.4 — 10-Min Support PIN, Account Console & Support Banner
    Full Replacement:
+   - Displays Active Support Impersonation Banner with "Exit Support Mode" button
    - Replaces "Chart of Accounts" button with full "Subscription & Billing Console"
    - Anchors User Dropdown dynamically right beneath the User Profile Chip
    - Updates Topbar Support PIN & Account ID live every second
-   - Full Account Info, Billing History & Quota Progress Bars Page
    ============================================================================ */
 (function () {
   'use strict';
@@ -78,7 +78,36 @@
     return 'KX-498650';
   };
 
+  /* Active Support Mode Banner (when Platform Owner enters a Client Account) */
+  Support.checkSupportModeBanner = function () {
+    const raw = localStorage.getItem('kx_support_session');
+    if (!raw) return;
+    let info = null;
+    try { info = JSON.parse(raw); } catch (e) { return; }
+    if (!info || !info.tenantId) return;
+
+    const banner = UI.el(
+      '<div style="background:linear-gradient(90deg,#b45309,#d97706);color:#fff;padding:7px 16px;font-size:.82rem;font-weight:800;' +
+        'display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;z-index:5500;position:relative;">' +
+        '<div>🛡️ <b>وضع الدعم الفني المباشر (Platform Support):</b> أنت تعمل الآن داخل حساب <u>' + KX.esc(info.tenantName) + '</u> (#' + KX.esc(info.accountNo) + ')</div>' +
+        '<button type="button" id="btnExitSupportMode" class="btn btn-sm" style="background:#fff;color:#92400e;border:none;font-weight:900;padding:3px 12px;">✕ إنهاء جلسة الدعم والعودة للمنصة</button>' +
+      '</div>'
+    );
+    document.body.insertBefore(banner, document.body.firstChild);
+
+    document.getElementById('btnExitSupportMode').onclick = function () {
+      const backupPlatformSess = localStorage.getItem('kx_platform_sess_backup');
+      localStorage.removeItem('kx_support_session');
+      if (backupPlatformSess) {
+        localStorage.setItem(KX.SESSION_KEY, backupPlatformSess);
+        localStorage.removeItem('kx_platform_sess_backup');
+      }
+      window.location.href = 'platform.html';
+    };
+  };
+
   Support.initUserDropdown = async function () {
+    Support.checkSupportModeBanner();
     await Support.syncPinFromServer();
 
     function refreshTopBadge() {
@@ -198,7 +227,7 @@
     });
   };
 
-  /* Subscription & Billing Modal (Replaces Chart of Accounts Link) */
+  /* Subscription & Billing Modal */
   Support.openSubscriptionModal = function () {
     const sb = KX.Cloud && KX.Cloud.getSession();
     const tenant = (sb && sb.tenant) || {};
