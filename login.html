@@ -6,8 +6,8 @@
   <title>تسجيل الدخول — Korvexa Cloud ERP</title>
   <link rel="icon" href="assets/logo-icon.png" type="image/png">
   <link rel="manifest" href="manifest.json">
-  <link rel="stylesheet" href="css/fonts.css?v=12.1">
-  <link rel="stylesheet" href="css/korvexa.css?v=12.1">
+  <link rel="stylesheet" href="css/fonts.css?v=12.3">
+  <link rel="stylesheet" href="css/korvexa.css?v=12.3">
 </head>
 <body>
   <div class="login-wrap">
@@ -83,6 +83,30 @@
             <label>البريد الإلكتروني للمدير</label>
             <input class="form-control" id="suEmail" type="email" placeholder="admin@company.com">
           </div>
+          <div class="form-group" style="margin-bottom:10px;">
+            <label>رقم الهاتف / واتساب</label>
+            <div style="display:flex;gap:8px;direction:ltr;">
+              <select class="form-control" id="suDialCode" style="width:125px;flex-shrink:0;font-weight:700;padding:8px;">
+                <option value="+20" data-country="EG">🇪🇬 +20</option>
+                <option value="+966" data-country="SA">🇸🇦 +966</option>
+                <option value="+971" data-country="AE">🇦🇪 +971</option>
+                <option value="+965" data-country="KW">🇰🇼 +965</option>
+                <option value="+974" data-country="QA">🇶🇦 +974</option>
+                <option value="+973" data-country="BH">🇧🇭 +973</option>
+                <option value="+968" data-country="OM">🇴🇲 +968</option>
+                <option value="+962" data-country="JO">🇯🇴 +962</option>
+                <option value="+961" data-country="LB">🇱🇧 +961</option>
+                <option value="+964" data-country="IQ">🇮🇶 +964</option>
+                <option value="+212" data-country="MA">🇲🇦 +212</option>
+                <option value="+213" data-country="DZ">🇩🇿 +213</option>
+                <option value="+216" data-country="TN">🇹🇳 +216</option>
+                <option value="+249" data-country="SD">🇸🇩 +249</option>
+                <option value="+967" data-country="YE">🇾🇪 +967</option>
+                <option value="+1" data-country="US">🇺🇸 +1</option>
+              </select>
+              <input class="form-control" id="suPhone" type="tel" placeholder="1001234567" style="text-align:left;font-weight:700;">
+            </div>
+          </div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
             <div class="form-group">
               <label>الدولة والضريبة</label>
@@ -116,7 +140,10 @@
           </div>
           <div class="form-group" style="margin-bottom:16px;">
             <label>كلمة مرور المدير (6 أحرف على الأقل)</label>
-            <input class="form-control" id="suPass" type="password" placeholder="••••••••">
+            <div class="pass-wrap">
+              <input class="form-control" id="suPass" type="password" placeholder="••••••••">
+              <button type="button" class="pass-eye" id="suPassEye">👁️</button>
+            </div>
           </div>
           <button class="btn btn-green" id="btnSignup" style="width:100%;padding:12px;font-size:.95rem;">✨ إنشاء المنشأة وبدء التجربة (14 يوم)</button>
         </div>
@@ -131,7 +158,10 @@
             </div>
             <div class="form-group" style="margin-bottom:16px;">
               <label>كلمة المرور</label>
-              <input class="form-control" id="poPass" type="password" placeholder="••••••••">
+              <div class="pass-wrap">
+                <input class="form-control" id="poPass" type="password" placeholder="••••••••">
+                <button type="button" class="pass-eye" id="poPassEye">👁️</button>
+              </div>
             </div>
             <button class="btn btn-primary" id="btnPoLogin" style="width:100%;padding:12px;font-size:.95rem;">🛰️ دخول لوحة المنصة</button>
           </div>
@@ -146,13 +176,13 @@
     </div>
   </div>
 
-  <script src="js/kx-core.js?v=12.1"></script>
-  <script src="js/kx-ui.js?v=12.1"></script>
-  <script src="js/kx-auth.js?v=12.1"></script>
-  <script src="js/kx-db.js?v=12.1"></script>
-  <script src="js/kx-tax.js?v=12.1"></script>
-  <script src="js/kx-saas.js?v=12.1"></script>
-  <script src="js/kx-cloud.js?v=12.1"></script>
-  <script src="js/kx-login.js?v=12.1"></script>
+  <script src="js/kx-core.js?v=12.3"></script>
+  <script src="js/kx-ui.js?v=12.3"></script>
+  <script src="js/kx-auth.js?v=12.3"></script>
+  <script src="js/kx-db.js?v=12.3"></script>
+  <script src="js/kx-tax.js?v=12.3"></script>
+  <script src="js/kx-saas.js?v=12.3"></script>
+  <script src="js/kx-cloud.js?v=12.3"></script>
+  <script src="js/kx-login.js?v=12.3"></script>
 </body>
 </html>
