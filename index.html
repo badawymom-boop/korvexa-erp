@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Korvexa Cloud ERP — الذكاء الاصطناعى فى ابهى صوره</title>
-  <meta name="description" content="Korvexa Cloud ERP — نظام تخطيط موارد المؤسسات السحابي بالذكاء الاصطناعي. مبيعات، نقاط بيع، مخازن، محاسبة قيد مزدوج، موارد بشرية، أسطول، وفاتورة إلكترونية.">
+  <title>Korvexa Cloud ERP — منصة إدارة الأعمال السحابية المتكاملة للوطن العربي</title>
+  <meta name="description" content="Korvexa Cloud ERP — نظام تخطيط موارد المؤسسات السحابي بالذكاء الاصطناعي لأكثر من 22 قطاعاً عربياً: مدارس، مستشفيات، صيدليات، مقاولات، تصنيع، وتجزئة.">
   <link rel="icon" type="image/png" href="assets/logo-icon.png">
   <link rel="preconnect" href="https://googleapis.com">
   <link rel="preconnect" href="https://gstatic.com" crossorigin>
@@ -54,30 +54,30 @@
     }
     .nav-links > a:hover, .nav-drop-btn:hover { color: var(--primary); }
 
-    /* Mega Dropdown */
+    /* Expanded Mega Dropdown */
     .nav-drop { position: relative; }
     .nav-mega {
-      position: absolute; top: 135%; inset-inline-start: -40px;
-      width: 540px; max-width: 92vw;
+      position: absolute; top: 135%; inset-inline-start: -80px;
+      width: 680px; max-width: 94vw; max-height: 78vh; overflow-y: auto;
       background: #0f172a; border: 1px solid rgba(56, 189, 248, 0.25);
       border-radius: 16px; padding: 18px;
-      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.65);
-      display: none; grid-template-columns: repeat(2, 1fr); gap: 10px;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.75);
+      display: none; grid-template-columns: repeat(2, 1fr); gap: 8px;
       z-index: 1500;
     }
     .nav-drop.open .nav-mega { display: grid; }
     .mega-item {
       display: flex; align-items: flex-start; gap: 10px;
-      padding: 10px; border-radius: 10px; transition: background 0.15s;
+      padding: 9px 10px; border-radius: 10px; transition: background 0.15s;
     }
     .mega-item:hover { background: rgba(255, 255, 255, 0.06); }
     .mega-ico {
-      width: 34px; height: 34px; border-radius: 9px;
+      width: 32px; height: 32px; border-radius: 8px;
       background: rgba(16, 185, 129, 0.14); color: var(--primary);
-      display: flex; align-items: center; justify-content: center; font-size: 1.1rem; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center; font-size: 1.05rem; flex-shrink: 0;
     }
-    .mega-item b { display: block; font-size: 0.88rem; color: #fff; }
-    .mega-item small { display: block; font-size: 0.76rem; color: var(--muted); }
+    .mega-item b { display: block; font-size: 0.85rem; color: #fff; }
+    .mega-item small { display: block; font-size: 0.74rem; color: var(--muted); }
 
     .nav-actions { display: flex; align-items: center; gap: 10px; }
     .lang-btn {
@@ -97,7 +97,7 @@
     }
     .kx-btn-primary:hover { background: var(--primary-hover); color: #fff; transform: translateY(-1px); }
 
-    /* Hero Section (Strict 2-Column Balanced Grid) */
+    /* Hero Section */
     .kx-hero {
       padding: 64px 6% 72px;
       display: grid; grid-template-columns: 1.18fr 0.82fr; gap: 40px; align-items: center;
@@ -112,15 +112,9 @@
     }
     .kx-hero h1 {
       font-size: clamp(1.65rem, 2.5vw, 2.3rem);
-      font-weight: 900;
-      line-height: 1.38;
-      margin-bottom: 16px;
+      font-weight: 900; line-height: 1.38; margin-bottom: 16px;
     }
-    .kx-hero h1 .hl {
-      color: var(--primary);
-      display: block;
-      margin-top: 6px;
-    }
+    .kx-hero h1 .hl { color: var(--primary); display: block; margin-top: 6px; }
     .kx-hero p { color: var(--muted); font-size: 1.02rem; margin-bottom: 24px; max-width: 620px; }
     .hero-btns { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 22px; }
     .hero-btns .kx-btn-primary, .hero-btns .kx-btn-ghost { padding: 12px 24px; font-size: 0.98rem; }
@@ -129,7 +123,7 @@
       font-size: 0.84rem; color: #cbd5e1; font-weight: 700;
     }
 
-    /* Hero Interactive Financial Card */
+    /* Hero Card */
     .hero-card {
       background: #0f172a; border: 1px solid rgba(56, 189, 248, 0.25);
       border-radius: 20px; padding: 20px;
@@ -161,13 +155,13 @@
       font-size: 0.8rem;
     }
 
-    /* Sections */
+    /* Sections & Grids */
     .kx-sec { padding: 68px 6%; }
-    .sec-head { text-align: center; max-width: 720px; margin: 0 auto 42px; }
+    .sec-head { text-align: center; max-width: 760px; margin: 0 auto 42px; }
     .sec-head h2 { font-size: clamp(1.6rem, 3vw, 2.2rem); font-weight: 900; margin-bottom: 10px; }
     .sec-head p { color: var(--muted); font-size: 0.98rem; }
 
-    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 18px; }
     .f-card {
       background: var(--bg-card); border: 1px solid var(--border);
       border-radius: 16px; padding: 22px; transition: transform 0.2s, border-color 0.2s;
@@ -178,10 +172,27 @@
       background: rgba(16, 185, 129, 0.12); color: var(--primary);
       display: flex; align-items: center; justify-content: center; font-size: 1.35rem; margin-bottom: 14px;
     }
-    .f-card h3 { font-size: 1.08rem; font-weight: 800; margin-bottom: 8px; }
-    .f-card p { font-size: 0.88rem; color: var(--muted); }
+    .f-card h3 { font-size: 1.06rem; font-weight: 800; margin-bottom: 8px; }
+    .f-card p { font-size: 0.86rem; color: var(--muted); }
 
-    /* Interactive Pricing Controls */
+    /* Sectors Interactive Grid (22 Arab Sectors) */
+    .sectors-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px;
+    }
+    .sec-pill-card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 14px 16px;
+      display: flex; align-items: center; gap: 12px; cursor: pointer;
+      transition: all 0.2s;
+    }
+    .sec-pill-card:hover, .sec-pill-card.active {
+      border-color: var(--primary); background: rgba(16, 185, 129, 0.08); transform: translateY(-2px);
+    }
+    .sec-pill-card .s-emo { font-size: 1.5rem; flex-shrink: 0; }
+    .sec-pill-card b { display: block; font-size: 0.9rem; color: #fff; }
+    .sec-pill-card small { display: block; font-size: 0.74rem; color: var(--muted); }
+
+    /* Interactive Pricing Controls & Animated Switch */
     .price-bar {
       display: flex; flex-wrap: wrap; justify-content: center; gap: 14px;
       margin-bottom: 34px; align-items: center;
@@ -191,6 +202,37 @@
       color: #fff; padding: 10px 16px; border-radius: 12px;
       font-family: inherit; font-weight: 800; font-size: 0.9rem;
     }
+    .bill-toggle-wrap {
+      display: inline-flex; align-items: center; gap: 12px;
+      background: #0f172a; border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 8px 18px; border-radius: 99px; font-weight: 800; font-size: 0.9rem;
+    }
+    .bill-lbl { cursor: pointer; color: var(--muted); transition: color 0.25s; user-select: none; }
+    .bill-lbl.active { color: #ffffff; }
+    .kx-switch {
+      position: relative; width: 54px; height: 28px;
+      background: rgba(255, 255, 255, 0.14); border-radius: 99px;
+      cursor: pointer; border: none; padding: 0; transition: background 0.3s ease;
+    }
+    .kx-switch.on { background: var(--primary); }
+    .kx-switch-knob {
+      position: absolute; top: 3px; left: 3px;
+      width: 22px; height: 22px; border-radius: 50%;
+      background: #ffffff; box-shadow: 0 2px 6px rgba(0,0,0,0.35);
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .kx-switch.on .kx-switch-knob { transform: translateX(26px); }
+    .save-pill {
+      background: rgba(16, 185, 129, 0.18); color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      padding: 2px 10px; border-radius: 99px; font-size: 0.76rem; font-weight: 900;
+    }
+    .save-pill.boost { background: var(--primary); color: #04130d; }
+    .p-old-price {
+      text-decoration: line-through; color: #64748b; font-size: 0.95rem;
+      font-weight: 700; margin-inline-end: 6px;
+    }
+
     .plans-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 18px; }
     .p-card {
       background: var(--bg-card); border: 1px solid var(--border);
@@ -242,31 +284,19 @@
     </a>
 
     <div class="nav-links">
-      <!-- Programs Dropdown -->
+      <!-- 12 Modules Mega Dropdown -->
       <div class="nav-drop" id="dropPrograms">
-        <button type="button" class="nav-drop-btn" data-i18n="nav_prog">البرامج ▾</button>
-        <div class="nav-mega">
-          <a href="#modules" class="mega-item"><div class="mega-ico">🧾</div><div><b data-i18n="m1_t">المبيعات ونقاط البيع POS</b><small data-i18n="m1_d">فوترة ضريبية، كاشير سريع، وعروض أسعار</small></div></a>
-          <a href="#modules" class="mega-item"><div class="mega-ico">📒</div><div><b data-i18n="m2_t">المحاسبة العامة والقيود</b><small data-i18n="m2_d">شجرة حسابات، ميزان مراجعة، وقوائم مالية</small></div></a>
-          <a href="#modules" class="mega-item"><div class="mega-ico">📦</div><div><b data-i18n="m3_t">المخزون والمستودعات</b><small data-i18n="m3_d">تعدد مخازن، تكلفة WAC، وجرد آلي</small></div></a>
-          <a href="#modules" class="mega-item"><div class="mega-ico">👔</div><div><b data-i18n="m4_t">الموارد البشرية والرواتب</b><small data-i18n="m4_d">سجل موظفين، بصمة حضور، ومسيرات رواتب</small></div></a>
-          <a href="#modules" class="mega-item"><div class="mega-ico">🚙</div><div><b data-i18n="m5_t">إدارة الأسطول والمركبات</b><small data-i18n="m5_d">رحلات، سائقون، وتكاليف وقود وصيانة</small></div></a>
-          <a href="#modules" class="mega-item"><div class="mega-ico">🏛️</div><div><b data-i18n="m6_t">الفاتورة الإلكترونية والضرائب</b><small data-i18n="m6_d">متوافق مع ZATCA و ETA و FTA</small></div></a>
-        </div>
+        <button type="button" class="nav-drop-btn" data-i18n="nav_prog">البرامج والوحدات (12) ▾</button>
+        <div class="nav-mega" id="megaModulesHost"></div>
       </div>
 
-      <!-- Sectors Dropdown -->
+      <!-- 22 Arab Sectors Mega Dropdown -->
       <div class="nav-drop" id="dropSectors">
-        <button type="button" class="nav-drop-btn" data-i18n="nav_sec">مجالات العمل ▾</button>
-        <div class="nav-mega">
-          <a href="#pricing" class="mega-item"><div class="mega-ico">🛒</div><div><b data-i18n="s1_t">التجزئة والسوبر ماركت</b><small data-i18n="s1_d">باركود وكاشير POS متعدد الفروع</small></div></a>
-          <a href="#pricing" class="mega-item"><div class="mega-ico">🏗️</div><div><b data-i18n="s2_t">المقاولات والاستثمار العقاري</b><small data-i18n="s2_d">مراكز تكلفة ومستخلصات ومشاريع</small></div></a>
-          <a href="#pricing" class="mega-item"><div class="mega-ico">💊</div><div><b data-i18n="s3_t">الصيدليات والمراكز الطبية</b><small data-i18n="s3_d">تتبع الأصناف والورديات بدقة</small></div></a>
-          <a href="#pricing" class="mega-item"><div class="mega-ico">🏭</div><div><b data-i18n="s4_t">التصنيع وخطوط الإنتاج</b><small data-i18n="s4_d">حساب تكاليف الخامات والمنتج التام</small></div></a>
-        </div>
+        <button type="button" class="nav-drop-btn" data-i18n="nav_sec">مجالات العمل (22 قطاع) ▾</button>
+        <div class="nav-mega" id="megaSectorsHost"></div>
       </div>
 
-      <a href="#modules" data-i18n="nav_feat">المزايا</a>
+      <a href="#sectors" data-i18n="nav_sectors_link">القطاعات</a>
       <a href="#pricing" data-i18n="nav_price">الأسعار</a>
       <a href="#addons" data-i18n="nav_addons">الخدمات الإضافية</a>
     </div>
@@ -278,15 +308,15 @@
     </div>
   </nav>
 
-  <!-- Hero Section (2-Column Layout) -->
+  <!-- Hero Section -->
   <header class="kx-hero">
     <div>
       <div class="hero-pill" data-i18n="h_badge">⚡ الذكاء الاصطناعي في أبهى صوره</div>
       <h1>
         <span data-i18n="h_title_1" style="display: block;">شريكك الرقمي لإدارة أعمالك</span>
-        <span class="hl" data-i18n="h_title_2" style="display: block; margin-top: 6px;">  حيث تتحول الفوضى إلى أرقام</span>
+        <span class="hl" data-i18n="h_title_2" style="display: block; margin-top: 6px;">بدقة محاسبية حيث تتحول الفوضى إلى أرقام</span>
       </h1>
-      <p data-i18n="h_desc">أدِر المبيعات ونقاط البيع، المخزون، الحسابات العامة، التصنيع، الموارد البشرية، والأسطول في منظومة سحابية واحدة متوافقة مع الفاتورة الإلكترونية وقابلة للتخصيص لأكثر من 50 نشاطاً تجارياً وصناعياً وخدمياً.</p>
+      <p data-i18n="h_desc">أدِر المبيعات ونقاط البيع، المخزون، الحسابات العامة، المدارس، المستشفيات والعيادات، المقاولات، التصنيع، والموارد البشرية في منظومة سحابية واحدة متوافقة مع الفاتورة الإلكترونية لـ 22 قطاعاً عربياً.</p>
       <div class="hero-btns">
         <a href="login.html?mode=signup" class="kx-btn-primary" data-i18n="h_cta1">🚀 ابدأ 14 يوماً مجاناً</a>
         <a href="login.html" class="kx-btn-ghost" data-i18n="h_cta2">🔐 دخول مساحة العمل</a>
@@ -294,12 +324,12 @@
       <div class="hero-trust">
         <span data-i18n="tr1">✓ تجربة مجانية 14 يوماً</span>
         <span data-i18n="tr2">✓ لا حاجة لبطاقة ائتمان</span>
-        <span data-i18n="tr3">✓ جاهز للعمل فوراً</span>
-        <span data-i18n="tr4">✓ شامل جميع التطبيقات والتقارير</span>
+        <span data-i18n="tr3">✓ 22 قطاعاً عربياً جاهزاً</span>
+        <span data-i18n="tr4">✓ 151 تقريراً محورياً متقدماً</span>
       </div>
     </div>
 
-    <!-- Live Interactive Financial Preview Card (Left Column) -->
+    <!-- Live Interactive Financial Preview Card -->
     <div class="hero-card">
       <div class="hc-top">
         <div class="hc-dots"><span style="background:#ef4444;"></span><span style="background:#f59e0b;"></span><span style="background:#10b981;"></span></div>
@@ -330,64 +360,29 @@
       </div>
     </div>
   </header>
-  <!-- Core Modules Section -->
+  <!-- 12 Core ERP Modules Section -->
   <section class="kx-sec" id="modules">
     <div class="sec-head">
-      <h2 data-i18n="sec_m_t">كل ما تحتاجه لادارة وتطوير اعمالك</h2>
-      <p data-i18n="sec_m_d">ترابط محاسبي لحظي بين جميع الإدارات — كل فاتورة أو حركة مخزنية تُنشئ قيدها المحاسبي تلقائياً دون تدخل يدوي.</p>
+      <h2 data-i18n="sec_m_t">12 وحدة برمجية متكاملة تغطي كافة إدارات منشأتك</h2>
+      <p data-i18n="sec_m_d">ترابط محاسبي لحظي بين جميع الإدارات — كل فاتورة، حركة مخزنية، مسير رواتب، أو مستخلص مشروع يُنشئ قيده المحاسبي تلقائياً.</p>
     </div>
+    <div class="grid-3" id="modulesGridHost"></div>
+  </section>
 
-    <div class="grid-3">
-      <div class="f-card"><div class="f-ico">🧾</div><h3 data-i18n="c1_t">المبيعات ونقاط البيع POS</h3><p data-i18n="c1_d">إصدار الفواتير الضريبية وعروض الأسعار وأوامر البيع مع شاشة كاشير سريعة تدعم الباركود وتعدد طرق الدفع.</p></div>
-      <div class="f-card"><div class="f-ico">📒</div><h3 data-i18n="c2_t">المحاسبة العامة والقوائم المالية</h3><p data-i18n="c2_d">شجرة حسابات متكاملة، قيود يومية آلية ويدوية، دفتر أستاذ، ميزان مراجعة، قائمة دخل، وميزانية عمومية لحظية.</p></div>
-      <div class="f-card"><div class="f-ico">📦</div><h3 data-i18n="c3_t">المخزون والتكلفة المرجحة WAC</h3><p data-i18n="c3_d">إدارة تعدد المخازن والتحويلات والجرد الفعلي وحساب متوسط التكلفة المرجح وتكلفة البضاعة المباعة تلقائياً.</p></div>
-      <div class="f-card"><div class="f-ico">👔</div><h3 data-i18n="c4_t">الموارد البشرية والبصمة والرواتب</h3><p data-i18n="c4_d">ملفات الموظفين، ربط أجهزة البصمة، الحضور والانصراف، الإجازات، واحتساب مسيرات الرواتب وترحيلها محاسبياً.</p></div>
-      <div class="f-card"><div class="f-ico">🚙</div><h3 data-i18n="c5_t">إدارة الأسطول والمركبات</h3><p data-i18n="c5_d">متابعة المركبات والسائقين وخطوط السير ومصروفات الوقود والصيانة الدورية وربطها بمراكز التكلفة.</p></div>
-      <div class="f-card"><div class="f-ico">🤖</div><h3 data-i18n="c6_t">الذكاء الاصطناعي والتقارير (151 تقرير)</h3><p data-i18n="c6_d">محرك تقارير محورية متقدم بفلاتر متقاطعة ورسوم بيانية وتصدير Excel و PDF مع مساعد ذكي لتحليل الأداء.</p></div>
+  <!-- 22 Arab Business Sectors Section -->
+  <section class="kx-sec" id="sectors" style="background: rgba(15, 23, 42, 0.35);">
+    <div class="sec-head">
+      <h2 data-i18n="sec_s_t">مصمم خصيصاً لـ 22 قطاعاً ومجال عمل في الوطن العربي</h2>
+      <p data-i18n="sec_s_d">اختر مجالك التجاري، الطبي، التعليمي، الصناعي، أو الخدمي — ليقوم النظام بضبط شجرة الحسابات والتصنيفات والتقارير فوراً (انقر على أي قطاع لحساب باقته أدناه).</p>
     </div>
+    <div class="sectors-grid" id="sectorsGridHost"></div>
   </section>
 
   <!-- Interactive Multi-Currency Pricing Calculator with Animated 20% Toggle Switch -->
-  <section class="kx-sec" id="pricing" style="background: rgba(15, 23, 42, 0.45);">
-    <style>
-      .bill-toggle-wrap {
-        display: inline-flex; align-items: center; gap: 12px;
-        background: #0f172a; border: 1px solid rgba(56, 189, 248, 0.35);
-        padding: 8px 18px; border-radius: 99px; font-weight: 800; font-size: 0.9rem;
-      }
-      .bill-lbl { cursor: pointer; color: var(--muted); transition: color 0.25s; user-select: none; }
-      .bill-lbl.active { color: #ffffff; }
-      .kx-switch {
-        position: relative; width: 54px; height: 28px;
-        background: rgba(255, 255, 255, 0.14); border-radius: 99px;
-        cursor: pointer; border: none; padding: 0; transition: background 0.3s ease;
-      }
-      .kx-switch.on { background: var(--primary); }
-      .kx-switch-knob {
-        position: absolute; top: 3px; left: 3px;
-        width: 22px; height: 22px; border-radius: 50%;
-        background: #ffffff; box-shadow: 0 2px 6px rgba(0,0,0,0.35);
-        transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
-      }
-      .kx-switch.on .kx-switch-knob { transform: translateX(26px); }
-      .save-pill {
-        background: rgba(16, 185, 129, 0.18); color: #6ee7b7;
-        border: 1px solid rgba(16, 185, 129, 0.4);
-        padding: 2px 10px; border-radius: 99px; font-size: 0.76rem; font-weight: 900;
-        transition: transform 0.25s, background 0.25s;
-      }
-      .save-pill.boost {
-        background: var(--primary); color: #04130d; transform: scale(1.06);
-      }
-      .p-old-price {
-        text-decoration: line-through; color: #64748b; font-size: 0.95rem;
-        font-weight: 700; margin-inline-end: 6px;
-      }
-    </style>
-
+  <section class="kx-sec" id="pricing" style="background: rgba(15, 23, 42, 0.6);">
     <div class="sec-head">
       <h2 data-i18n="sec_p_t">باقات مرنة تناسب حجم ونشاط منشأتك</h2>
-      <p data-i18n="sec_p_d">اختر عملتك المحلية ونشاطك التجاري وفعّل مفتاح الخصم السنوي 20% لحساب السعر الفوري — ابدأ بـ 14 يوماً مجاناً.</p>
+      <p data-i18n="sec_p_d">اختر عملتك المحلية ومجال عملك من الـ 22 قطاعاً وفعّل مفتاح الخصم السنوي 20% لحساب السعر الفوري — ابدأ بـ 14 يوماً مجاناً.</p>
     </div>
 
     <div class="price-bar">
@@ -408,15 +403,12 @@
         <option value="AED" data-rate="3.67">🇦🇪 AED — درهم إماراتي (د.إ)</option>
         <option value="KWD" data-rate="0.31">🇰🇼 KWD — دينار كويتي (د.ك)</option>
         <option value="QAR" data-rate="3.64">🇶🇦 QAR — ريال قطري (ر.ق)</option>
+        <option value="OMR" data-rate="0.38">🇴🇲 OMR — ريال عماني (ر.ع)</option>
+        <option value="BHD" data-rate="0.38">🇧🇭 BHD — دينار بحريني (د.ب)</option>
+        <option value="JOD" data-rate="0.71">🇯🇴 JOD — دينار أردني (د.أ)</option>
       </select>
 
-      <select id="calcSector" class="price-sel" title="مجال العمل">
-        <option value="1.0" data-i18n="sec_opt1">🛒 تجارة عامة وتجزئة (×1.0)</option>
-        <option value="1.15" data-i18n="sec_opt2">🍽️ مطاعم وكافيهات (×1.15)</option>
-        <option value="1.25" data-i18n="sec_opt3">💊 صيدليات ومراكز طبية (×1.25)</option>
-        <option value="1.30" data-i18n="sec_opt4">🏭 تصنيع وإنتاج (×1.30)</option>
-        <option value="1.40" data-i18n="sec_opt5">🏗️ مقاولات وعقارات (×1.40)</option>
-      </select>
+      <select id="calcSector" class="price-sel" title="مجال العمل (22 قطاع)"></select>
     </div>
 
     <div class="plans-grid" id="plansHost"></div>
@@ -426,11 +418,11 @@
   <section class="kx-sec" id="addons">
     <div class="sec-head">
       <h2 data-i18n="sec_a_t">خدمات وحلول مؤسسية إضافية عند الطلب</h2>
-      <p data-i18n="sec_a_d">نرافقك في التحول الرقمي الكامل من التخصيص البرمجي وحتى ربط الفروع وأجهزة نقاط البيع.</p>
+      <p data-i18n="sec_a_d">نرافقك في التحول الرقمي الكامل من التخصيص البرمجي وحتى ربط الفروع وأجهزة نقاط البيع والبصمة.</p>
     </div>
     <div class="grid-3">
       <div class="addon-card"><span class="addon-tag">API & Webhooks</span><h3 data-i18n="a1_t">الربط البرمجي مع المتاجر والتطبيقات</h3><p data-i18n="a1_d">ربط فوري مع WooCommerce و Shopify وتطبيقات التوصيل وبوابات الدفع الإلكتروني.</p></div>
-      <div class="addon-card"><span class="addon-tag">Custom ERP</span><h3 data-i18n="a2_t">تخصيص التقارير والنماذج المطبوعة</h3><p data-i18n="a2_d">تصميم فواتير وسندات وتقارير مخصصة بهوية شركتك ومتطلبات قطاعك.</p></div>
+      <div class="addon-card"><span class="addon-tag">Custom ERP</span><h3 data-i18n="a2_t">تخصيص التقارير والنماذج المطبوعة</h3><p data-i18n="a2_d">تصميم فواتير وسندات وشهادات وتقارير مخصصة بهوية شركتك ومتطلبات قطاعك.</p></div>
       <div class="addon-card"><span class="addon-tag">Dedicated Cloud</span><h3 data-i18n="a3_t">استضافة سحابية خاصة ونسخ احتياطي</h3><p data-i18n="a3_d">سيرفرات معزولة فائقة السرعة مع نسخ احتياطي يومي آلي ودعم فني مباشر.</p></div>
     </div>
   </section>
@@ -449,7 +441,102 @@
     (function () {
       'use strict';
 
-      // 1. Mega Dropdown Toggle
+      let currentLang = 'ar';
+      let isAnnualDiscount = true;
+
+      // 1. 12 Comprehensive ERP Modules
+      const MODULES = [
+        { ico: '🧾', arT: 'المبيعات ونقاط البيع POS', arD: 'فواتير ضريبية، عروض أسعار، أوامر بيع، وشاشة كاشير سريعة تدعم الباركود وتعدد طرق الدفع.', enT: 'Sales & Point of Sale (POS)', enD: 'Tax invoices, quotations, sales orders, and fast barcode POS cashier.' },
+        { ico: '📒', arT: 'المحاسبة العامة والقوائم المالية', arD: 'شجرة حسابات مرنة، قيود يومية آلية ويدوية، دفتر أستاذ، ميزان مراجعة، قائمة دخل، وميزانية عمومية.', enT: 'General Ledger & Financials', enD: 'Flexible COA, automated double-entry journals, trial balance, P&L, and balance sheet.' },
+        { ico: '📦', arT: 'المخزون والتكلفة المرجحة WAC', arD: 'تعدد المخازن، التحويلات المخزنية، الجرد الفعلي، وحساب متوسط التكلفة المرجح وتكلفة البضاعة المباعة.', enT: 'Multi-Warehouse Inventory & WAC', enD: 'Multi-warehouse transfers, stocktaking, weighted average cost, and automated COGS.' },
+        { ico: '🚚', arT: 'المشتريات وسلسلة التوريد', arD: 'أوامر الشراء، فواتير التوريد، إشعارات الخصم ومرتجعات الموردين مع تحديث فوري للتكلفة.', enT: 'Purchases & Supply Chain', enD: 'Purchase orders, vendor bills, debit notes, and instant stock cost updates.' },
+        { ico: '💰', arT: 'الخزينة والبنوك ودورة الشيكات', arD: 'إدارة الصناديق النقدية، الحسابات البنكية، المحافظ الإلكترونية، سندات القبض والصرف، وتحويلات السيولة.', enT: 'Treasury, Banks & Cashflow', enD: 'Cash boxes, bank accounts, e-wallets, payment/receipt vouchers, and liquidity transfers.' },
+        { ico: '👔', arT: 'الموارد البشرية والبصمة والرواتب', arD: 'ملفات الموظفين، ربط أجهزة البصمة، الحضور والانصراف، الإجازات، واحتساب مسيرات الرواتب وترحيلها.', enT: 'HR, Biometric & Payroll', enD: 'Employee records, biometric attendance, leaves, and automated monthly payroll runs.' },
+        { ico: '🏭', arT: 'التصنيع وخطوط الإنتاج (BOM)', arD: 'تحديد قوائم المواد الخام لكل منتج تام، أوامر التشغيل، وصرف الخامات وإضافة المنتج بالتكلفة الفعلية.', enT: 'Manufacturing & Production (BOM)', enD: 'Bill of Materials, production orders, raw material consumption, and finished goods costing.' },
+        { ico: '🏗️', arT: 'المشاريع ومراكز التكلفة والمستخلصات', arD: 'تتبع إيرادات ومصروفات كل مشروع أو فرع أو عقد مقاولات واستخراج صافي ربح كل مركز تكلفة.', enT: 'Projects, Contracting & Cost Centers', enD: 'Track revenues, expenses, and profitability per project, branch, or construction contract.' },
+        { ico: '🎓', arT: 'إدارة المدارس والرسوم الدراسية', arD: 'إدارة ملفات الطلاب وأولياء الأمور، جدولة الأقساط والرسوم الدراسية، الباصات، والزي المدرسي.', enT: 'Schools & Tuition Management', enD: 'Student & parent records, tuition fee installments, school buses, and uniform inventory.' },
+        { ico: '🩺', arT: 'إدارة العيادات والمراكز الطبية', arD: 'حجوزات المرضى، فواتير الكشوفات والخدمات الطبية، مستهلكات العيادة، ونسب الأطباء.', enT: 'Clinics & Medical Centers', enD: 'Patient appointments, medical service billing, clinic consumables, and doctor commissions.' },
+        { ico: '🚙', arT: 'إدارة الأسطول والمركبات والرحلات', arD: 'متابعة المركبات، رخص السائقين، خطوط السير، ومصروفات الوقود والصيانة الدورية.', enT: 'Fleet, Vehicles & Trips', enD: 'Vehicle tracking, driver licenses, trip logs, fuel consumption, and preventive maintenance.' },
+        { ico: '🤖', arT: 'الفاتورة الإلكترونية والذكاء الاصطناعي', arD: 'امتثال ضريبي لـ 22 دولة عربية (ZATCA / ETA / FTA) مع 151 تقريراً محورياً ومساعد ذكي.', enT: 'E-Invoicing, AI & 151 BI Reports', enD: 'Tax compliance for 22 Arab countries, 151 pivot reports, and AI business assistant.' }
+      ];
+
+      // 2. 22 Comprehensive Arab Business Sectors
+      const SECTORS = [
+        { id: 'retail', emo: '🛒', mult: 1.0, arN: 'التجزئة والسوبر ماركت', arD: 'باركود وكاشير POS متعدد الفروع', enN: 'Retail & Supermarkets', enD: 'Multi-branch barcode POS & fast checkout' },
+        { id: 'trading', emo: '📦', mult: 1.0, arN: 'التجارة العامة والجملة', arD: 'إدارة المخازن والبيع بالآجل وحدود الائتمان', enN: 'Wholesale & General Trading', enD: 'Bulk warehouses, credit sales & limits' },
+        { id: 'edu', emo: '🎓', mult: 1.2, arN: 'المدارس والجامعات والأكاديميات', arD: 'إدارة الطلاب والرسوم الدراسية والأقساط', enN: 'Schools, Universities & Academies', enD: 'Student records, tuition fees & installments' },
+        { id: 'clinic', emo: '🩺', mult: 1.25, arN: 'العيادات والمراكز الطبية', arD: 'الكشوفات والخدمات الطبية ومستهلكات العيادة', enN: 'Clinics & Medical Centers', enD: 'Consultations, medical services & supplies' },
+        { id: 'hospital', emo: '🏥', mult: 1.35, arN: 'المستشفيات والمختبرات الطبية', arD: 'الأقسام الطبية والصيدلية الداخلية والأشعة', enN: 'Hospitals & Medical Labs', enD: 'Medical departments, pharmacy & lab billing' },
+        { id: 'pharma', emo: '💊', mult: 1.2, arN: 'الصيدليات ومخازن الأدوية', arD: 'تتبع الأصناف والورديات والباركود السريع', enN: 'Pharmacies & Drug Stores', enD: 'Fast barcode lookup, shifts & stock alerts' },
+        { id: 'fnb', emo: '🍽️', mult: 1.15, arN: 'المطاعم والكافيهات والضيافة', arD: 'نقاط بيع سريعة ومكونات المطبخ والهالك', enN: 'Restaurants, Cafes & Catering', enD: 'Fast POS, kitchen recipes & waste tracking' },
+        { id: 'contracting', emo: '🏗️', mult: 1.35, arN: 'المقاولات والإنشاءات الهندسية', arD: 'مراكز التكلفة والمستخلصات ومواد البناء', enN: 'Contracting & Construction', enD: 'Cost centers, progress billing & materials' },
+        { id: 'realestate', emo: '🏢', mult: 1.4, arN: 'التطوير العقاري وإدارة الأملاك', arD: 'الوحدات السكنية والتجارية وأقساط العملاء', enN: 'Real Estate & Property Mgmt', enD: 'Residential/commercial units & installments' },
+        { id: 'manufac', emo: '🏭', mult: 1.3, arN: 'التصنيع وخطوط الإنتاج', arD: 'قوائم المواد الخام وتكلفة المنتج التام', enN: 'Manufacturing & Production', enD: 'Bill of materials & finished goods costing' },
+        { id: 'logistics', emo: '🚛', mult: 1.25, arN: 'اللوجستيات والشحن والتخليص', arD: 'إدارة الشحنات والأسطول ومصاريف التشغيل', enN: 'Logistics, Shipping & Freight', enD: 'Shipments, fleet trips & operating costs' },
+        { id: 'transport', emo: '🚌', mult: 1.2, arN: 'النقل والمواصلات وتأجير السيارات', arD: 'المركبات والسائقون وعقود الإيجار اليومي', enN: 'Transport & Car Rental', enD: 'Vehicles, drivers & daily/monthly rentals' },
+        { id: 'auto', emo: '🔧', mult: 1.15, arN: 'مراكز صيانة السيارات وقطع الغيار', arD: 'أوامر الصيانة ومخزون قطع الغيار والزيوت', enN: 'Auto Workshops & Spare Parts', enD: 'Repair orders, spare parts & oil inventory' },
+        { id: 'gold', emo: '💎', mult: 1.4, arN: 'الذهب والمجوهرات والساعات', arD: 'تقييم المخزون والأصناف عالية القيمة', enN: 'Gold, Jewelry & Watches', enD: 'High-value inventory & precise valuation' },
+        { id: 'hotel', emo: '🏨', mult: 1.3, arN: 'الفنادق والمنتجعات والسياحة', arD: 'إدارة الحجوزات والخدمات الفندقية والرحلات', enN: 'Hotels, Resorts & Tourism', enD: 'Bookings, hospitality services & tours' },
+        { id: 'legal', emo: '⚖️', mult: 1.25, arN: 'مكاتب المحاماة والاستشارات القانونية', arD: 'إدارة القضايا والأتعاب وعقود الموكلين', enN: 'Law Firms & Legal Consultancy', enD: 'Case files, retainers & client billing' },
+        { id: 'accounting', emo: '🧾', mult: 1.2, arN: 'مكاتب المحاسبة والمراجعة القانونية', arD: 'إدارة ملفات العملاء والخدمات الضريبية', enN: 'Accounting & Audit Firms', enD: 'Client portfolios, tax filings & advisory' },
+        { id: 'it_agency', emo: '💻', mult: 1.15, arN: 'شركات البرمجة والتسويق الرقمي', arD: 'الاشتراكات الدورية والمشاريع التقنية', enN: 'Software & Digital Agencies', enD: 'Recurring subscriptions & tech projects' },
+        { id: 'beauty', emo: '💅', mult: 1.15, arN: 'مراكز التجميل والسبا والأندية الرياضية', arD: 'اشتراكات الأعضاء والخدمات ومستحضرات العناية', enN: 'Beauty Salons, Spas & Gyms', enD: 'Memberships, services & care products' },
+        { id: 'agri', emo: '🌾', mult: 1.1, arN: 'الزراعة والإنتاج الحيواني والغذائي', arD: 'إدارة المزارع والمحاصيل ومستلزمات الإنتاج', enN: 'Agriculture & Food Production', enD: 'Farms, crops, livestock & supplies' },
+        { id: 'import', emo: '🚢', mult: 1.25, arN: 'الاستيراد والتصدير والتوكيلات التجارية', arD: 'تعدد العملات وتكاليف الشحن والجمارك', enN: 'Import, Export & Agencies', enD: 'Multi-currency, freight & customs costs' },
+        { id: 'nonprofit', emo: '🤲', mult: 0.85, arN: 'الجمعيات الخيرية والمؤسسات غير الربحية', arD: 'إدارة التبرعات والمشاريع الخيرية والرقابة', enN: 'Charities & Non-Profit Orgs', enD: 'Donations, charity projects & governance' }
+      ];
+
+      function renderDynamicCatalogs() {
+        // 1. Mega Dropdown: 12 Modules
+        document.getElementById('megaModulesHost').innerHTML = MODULES.map(function (m) {
+          return '<a href="#modules" class="mega-item"><div class="mega-ico">' + m.ico + '</div><div><b>' +
+            (currentLang === 'en' ? m.enT : m.arT) + '</b><small>' +
+            (currentLang === 'en' ? m.enD : m.arD) + '</small></div></a>';
+        }).join('');
+
+        // 2. Mega Dropdown: 22 Sectors
+        document.getElementById('megaSectorsHost').innerHTML = SECTORS.map(function (s) {
+          return '<a href="#pricing" class="mega-item" data-pick-sec="' + s.id + '"><div class="mega-ico">' + s.emo + '</div><div><b>' +
+            (currentLang === 'en' ? s.enN : s.arN) + '</b><small>' +
+            (currentLang === 'en' ? s.enD : s.arD) + '</small></div></a>';
+        }).join('');
+
+        // 3. Main Page Grid: 12 Modules
+        document.getElementById('modulesGridHost').innerHTML = MODULES.map(function (m) {
+          return '<div class="f-card"><div class="f-ico">' + m.ico + '</div><h3>' +
+            (currentLang === 'en' ? m.enT : m.arT) + '</h3><p>' +
+            (currentLang === 'en' ? m.enD : m.arD) + '</p></div>';
+        }).join('');
+
+        // 4. Main Page Grid: 22 Sectors
+        document.getElementById('sectorsGridHost').innerHTML = SECTORS.map(function (s) {
+          return '<div class="sec-pill-card" data-pick-sec="' + s.id + '">' +
+            '<div class="s-emo">' + s.emo + '</div>' +
+            '<div><b>' + (currentLang === 'en' ? s.enN : s.arN) + '</b><small>' + (currentLang === 'en' ? s.enD : s.arD) + '</small></div>' +
+          '</div>';
+        }).join('');
+
+        // 5. Pricing Calculator Sector Select (All 22 Sectors)
+        const secSel = document.getElementById('calcSector');
+        const prevVal = secSel.value;
+        secSel.innerHTML = SECTORS.map(function (s) {
+          return '<option value="' + s.id + '" data-mult="' + s.mult + '">' + s.emo + ' ' +
+            (currentLang === 'en' ? s.enN : s.arN) + ' (×' + s.mult.toFixed(2) + ')</option>';
+        }).join('');
+        if (prevVal) secSel.value = prevVal;
+
+        // Bind sector click to jump to pricing & select it
+        document.querySelectorAll('[data-pick-sec]').forEach(function (el) {
+          el.onclick = function () {
+            const sid = el.getAttribute('data-pick-sec');
+            secSel.value = sid;
+            renderPricing();
+            document.getElementById('pricing').scrollIntoView({ behavior: 'smooth' });
+          };
+        });
+      }
+
+      // Mega Dropdown Toggle
       document.querySelectorAll('.nav-drop').forEach(function (drop) {
         const btn = drop.querySelector('.nav-drop-btn');
         btn.addEventListener('click', function (e) {
@@ -463,7 +550,7 @@
         document.querySelectorAll('.nav-drop.open').forEach(function (d) { d.classList.remove('open'); });
       });
 
-      // 2. Hero Live Ledger Currency Switcher
+      // Hero Live Ledger Currency Switcher
       const heroCurrencies = [
         { code: 'EGP', sales: 'EGP 148,500', cash: 'EGP 620,900', f1: '+14,250 EGP', f2: '-8,400 EGP' },
         { code: 'SAR', sales: 'SAR 11,150', cash: 'SAR 46,560', f1: '+1,070 SAR', f2: '-630 SAR' },
@@ -484,16 +571,13 @@
         };
       }
 
-      // 3. Pricing Calculator with Animated 20% Toggle Switch
+      // Pricing Calculator with Animated 20% Toggle Switch
       const PLANS = [
         { id: 'basic', nameAr: 'الباقة الأساسية', nameEn: 'Basic', baseUSD: 12, featuresAr: ['حتى 3 مستخدمين وفرع واحد', 'المبيعات ونقاط البيع POS', 'المخزون والمشتريات', 'المحاسبة والقوائم المالية'], featuresEn: ['Up to 3 Users & 1 Branch', 'Sales & POS', 'Inventory & Purchases', 'Core Accounting & Reports'] },
         { id: 'pro', nameAr: 'الباقة الاحترافية', nameEn: 'Professional', baseUSD: 25, popular: true, featuresAr: ['حتى 10 مستخدمين و 3 فروع', 'كل مزايا الباقة الأساسية', 'الموارد البشرية والبصمة والرواتب', 'مركز الضرائب والذكاء الاصطناعي'], featuresEn: ['Up to 10 Users & 3 Branches', 'Everything in Basic', 'HR, Biometric & Payroll', 'Tax Center & AI Assistant'] },
-        { id: 'business', nameAr: 'باقة الأعمال', nameEn: 'Business', baseUSD: 45, featuresAr: ['حتى 25 مستخدماً و 10 فروع', 'إدارة الأسطول والمركبات', 'التسويق والولاء ومنشئ الموقع', '151 تقريراً محورياً متقدماً'], featuresEn: ['Up to 25 Users & 10 Branches', 'Fleet & Trip Management', 'Marketing, Loyalty & Web Builder', '151 Advanced BI Reports'] },
+        { id: 'business', nameAr: 'باقة الأعمال', nameEn: 'Business', baseUSD: 45, featuresAr: ['حتى 25 مستخدماً و 10 فروع', 'التصنيع والمدارس والعيادات والأسطول', 'التسويق والولاء ومنشئ الموقع', '151 تقريراً محورياً متقدماً'], featuresEn: ['Up to 25 Users & 10 Branches', 'Manufacturing, Schools, Clinics & Fleet', 'Marketing, Loyalty & Web Builder', '151 Advanced BI Reports'] },
         { id: 'enterprise', nameAr: 'الباقة المؤسسية', nameEn: 'Enterprise', baseUSD: 90, featuresAr: ['حتى 100 مستخدم و 50 فرعاً', 'ربط API وتخصيصات كاملة', 'مدير حساب ودعم فني مخصص', 'نسخ احتياطي سحابي فوري'], featuresEn: ['Up to 100 Users & 50 Branches', 'Full API & Customizations', 'Dedicated Account Manager', 'Real-time Cloud Backups'] }
       ];
-
-      let currentLang = 'ar';
-      let isAnnualDiscount = true; // Default ON (20% Off)
 
       const swBtn = document.getElementById('btnDiscountSwitch');
       const lblM = document.getElementById('lblMonthly');
@@ -518,7 +602,8 @@
         const currSel = document.getElementById('calcCurrency');
         const rate = parseFloat(currSel.options[currSel.selectedIndex].getAttribute('data-rate')) || 1;
         const currCode = currSel.value;
-        const mult = parseFloat(document.getElementById('calcSector').value) || 1;
+        const secSel = document.getElementById('calcSector');
+        const mult = parseFloat(secSel.options[secSel.selectedIndex].getAttribute('data-mult')) || 1;
         const disc = isAnnualDiscount ? 0.20 : 0;
 
         const host = document.getElementById('plansHost');
@@ -540,49 +625,54 @@
         }).join('');
       }
 
+      renderDynamicCatalogs();
       ['calcCurrency', 'calcSector'].forEach(function (id) {
         document.getElementById(id).addEventListener('change', renderPricing);
       });
       renderPricing();
 
-      // 4. Bilingual Translation Dictionary (AR / EN)
+      // Bilingual Translation Dictionary
       const DICT = {
         ar: {
-          nav_prog: 'البرامج ▾', nav_sec: 'مجالات العمل ▾', nav_feat: 'المزايا', nav_price: 'الأسعار', nav_addons: 'الخدمات الإضافية',
+          nav_prog: 'البرامج والوحدات (12) ▾', nav_sec: 'مجالات العمل (22 قطاع) ▾', nav_sectors_link: 'القطاعات', nav_price: 'الأسعار', nav_addons: 'الخدمات الإضافية',
           nav_login: '🔐 تسجيل الدخول', nav_signup: 'ابدأ الاستخدام مجاناً',
           h_badge: '⚡ الذكاء الاصطناعي في أبهى صوره',
           h_title_1: 'شريكك الرقمي لإدارة أعمالك',
           h_title_2: 'بدقة محاسبية حيث تتحول الفوضى إلى أرقام',
-          h_desc: 'أدِر المبيعات ونقاط البيع، المخزون، الحسابات العامة، التصنيع، الموارد البشرية، والأسطول في منظومة سحابية واحدة متوافقة مع الفاتورة الإلكترونية وقابلة للتخصيص لأكثر من 50 نشاطاً تجارياً وصناعياً وخدمياً.',
+          h_desc: 'أدِر المبيعات ونقاط البيع، المخزون، الحسابات العامة، المدارس، المستشفيات والعيادات، المقاولات، التصنيع، والموارد البشرية في منظومة سحابية واحدة متوافقة مع الفاتورة الإلكترونية لـ 22 قطاعاً عربياً.',
           h_cta1: '🚀 ابدأ 14 يوماً مجاناً', h_cta2: '🔐 دخول مساحة العمل',
-          tr1: '✓ تجربة مجانية 14 يوماً', tr2: '✓ لا حاجة لبطاقة ائتمان', tr3: '✓ جاهز للعمل فوراً', tr4: '✓ شامل جميع التطبيقات والتقارير',
+          tr1: '✓ تجربة مجانية 14 يوماً', tr2: '✓ لا حاجة لبطاقة ائتمان', tr3: '✓ 22 قطاعاً عربياً جاهزاً', tr4: '✓ 151 تقريراً محورياً متقدماً',
           hc_curr_lbl: 'العملة:', hc_k1: 'صافي مبيعات اليوم', hc_k2: 'السيولة بالخزينة والبنك', hc_k2s: '✓ ميزان المراجعة متزن', hc_feed_t: 'أحدث القيود الآلية (قيد مزدوج):',
-          sec_m_t: 'كل ما تحتاجه لتشغيل وتوسيع أعمالك في منصة واحدة',
-          sec_m_d: 'ترابط محاسبي لحظي بين جميع الإدارات — كل فاتورة أو حركة مخزنية تُنشئ قيدها المحاسبي تلقائياً دون تدخل يدوي.',
+          sec_m_t: '12 وحدة برمجية متكاملة تغطي كافة إدارات منشأتك',
+          sec_m_d: 'ترابط محاسبي لحظي بين جميع الإدارات — كل فاتورة، حركة مخزنية، مسير رواتب، أو مستخلص مشروع يُنشئ قيده المحاسبي تلقائياً.',
+          sec_s_t: 'مصمم خصيصاً لـ 22 قطاعاً ومجال عمل في الوطن العربي',
+          sec_s_d: 'اختر مجالك التجاري، الطبي، التعليمي، الصناعي، أو الخدمي — ليقوم النظام بضبط شجرة الحسابات والتصنيفات والتقارير فوراً.',
           sec_p_t: 'باقات مرنة تناسب حجم ونشاط منشأتك',
-          sec_p_d: 'اختر عملتك المحلية ونشاطك التجاري وفعّل مفتاح الخصم السنوي 20% لحساب السعر الفوري — ابدأ بـ 14 يوماً مجاناً.',
+          sec_p_d: 'اختر عملتك المحلية ومجال عملك من الـ 22 قطاعاً وفعّل مفتاح الخصم السنوي 20% لحساب السعر الفوري — ابدأ بـ 14 يوماً مجاناً.',
           bill_m: 'دفع شهري', bill_y: 'دفع سنوي', save_20: 'وفر 20%',
           sec_a_t: 'خدمات وحلول مؤسسية إضافية عند الطلب',
-          sec_a_d: 'نرافقك في التحول الرقمي الكامل من التخصيص البرمجي وحتى ربط الفروع وأجهزة نقاط البيع.',
+          sec_a_d: 'نرافقك في التحول الرقمي الكامل من التخصيص البرمجي وحتى ربط الفروع وأجهزة نقاط البيع والبصمة.',
           ft_rights: 'جميع الحقوق محفوظة', ft_admin: 'بوابة إدارة المنصة'
         },
         en: {
-          nav_prog: 'Modules ▾', nav_sec: 'Industries ▾', nav_feat: 'Features', nav_price: 'Pricing', nav_addons: 'Add-ons',
+          nav_prog: 'Modules (12) ▾', nav_sec: 'Industries (22) ▾', nav_sectors_link: 'Sectors', nav_price: 'Pricing', nav_addons: 'Add-ons',
           nav_login: '🔐 Sign In', nav_signup: 'Start Free Trial',
           h_badge: '⚡ AI-Powered Cloud ERP',
           h_title_1: 'Your Digital Partner to Manage Your Business',
           h_title_2: 'With Accounting Precision Where Chaos Turns Into Numbers',
-          h_desc: 'Manage Sales, POS, Inventory, General Ledger, Manufacturing, HR, and Fleet in one unified cloud platform compliant with E-Invoicing for 50+ industries.',
+          h_desc: 'Manage Sales, POS, Inventory, General Ledger, Schools, Hospitals & Clinics, Contracting, Manufacturing, and HR in one unified cloud platform for 22 Arab sectors.',
           h_cta1: '🚀 Start 14-Day Free Trial', h_cta2: '🔐 Open Workspace',
-          tr1: '✓ 14-Day Free Trial', tr2: '✓ No Credit Card Required', tr3: '✓ Ready Immediately', tr4: '✓ All Apps & 151 Reports Included',
+          tr1: '✓ 14-Day Free Trial', tr2: '✓ No Credit Card Required', tr3: '✓ 22 Arab Sectors Ready', tr4: '✓ 151 Advanced Pivot Reports',
           hc_curr_lbl: 'Currency:', hc_k1: "Today's Net Sales", hc_k2: 'Cash & Bank Liquidity', hc_k2s: '✓ Trial Balance Matched', hc_feed_t: 'Latest Automated Double-Entry Journals:',
-          sec_m_t: 'Everything You Need to Run & Scale Your Business',
-          sec_m_d: 'Real-time accounting integration across all departments — every invoice or stock move posts automatically.',
+          sec_m_t: '12 Integrated Modules Covering Every Department',
+          sec_m_d: 'Real-time accounting integration — every invoice, stock move, payroll run, or project certificate posts automatically.',
+          sec_s_t: 'Tailored for 22 Business Sectors Across the Arab World',
+          sec_s_d: 'Pick your commercial, medical, educational, industrial, or service sector to configure your COA and reports instantly.',
           sec_p_t: 'Flexible Plans Tailored to Your Industry',
-          sec_p_d: 'Select your local currency, business sector, and toggle the 20% annual discount switch for instant pricing.',
+          sec_p_d: 'Select your local currency, business sector from 22 industries, and toggle the 20% annual discount switch.',
           bill_m: 'Monthly', bill_y: 'Annual', save_20: 'Save 20%',
           sec_a_t: 'Enterprise Add-On Services on Demand',
-          sec_a_d: 'End-to-end digital transformation from custom integrations to multi-branch POS rollout.',
+          sec_a_d: 'End-to-end digital transformation from custom integrations to multi-branch POS & biometric rollout.',
           ft_rights: 'All Rights Reserved', ft_admin: 'Platform Owner Console'
         }
       };
@@ -598,6 +688,7 @@
           const k = el.getAttribute('data-i18n');
           if (map[k]) el.textContent = map[k];
         });
+        renderDynamicCatalogs();
         renderPricing();
       };
     })();
