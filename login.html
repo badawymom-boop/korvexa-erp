@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://googleapis.com">
   <link rel="preconnect" href="https://gstatic.com" crossorigin>
   <link href="https://googleapis.com" rel="stylesheet">
-  <link rel="stylesheet" href="css/korvexa.css?v=17.6">
+  <link rel="stylesheet" href="css/korvexa.css?v=17.7">
   <style>
     body.login-page {
       margin: 0;
@@ -157,7 +157,7 @@
       background: #f0fdf4;
     }
 
-    /* Custom Offline-Ready SVG Flag Dial Picker */
+    /* Custom 22 Arab Countries SVG Flag Dial Picker */
     .dial-picker {
       position: relative;
       width: 145px;
@@ -194,7 +194,7 @@
       position: absolute;
       top: 108%;
       left: 0;
-      width: 240px;
+      width: 245px;
       max-height: 250px;
       overflow-y: auto;
       background: var(--card, #ffffff);
@@ -240,7 +240,7 @@
     <div class="login-hero">
       <div class="lh-inner">
         <a href="index.html"><img src="assets/logo-full.png" alt="Korvexa Cloud ERP" style="max-width:210px;margin-bottom:16px;"></a>
-        <div class="lh-pill" data-i18n="lh_pill">🛰️ منصة SaaS سحابية متكاملة — متعددة العملات واللغات</div>
+        <div class="lh-pill" data-i18n="lh_pill">🛰️ منصة سحابية متكاملة — متعددة العملات واللغات</div>
         <h1>
           <span data-i18n="lh_h1_1">منشأتك كاملة،</span><br>
           <span data-i18n="lh_h1_2">في منصة واحدة</span>
@@ -256,11 +256,11 @@
           </div>
           <div class="lh-card">
             <b data-i18n="lh_c3_t">🏛️ امتثال ضرائب الوطن العربي</b>
-            <span data-i18n="lh_c3_d">22 دولة: ETA مصر، فاتورة ZATCA السعودية، FTA الإمارات — فواتير إلكترونية وQR متوافق</span>
+            <span data-i18n="lh_c3_d">22 دولة عربية: ETA مصر، فاتورة ZATCA السعودية، FTA الإمارات — فواتير إلكترونية وQR متوافق</span>
           </div>
         </div>
       </div>
-      <div class="lh-foot">Korvexa Cloud Platform v17.6 — Enterprise Multi-Tenant Security</div>
+      <div class="lh-foot">Korvexa Cloud Platform v17.7 — Enterprise Multi-Tenant Security</div>
     </div>
 
     <!-- Left Column: Login & Signup Box -->
@@ -322,7 +322,7 @@
           <div class="form-group" style="margin-top:10px;">
             <label data-i18n="su_phone">رقم الجوال / واتساب (مع مفتاح الدولة)</label>
             <div style="display:flex;gap:8px;direction:ltr;">
-              <!-- Instant Offline-Ready SVG Flag Dropdown -->
+              <!-- 22 Arab Countries SVG Flag Picker -->
               <div class="dial-picker" id="dialPickerBox">
                 <input type="hidden" id="suDialCode" value="+20">
                 <button type="button" class="dial-btn" id="dialBtn">
@@ -359,8 +359,14 @@
                 <option value="BHD">BHD — دينار بحريني</option>
                 <option value="OMR">OMR — ريال عماني</option>
                 <option value="JOD">JOD — دينار أردني</option>
+                <option value="IQD">IQD — دينار عراقي</option>
+                <option value="LBP">LBP — ليرة لبنانية</option>
+                <option value="MAD">MAD — درهم مغربي</option>
+                <option value="DZD">DZD — دينار جزائري</option>
+                <option value="TND">TND — دينار تونسي</option>
+                <option value="LYD">LYD — دينار ليبي</option>
+                <option value="SDG">SDG — جنيه سوداني</option>
                 <option value="USD">USD — دولار أمريكي ($)</option>
-                <option value="EUR">EUR — يورو (€)</option>
               </select>
             </div>
             <div class="form-group">
@@ -406,7 +412,7 @@
     </div>
   </div>
 
-  <!-- Inline Crisp SVG Country Flags + Bilingual Switcher -->
+  <!-- 22 Arab Countries SVG Flags + Bilingual Switcher -->
   <script>
     (function () {
       var FLAGS_SVG = {
@@ -420,17 +426,22 @@
         jo: '<svg viewBox="0 0 3 2"><rect width="3" height=".67" fill="#000"/><rect y=".67" width="3" height=".67" fill="#fff"/><rect y="1.33" width="3" height=".67" fill="#007a3d"/><polygon points="0,0 1.3,1 0,2" fill="#ce1126"/><circle cx=".42" cy="1" r=".13" fill="#fff"/></svg>',
         iq: '<svg viewBox="0 0 3 2"><rect width="3" height=".67" fill="#ce1126"/><rect y=".67" width="3" height=".67" fill="#fff"/><rect y="1.33" width="3" height=".67" fill="#000"/><rect x=".8" y=".88" width="1.4" height=".24" rx=".08" fill="#007a3d"/></svg>',
         lb: '<svg viewBox="0 0 3 2"><rect width="3" height=".5" fill="#ed1c24"/><rect y=".5" width="3" height="1" fill="#fff"/><rect y="1.5" width="3" height=".5" fill="#ed1c24"/><polygon points="1.5,.6 1.15,1.35 1.85,1.35" fill="#00a651"/></svg>',
-        ma: '<svg viewBox="0 0 3 2"><rect width="3" height="2" fill="#c1272d"/><polygon points="1.5,.55 1.75,1.35 1.1,.85 1.9,.85 1.25,1.35" fill="none" stroke="#006233" stroke-width=".12"/></svg>',
-        dz: '<svg viewBox="0 0 3 2"><rect width="1.5" height="2" fill="#006233"/><rect x="1.5" width="1.5" height="2" fill="#fff"/><circle cx="1.55" cy="1" r=".42" fill="#d21034"/><circle cx="1.68" cy="1" r=".34" fill="#fff"/></svg>',
-        tn: '<svg viewBox="0 0 3 2"><rect width="3" height="2" fill="#e70013"/><circle cx="1.5" cy="1" r=".5" fill="#fff"/><circle cx="1.55" cy="1" r=".36" fill="#e70013"/><circle cx="1.65" cy="1" r=".28" fill="#fff"/></svg>',
-        ly: '<svg viewBox="0 0 3 2"><rect width="3" height=".5" fill="#e70013"/><rect y=".5" width="3" height="1" fill="#000"/><rect y="1.5" width="3" height=".5" fill="#239e46"/><circle cx="1.5" cy="1" r=".25" fill="#fff"/></svg>',
-        sd: '<svg viewBox="0 0 3 2"><rect width="3" height=".67" fill="#d21034"/><rect y=".67" width="3" height=".67" fill="#fff"/><rect y="1.33" width="3" height=".67" fill="#000"/><polygon points="0,0 1.1,1 0,2" fill="#007229"/></svg>',
+        sy: '<svg viewBox="0 0 3 2"><rect width="3" height=".67" fill="#ce1126"/><rect y=".67" width="3" height=".67" fill="#fff"/><rect y="1.33" width="3" height=".67" fill="#000"/><circle cx="1.05" cy="1" r=".15" fill="#007a3d"/><circle cx="1.95" cy="1" r=".15" fill="#007a3d"/></svg>',
+        ps: '<svg viewBox="0 0 3 2"><rect width="3" height=".67" fill="#000"/><rect y=".67" width="3" height=".67" fill="#fff"/><rect y="1.33" width="3" height=".67" fill="#007a3d"/><polygon points="0,0 1.25,1 0,2" fill="#ce1126"/></svg>',
         ye: '<svg viewBox="0 0 3 2"><rect width="3" height=".67" fill="#ce1126"/><rect y=".67" width="3" height=".67" fill="#fff"/><rect y="1.33" width="3" height=".67" fill="#000"/></svg>',
-        us: '<svg viewBox="0 0 3 2"><rect width="3" height="2" fill="#b22234"/><rect y=".3" width="3" height=".25" fill="#fff"/><rect y=".85" width="3" height=".25" fill="#fff"/><rect y="1.4" width="3" height=".25" fill="#fff"/><rect width="1.3" height="1.1" fill="#3c3b6e"/></svg>',
-        gb: '<svg viewBox="0 0 3 2"><rect width="3" height="2" fill="#012169"/><path d="M0,0 L3,2 M3,0 L0,2" stroke="#fff" stroke-width=".35"/><path d="M1.5,0 V2 M0,1 H3" stroke="#fff" stroke-width=".55"/><path d="M1.5,0 V2 M0,1 H3" stroke="#c8102e" stroke-width=".32"/></svg>'
+        ly: '<svg viewBox="0 0 3 2"><rect width="3" height=".5" fill="#e70013"/><rect y=".5" width="3" height="1" fill="#000"/><rect y="1.5" width="3" height=".5" fill="#239e46"/><circle cx="1.5" cy="1" r=".25" fill="#fff"/></svg>',
+        tn: '<svg viewBox="0 0 3 2"><rect width="3" height="2" fill="#e70013"/><circle cx="1.5" cy="1" r=".5" fill="#fff"/><circle cx="1.55" cy="1" r=".36" fill="#e70013"/><circle cx="1.65" cy="1" r=".28" fill="#fff"/></svg>',
+        dz: '<svg viewBox="0 0 3 2"><rect width="1.5" height="2" fill="#006233"/><rect x="1.5" width="1.5" height="2" fill="#fff"/><circle cx="1.55" cy="1" r=".42" fill="#d21034"/><circle cx="1.68" cy="1" r=".34" fill="#fff"/></svg>',
+        ma: '<svg viewBox="0 0 3 2"><rect width="3" height="2" fill="#c1272d"/><polygon points="1.5,.55 1.75,1.35 1.1,.85 1.9,.85 1.25,1.35" fill="none" stroke="#006233" stroke-width=".12"/></svg>',
+        mr: '<svg viewBox="0 0 3 2"><rect width="3" height="2" fill="#006233"/><rect width="3" height=".3" fill="#d01c1f"/><rect y="1.7" width="3" height=".3" fill="#d01c1f"/><circle cx="1.5" cy="1.05" r=".42" fill="#ffc400"/><circle cx="1.5" cy=".92" r=".38" fill="#006233"/></svg>',
+        sd: '<svg viewBox="0 0 3 2"><rect width="3" height=".67" fill="#d21034"/><rect y=".67" width="3" height=".67" fill="#fff"/><rect y="1.33" width="3" height=".67" fill="#000"/><polygon points="0,0 1.1,1 0,2" fill="#007229"/></svg>',
+        so: '<svg viewBox="0 0 3 2"><rect width="3" height="2" fill="#4189dd"/><polygon points="1.5,.55 1.65,1.35 1.1,.88 1.9,.88 1.35,1.35" fill="#fff"/></svg>',
+        dj: '<svg viewBox="0 0 3 2"><rect width="3" height="1" fill="#6ab2e7"/><rect y="1" width="3" height="1" fill="#12ad2b"/><polygon points="0,0 1.3,1 0,2" fill="#fff"/><circle cx=".48" cy="1" r=".16" fill="#d7141a"/></svg>',
+        km: '<svg viewBox="0 0 3 2"><rect width="3" height=".5" fill="#ffc61e"/><rect y=".5" width="3" height=".5" fill="#fff"/><rect y="1" width="3" height=".5" fill="#ce1126"/><rect y="1.5" width="3" height=".5" fill="#3a75c4"/><polygon points="0,0 1.3,1 0,2" fill="#3d8e33"/></svg>'
       };
 
-      var DIAL_COUNTRIES = [
+      /* Complete 22 Arab League Countries */
+      var ARAB_COUNTRIES = [
         { code: 'eg', dial: '+20', name: 'مصر / Egypt' },
         { code: 'sa', dial: '+966', name: 'السعودية / KSA' },
         { code: 'ae', dial: '+971', name: 'الإمارات / UAE' },
@@ -441,14 +452,18 @@
         { code: 'jo', dial: '+962', name: 'الأردن / Jordan' },
         { code: 'iq', dial: '+964', name: 'العراق / Iraq' },
         { code: 'lb', dial: '+961', name: 'لبنان / Lebanon' },
-        { code: 'ma', dial: '+212', name: 'المغرب / Morocco' },
-        { code: 'dz', dial: '+213', name: 'الجزائر / Algeria' },
-        { code: 'tn', dial: '+216', name: 'تونس / Tunisia' },
-        { code: 'ly', dial: '+218', name: 'ليبيا / Libya' },
-        { code: 'sd', dial: '+249', name: 'السودان / Sudan' },
+        { code: 'sy', dial: '+963', name: 'سوريا / Syria' },
+        { code: 'ps', dial: '+970', name: 'فلسطين / Palestine' },
         { code: 'ye', dial: '+967', name: 'اليمن / Yemen' },
-        { code: 'us', dial: '+1', name: 'USA / Canada' },
-        { code: 'gb', dial: '+44', name: 'United Kingdom' }
+        { code: 'ly', dial: '+218', name: 'ليبيا / Libya' },
+        { code: 'tn', dial: '+216', name: 'تونس / Tunisia' },
+        { code: 'dz', dial: '+213', name: 'الجزائر / Algeria' },
+        { code: 'ma', dial: '+212', name: 'المغرب / Morocco' },
+        { code: 'mr', dial: '+222', name: 'موريتانيا / Mauritania' },
+        { code: 'sd', dial: '+249', name: 'السودان / Sudan' },
+        { code: 'so', dial: '+252', name: 'الصومال / Somalia' },
+        { code: 'dj', dial: '+253', name: 'جيبوتي / Djibouti' },
+        { code: 'km', dial: '+269', name: 'جزر القمر / Comoros' }
       ];
 
       var dialMenu = document.getElementById('dialMenu');
@@ -457,10 +472,9 @@
       var dialFlagHost = document.getElementById('dialFlagHost');
       var dialCodeTxt = document.getElementById('dialCodeTxt');
 
-      // Default Egypt SVG flag immediately
       dialFlagHost.innerHTML = FLAGS_SVG.eg;
 
-      dialMenu.innerHTML = DIAL_COUNTRIES.map(function (c) {
+      dialMenu.innerHTML = ARAB_COUNTRIES.map(function (c) {
         return '<div class="dial-opt" data-code="' + c.code + '" data-dial="' + c.dial + '">' +
           '<span class="flag-svg">' + (FLAGS_SVG[c.code] || '') + '</span>' +
           '<b>' + c.dial + '</b>' +
@@ -491,7 +505,7 @@
       /* Bilingual Switcher */
       var LOGIN_DICT = {
         ar: {
-          lh_pill: '🛰️ منصة SaaS سحابية متكاملة — متعددة العملات واللغات',
+          lh_pill: '🛰️ منصة سحابية متكاملة — متعددة العملات واللغات',
           lh_h1_1: 'منشأتك كاملة،',
           lh_h1_2: 'في منصة واحدة',
           lh_c1_t: '🔐 دخول موحد وآمن لفريق العمل',
@@ -499,7 +513,7 @@
           lh_c2_t: '💱 محرك عملات ولغات عالمي',
           lh_c2_d: 'إصدار فواتير وتقارير مالية بأي عملة (جنيه، ريال، درهم، دولار) وبالعربية أو الإنجليزية',
           lh_c3_t: '🏛️ امتثال ضرائب الوطن العربي',
-          lh_c3_d: '22 دولة: ETA مصر، فاتورة ZATCA السعودية، FTA الإمارات — فواتير إلكترونية وQR متوافق',
+          lh_c3_d: '22 دولة عربية: ETA مصر، فاتورة ZATCA السعودية، FTA الإمارات — فواتير إلكترونية وQR متوافق',
           tab_login: '🔐 تسجيل الدخول',
           tab_signup: '✨ تسجيل منشأة جديدة',
           lbl_email: 'البريد الإلكتروني',
@@ -521,7 +535,7 @@
           back_home: '← العودة للصفحة الرئيسية'
         },
         en: {
-          lh_pill: '🛰️ All-in-One Cloud SaaS ERP — Multi-Currency & Bilingual',
+          lh_pill: '🛰️ All-in-One Cloud ERP — Multi-Currency & Bilingual',
           lh_h1_1: 'Your Entire Business,',
           lh_h1_2: 'In One Unified Platform',
           lh_c1_t: '🔐 Unified & Secure Team Login',
@@ -529,7 +543,7 @@
           lh_c2_t: '💱 Global Currency & Language Engine',
           lh_c2_d: 'Issue invoices and financial reports in any currency (EGP, SAR, AED, USD) in Arabic or English',
           lh_c3_t: '🏛️ Arab World Tax Compliance',
-          lh_c3_d: '22 Countries: Egypt ETA, Saudi ZATCA, UAE FTA — compliant E-Invoicing & QR codes',
+          lh_c3_d: '22 Arab Countries: Egypt ETA, Saudi ZATCA, UAE FTA — compliant E-Invoicing & QR codes',
           tab_login: '🔐 Sign In',
           tab_signup: '✨ Register Company',
           lbl_email: 'Email Address',
@@ -576,13 +590,13 @@
     })();
   </script>
 
-  <script src="js/kx-core.js?v=17.6"></script>
-  <script src="js/kx-db.js?v=17.6"></script>
-  <script src="js/kx-ui.js?v=17.6"></script>
-  <script src="js/kx-auth.js?v=17.6"></script>
-  <script src="js/kx-tax.js?v=17.6"></script>
-  <script src="js/kx-saas.js?v=17.6"></script>
-  <script src="js/kx-cloud.js?v=17.6"></script>
-  <script src="js/kx-login.js?v=17.6"></script>
+  <script src="js/kx-core.js?v=17.7"></script>
+  <script src="js/kx-db.js?v=17.7"></script>
+  <script src="js/kx-ui.js?v=17.7"></script>
+  <script src="js/kx-auth.js?v=17.7"></script>
+  <script src="js/kx-tax.js?v=17.7"></script>
+  <script src="js/kx-saas.js?v=17.7"></script>
+  <script src="js/kx-cloud.js?v=17.7"></script>
+  <script src="js/kx-login.js?v=17.7"></script>
 </body>
 </html>
