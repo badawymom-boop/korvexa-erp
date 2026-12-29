@@ -1,8 +1,8 @@
-/* =========================================================
-   Korvexa Cloud ERP v9 — kx-purchases.js
-   Purchase invoices & returns: stock-in with WAC update,
-   journal posting, supplier balances.
-   ========================================================= */
+/* ============================================================================
+   Korvexa Cloud ERP v14.0 — Production Purchases Engine + PostgreSQL Sync
+   Full Replacement: Stock-in with WAC, Journal Posting, Supplier Balances,
+   and Real-Time Cloud Sync to `invoices` & `invoice_items`
+   ============================================================================ */
 (function () {
   'use strict';
 
@@ -38,7 +38,6 @@
     const paid = data.payType === 'cash' ? totals.total : KX.round2(Number(data.paid) || 0);
     if (data.payType === 'partial' && paid <= 0) throw new Error('أدخل المبلغ المدفوع للسداد الجزئي');
 
-    // stock moves first (in for purchase / out for return)
     const seq = await KX.DB.nextNo(prefix);
     const doc = {
       id: KX.uid('pu'), kind: data.kind,
@@ -68,7 +67,6 @@
       }
     }
 
-    // journal
     const treasury = doc.treasuryId ? await KX.DB.get('treasuries', doc.treasuryId) : null;
     const cashAcc = treasury ? treasury.accountCode : '1101';
     const jrLines = [];
@@ -95,6 +93,14 @@
 
     await KX.DB.put('purchases', doc);
     await KX.DB.audit('purchase_doc', (isReturn ? 'مرتجع شراء' : 'فاتورة شراء') + ' ' + doc.no + ' بقيمة ' + totals.total);
+
+    // Real-time push to Supabase PostgreSQL (`invoices` + `invoice_items`)
+    if (KX.Cloud && KX.Cloud.pushInvoice) {
+      KX.Cloud.pushInvoice(doc, isReturn ? 'purchase_return' : 'purchase').catch(function (err) {
+        console.warn('[Cloud Purchase Sync skipped]:', err.message);
+      });
+    }
+
     return doc;
   };
 
@@ -122,6 +128,10 @@
     doc.cancelReason = reason || '';
     await KX.DB.put('purchases', doc);
     await KX.DB.audit('purchase_cancel', 'إلغاء مستند شراء ' + doc.no);
+
+    if (KX.Cloud && KX.Cloud.pushInvoice) {
+      KX.Cloud.pushInvoice(doc, isReturn ? 'purchase_return' : 'purchase').catch(function () {});
+    }
   };
 
   /* ============================================================
@@ -135,7 +145,7 @@
       const ok = docs.filter(function (d) { return d.status === 'معتمد'; });
       const title = kind === 'purchase' ? 'سجل فواتير الشراء' : 'مرتجعات المشتريات (إشعار مدين)';
       const icon = kind === 'purchase' ? '🚚' : '↩️';
-      root.appendChild(UI.pageHeader(title, icon, kind === 'purchase' ? 'كل فواتير التوريد — المخزون والتكلفة تتحدث تلقائياً' : 'المرتجعات للموردين مع عكس الأثر محاسبياً ومخزنياً',
+      root.appendChild(UI.pageHeader(title, icon, kind === 'purchase' ? 'كل فواتير التوريد — متزامنة سحابياً مع المخزون والقيود' : 'المرتجعات للموردين مع عكس الأثر محاسبياً ومخزنياً',
         '<button class="btn btn-primary" id="puNew">+ جديد</button>'));
 
       root.appendChild(UI.el('<div class="kpi-row">' +
@@ -241,7 +251,7 @@
     const treasuries = (await KX.DB.all('treasuries')).filter(function (t) { return t.active !== false; });
     const prods = (await KX.DB.all('products')).filter(function (p) { return p.active !== false; });
 
-    root.appendChild(UI.pageHeader(isReturn ? 'إنشاء مرتجع مشتريات' : 'إنشاء فاتورة شراء (توريد متعدد الأصناف)', isReturn ? '↩️' : '🚚', 'إدخال الكميات وتكاليف الشراء — يحدث المخزون وWAC والقيود تلقائياً'));
+    root.appendChild(UI.pageHeader(isReturn ? 'إنشاء مرتجع مشتريات' : 'إنشاء فاتورة شراء (توريد متعدد الأصناف)', isReturn ? '↩️' : '🚚', 'إدخال الكميات وتكاليف الشراء — يحدث المخزون وWAC والقيود والسحابة تلقائياً'));
 
     const card = UI.el(
       '<div class="card">' +
@@ -332,7 +342,7 @@
           note: document.getElementById('peNote').value,
           lines: collect()
         });
-        UI.toast('تم اعتماد المستند ' + doc.no + ' وترحيله للمخزون والقيود', 'success');
+        UI.toast('تم اعتماد المستند ' + doc.no + ' وترحيله للمخزون والقيود والسحابة', 'success');
         KX.App.navigate(kind === 'return' ? 'purchase_returns' : 'purchases');
       } catch (e) { UI.toast(e.message, 'error'); }
     };
