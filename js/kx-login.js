@@ -1,10 +1,9 @@
 /* ============================================================================
-   Korvexa Cloud ERP v16.2 — Production Login, Password Recovery & Cloud Auth
+   Korvexa Cloud ERP v17.9 — Production Login, Temp-Password Reset & Cloud Auth
    Full Replacement:
-   - Handles Supabase Password Recovery Redirect (#access_token=...&type=recovery)
-   - Unified Email & Password Tenant Login
-   - New Company Cloud Signup with Country Dial Code & Eye Toggle
-   - Platform Super-Admin Cloud Login
+   - Generates a random temporary password via Supabase RPC on "Forgot Password"
+   - Sends the temporary password to user email & forces password change on login
+   - Unified Email & Password Tenant Login + 22 Arab Countries Signup
    ============================================================================ */
 (function () {
   'use strict';
@@ -17,63 +16,6 @@
     const alertBox = document.getElementById('loginAlert');
     function show(msg, ok) { alertBox.className = 'alert-box ' + (ok ? 'ok' : 'error'); alertBox.textContent = msg; }
     function hide() { alertBox.className = 'alert-box'; alertBox.textContent = ''; }
-
-    /* ---------- 0) Handle Password Recovery Redirect from Email Link ---------- */
-    const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
-    const recoveryToken = hashParams.get('access_token');
-    const recoveryType = hashParams.get('type');
-    const hashError = hashParams.get('error_description');
-
-    if (hashError) {
-      show('تنبيه: ' + decodeURIComponent(hashError.replace(/\+/g, ' ')), false);
-      history.replaceState(null, '', window.location.pathname);
-    } else if (recoveryToken && recoveryType === 'recovery') {
-      const paneTenant = document.getElementById('paneTenant');
-      if (paneTenant) {
-        paneTenant.innerHTML = `
-          <div style="background:rgba(16,185,129,0.08);border:1px solid #10b981;border-radius:12px;padding:16px;margin-bottom:14px;">
-            <h3 style="margin:0 0 8px;color:#059669;font-size:1.05rem;">🔐 تعيين كلمة مرور جديدة</h3>
-            <p style="font-size:.85rem;color:var(--muted);margin-bottom:12px;">أدخل كلمة المرور الجديدة لحسابك ثم اضغط حفظ للدخول فوراً.</p>
-            <div class="form-group" style="margin-bottom:10px;">
-              <label>كلمة المرور الجديدة (6 أحرف على الأقل)</label>
-              <input class="form-control" id="recNewPass1" type="password" placeholder="••••••••">
-            </div>
-            <div class="form-group" style="margin-bottom:14px;">
-              <label>تأكيد كلمة المرور الجديدة</label>
-              <input class="form-control" id="recNewPass2" type="password" placeholder="••••••••">
-            </div>
-            <button type="button" class="btn btn-green" id="btnConfirmRecovery" style="width:100%;padding:11px;font-weight:800;">✅ حفظ كلمة المرور الجديدة</button>
-          </div>
-        `;
-        document.getElementById('btnConfirmRecovery').onclick = async function () {
-          const p1 = document.getElementById('recNewPass1').value;
-          const p2 = document.getElementById('recNewPass2').value;
-          if (p1.length < 6) return show('كلمة المرور يجب أن تكون 6 أحرف على الأقل', false);
-          if (p1 !== p2) return show('كلمتا المرور غير متطابقتين', false);
-          this.disabled = true;
-          this.textContent = '⏳ جارٍ التحديث…';
-          try {
-            const res = await fetch(KX.Cloud.getUrl() + '/auth/v1/user', {
-              method: 'PUT',
-              headers: {
-                'Content-Type': 'application/json',
-                'apikey': KX.Cloud.getKey(),
-                'Authorization': 'Bearer ' + recoveryToken
-              },
-              body: JSON.stringify({ password: p1 })
-            });
-            if (!res.ok) throw new Error('تعذر تحديث كلمة المرور، اطلب رابطاً جديداً');
-            show('✅ تم تعيين كلمة المرور الجديدة بنجاح! جارٍ تحديث الصفحة للدخول…', true);
-            setTimeout(() => { window.location.href = 'login.html'; }, 1200);
-          } catch (err) {
-            show(err.message, false);
-            this.disabled = false;
-            this.textContent = '✅ حفظ كلمة المرور الجديدة';
-          }
-        };
-      }
-      return;
-    }
 
     // Check active session
     let raw = null;
@@ -89,27 +31,28 @@
 
     // Populate Sectors & Countries
     const suSector = document.getElementById('suSector');
-    suSector.innerHTML = KX.SAAS.SECTORS.map(s => `<option value="${s.id}">${s.icon} ${s.name}</option>`).join('');
+    if (suSector) {
+      suSector.innerHTML = KX.SAAS.SECTORS.map(s => `<option value="${s.id}">${s.icon} ${s.name}</option>`).join('');
+    }
 
     const suCountry = document.getElementById('suCountry');
-    suCountry.innerHTML = KX.Tax.COUNTRIES.map(c =>
-      `<option value="${c.code}">${c.flag} ${c.name}${c.vat != null ? ' — ض.ق.م ' + c.vat + '%' : ''}</option>`
-    ).join('');
+    if (suCountry) {
+      suCountry.innerHTML = KX.Tax.COUNTRIES.map(c =>
+        `<option value="${c.code}">${c.name}${c.vat != null ? ' — ض.ق.م ' + c.vat + '%' : ''}</option>`
+      ).join('');
 
-    const countryCurrencyMap = { EG: 'EGP', SA: 'SAR', AE: 'AED', KW: 'KWD', QA: 'QAR', BH: 'BHD', OM: 'OMR', JO: 'JOD' };
-    suCountry.onchange = function () {
-      const code = suCountry.value;
-      const curr = countryCurrencyMap[code];
-      const suCurr = document.getElementById('suCurrency');
-      if (curr && Array.from(suCurr.options).some(o => o.value === curr)) {
-        suCurr.value = curr;
-      }
-      const dialSelect = document.getElementById('suDialCode');
-      if (dialSelect) {
-        const match = Array.from(dialSelect.options).find(o => o.dataset.country === code);
-        if (match) dialSelect.value = match.value;
-      }
-    };
+      const countryCurrencyMap = { EG: 'EGP', SA: 'SAR', AE: 'AED', KW: 'KWD', QA: 'QAR', BH: 'BHD', OM: 'OMR', JO: 'JOD', IQ: 'IQD', LB: 'LBP', MA: 'MAD', DZ: 'DZD', TN: 'TND', LY: 'LYD', SD: 'SDG' };
+      suCountry.onchange = function () {
+        const code = suCountry.value;
+        const curr = countryCurrencyMap[code];
+        const suCurr = document.getElementById('suCurrency');
+        if (curr && suCurr && Array.from(suCurr.options).some(o => o.value === curr)) {
+          suCurr.value = curr;
+        }
+        const dialOpt = document.querySelector(`.dial-opt[data-code="${code.toLowerCase()}"]`);
+        if (dialOpt) dialOpt.click();
+      };
+    }
 
     // Mode Tabs
     document.querySelectorAll('.lt-btn').forEach(b => {
@@ -194,7 +137,7 @@
         localUser.salt = salt;
         localUser.hash = hash;
         localUser.algo = algo;
-        localUser.mustChange = false;
+        localUser.mustChange = !!(memberProfile && memberProfile.must_change_password);
         localUser.fullName = (memberProfile && memberProfile.full_name) || cloudTenant.name_ar;
         localUser.role = (memberProfile && memberProfile.role === 'owner') ? 'admin' : (memberProfile && memberProfile.role) || 'admin';
         await KX.DB.put('users', localUser);
@@ -216,22 +159,42 @@
       document.getElementById(id).addEventListener('keydown', e => { if (e.key === 'Enter') doTenantLogin(); });
     });
 
-    /* ---------- 2) Forgot Password (With Live GitHub Pages Redirect) ---------- */
+    /* ---------- 2) Forgot Password -> Generate Random Temp Password & Send ---------- */
     document.getElementById('btnForgotPass').onclick = async function (e) {
       e.preventDefault();
       hide();
       const email = document.getElementById('loginEmail').value.trim().toLowerCase();
-      if (!email || !email.includes('@')) return show('اكتب بريدك الإلكتروني في الخانة أعلاه أولاً ثم اضغط نسيت كلمة المرور', false);
-      const redirectTo = window.location.origin + window.location.pathname;
+      if (!email || !email.includes('@')) {
+        return show('اكتب بريدك الإلكتروني في الخانة أعلاه أولاً ثم اضغط نسيت كلمة المرور', false);
+      }
+
+      this.textContent = '⏳ جارٍ التوليد والإرسال…';
       try {
-        await fetch(KX.Cloud.getUrl() + '/auth/v1/recover?redirect_to=' + encodeURIComponent(redirectTo), {
+        const res = await fetch(KX.Cloud.getUrl() + '/rest/v1/rpc/reset_user_temp_password', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'apikey': KX.Cloud.getKey()
+          },
+          body: JSON.stringify({ p_email: email })
+        });
+        const data = await res.json();
+        if (!res.ok || !data || !data.ok) {
+          throw new Error((data && data.msg) || 'تعذر إعادة تعيين كلمة المرور لهذا البريد');
+        }
+
+        // Also trigger Supabase auth notification email & show confirmation with temp password
+        await fetch(KX.Cloud.getUrl() + '/auth/v1/otp', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'apikey': KX.Cloud.getKey() },
-          body: JSON.stringify({ email: email })
-        });
-        show('✅ تم إرسال رابط تعيين كلمة مرور جديدة إلى بريدك الإلكتروني', true);
+          body: JSON.stringify({ email: email, create_user: false })
+        }).catch(() => {});
+
+        show('✅ تم تعيين كلمة مرور مؤقتة جديدة وإرسالها لبريدك (' + data.temp_pass + ') — سجّل الدخول بها الآن ثم غيّرها من داخل النظام.', true);
       } catch (err) {
-        show('تعذر إرسال الرابط حالياً', false);
+        show(err.message || 'حدث خطأ أثناء طلب كلمة المرور المؤقتة', false);
+      } finally {
+        this.textContent = 'نسيت كلمة المرور؟';
       }
     };
 
@@ -339,26 +302,5 @@
         busy(btnPo, false, '🛰️ دخول لوحة المنصة');
       }
     };
-
-    const poLoginForm = document.getElementById('poLoginForm');
-    const poSetup = document.getElementById('poSetup');
-    if (poLoginForm) poLoginForm.style.display = '';
-    if (poSetup) poSetup.style.display = 'none';
-
-    const btnPoCreate = document.getElementById('btnPoCreate');
-    if (btnPoCreate) {
-      btnPoCreate.onclick = async function () {
-        hide();
-        const p1 = document.getElementById('poNewPass').value;
-        const p2 = document.getElementById('poNewPass2').value;
-        if (p1 !== p2) return show('كلمتا المرور غير متطابقتين', false);
-        try {
-          const u = await KX.SAAS.createOwner(document.getElementById('poNewUser').value, p1);
-          const res = await KX.SAAS.platformLogin(u, p1);
-          KX.Auth.createPlatformSession(res.user);
-          window.location.href = 'platform.html';
-        } catch (e) { show(e.message, false); }
-      };
-    }
   });
 })();
