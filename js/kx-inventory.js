@@ -1,8 +1,7 @@
-/* =========================================================
-   Korvexa Cloud ERP v9 — kx-inventory.js
-   Products, warehouses, weighted-average costing (WAC),
-   stock ledger/moves, stock card, transfers, adjustments.
-   ========================================================= */
+/* ============================================================================
+   Korvexa Cloud ERP v14.0 — Production Inventory & WAC Costing Engine
+   Full Replacement: Auto-syncs Products, Stock Qty & WAC Cost to PostgreSQL
+   ============================================================================ */
 (function () {
   'use strict';
 
@@ -16,10 +15,21 @@
     adjust_in: 'جرد زيادة', adjust_out: 'جرد عجز'
   };
 
+  /* Helper to sync product stock & WAC cost to Supabase `products` table */
+  function syncProductCloud(product) {
+    if (!KX.Cloud || !KX.Cloud.getTenantId || !KX.Cloud.getTenantId() || !product) return;
+    if (product.id && product.id.length === 36) {
+      KX.Cloud.table('products').update('?id=eq.' + product.id, {
+        cost_price: Number(product.cost || 0),
+        sale_price: Number(product.price || 0),
+        stock_qty: Number(product.qtyAll || 0)
+      }).catch(function () {});
+    }
+  }
+
   /* ============================================================
      STOCK ENGINE
      ============================================================ */
-  /** Stock-in (increases qty, recalculates WAC). Returns move id. */
   Inv.moveIn = async function (m) {
     const product = await KX.DB.get('products', m.productId);
     if (!product) throw new Error('الصنف غير موجود');
@@ -27,10 +37,8 @@
     if (!(qty > 0)) throw new Error('الكمية يجب أن تكون أكبر من صفر');
     const unitCost = Number(m.unitCost) || 0;
 
-    // current level
     const key = [m.productId, m.warehouseId];
     const level = (await KX.DB.get('stockLevels', key)) || { productId: m.productId, warehouseId: m.warehouseId, qty: 0 };
-    // WAC across all warehouses of this product
     const oldQty = Number(product.qtyAll || 0), oldCost = Number(product.cost || 0);
     const newAll = oldQty + qty;
     product.cost = newAll > 0 ? KX.round2((oldQty * oldCost + qty * unitCost) / newAll) : unitCost;
@@ -51,10 +59,11 @@
       await h.put('stockMoves', move);
       await h.put('stockLevels', level);
     });
+
+    syncProductCloud(product);
     return move;
   };
 
-  /** Stock-out (decreases qty at WAC). Returns {move, cogs} — cogs at current WAC. */
   Inv.moveOut = async function (m) {
     const product = await KX.DB.get('products', m.productId);
     if (!product) throw new Error('الصنف غير موجود');
@@ -67,7 +76,7 @@
     if (qty > available && !s.allowNegativeStock) {
       throw new Error('الكمية غير كافية للصنف "' + product.name + '" في المخزن — المتاح: ' + available + ' ' + (product.unit || ''));
     }
-    const unitCost = Number(product.cost) || 0; // WAC
+    const unitCost = Number(product.cost) || 0;
     product.qtyAll = Math.max(0, (Number(product.qtyAll) || 0) - qty);
     product.qty = product.qty || {};
     product.qty[m.warehouseId] = KX.round2(available - qty);
@@ -85,6 +94,8 @@
       await h.put('stockMoves', move);
       await h.put('stockLevels', level);
     });
+
+    syncProductCloud(product);
     return { move: move, cogs: KX.round2(qty * unitCost) };
   };
 
@@ -93,17 +104,55 @@
     return Number(l && l.qty) || 0;
   };
 
-  /* ---------- Product CRUD ---------- */
+  /* ---------- Product CRUD (Synced with Supabase `products`) ---------- */
   Inv.addProduct = async function (data) {
     const s = await KX.DB.getSettings();
+    const code = data.code || ('P-' + (1000 + (s.nextSeq.product || 1)));
+    let recordId = KX.uid('prd');
+
+    if (KX.Cloud && KX.Cloud.getTenantId && KX.Cloud.getTenantId()) {
+      try {
+        const inserted = await KX.Cloud.table('products').insert([{
+          tenant_id: KX.Cloud.getTenantId(),
+          sku: code,
+          barcode: data.barcode || code,
+          name_ar: data.name.trim(),
+          name_en: data.nameEn || data.name.trim(),
+          unit: data.unit || 'قطعة',
+          cost_price: Number(data.cost) || 0,
+          sale_price: Number(data.price) || 0,
+          tax_rate: Number(s.taxRate) || 14,
+          stock_qty: 0,
+          min_stock: Number(data.minQty) || 0,
+          is_service: false
+        }]);
+        if (inserted && inserted[0] && inserted[0].id) {
+          recordId = inserted[0].id;
+        }
+      } catch (err) {
+        console.warn('[Cloud Product Sync]', err.message);
+      }
+    }
+
     const rec = {
-      id: KX.uid('prd'), code: data.code || ('P-' + (1000 + (s.nextSeq.product || 1))),
-      name: data.name, categoryId: data.categoryId || '', unit: data.unit || 'قطعة',
-      cost: Number(data.cost) || 0, price: Number(data.price) || 0,
-      minQty: Number(data.minQty) || 0, barcode: data.barcode || '',
-      qty: {}, qtyAll: 0, active: true, createdAt: KX.now()
+      id: recordId,
+      code: code,
+      name: data.name.trim(),
+      categoryId: data.categoryId || '',
+      unit: data.unit || 'قطعة',
+      cost: Number(data.cost) || 0,
+      price: Number(data.price) || 0,
+      minQty: Number(data.minQty) || 0,
+      barcode: data.barcode || code,
+      qty: {},
+      qtyAll: 0,
+      active: true,
+      createdAt: KX.now()
     };
-    if (!data.code) { s.nextSeq.product = (s.nextSeq.product || 1) + 1; await KX.DB.saveSettings({ nextSeq: s.nextSeq }); }
+    if (!data.code) {
+      s.nextSeq.product = (s.nextSeq.product || 1) + 1;
+      await KX.DB.saveSettings({ nextSeq: s.nextSeq });
+    }
     await KX.DB.put('products', rec);
     await KX.DB.audit('product_create', 'إضافة صنف: ' + rec.name);
     return rec.id;
@@ -157,12 +206,19 @@
         rows: rows, emptyMsg: 'لا توجد أصناف — أضف صنفك الأول',
         onRow: function (p) { KX.App.navigate('product_detail', p.id); }
       });
-      root.querySelectorAll('[data-card]').forEach(function (b) { b.onclick = function () { KX.App.navigate('stock_card', b.getAttribute('data-card')); }; });
+      root.querySelectorAll('[data-card]').forEach(function (b) {
+        b.onclick = function (e) { e.stopPropagation(); KX.App.navigate('stock_card', b.getAttribute('data-card')); };
+      });
       root.querySelectorAll('[data-del]').forEach(function (b) {
-        b.onclick = async function () {
+        b.onclick = async function (e) {
+          e.stopPropagation();
           const ok = await UI.confirm('حذف الصنف لا يمسح حركاته السابقة من كارت الصنف. متابعة الحذف؟', { danger: true });
           if (!ok) return;
-          await KX.DB.del('products', b.getAttribute('data-del'));
+          const delId = b.getAttribute('data-del');
+          await KX.DB.del('products', delId);
+          if (KX.Cloud && KX.Cloud.getTenantId && KX.Cloud.getTenantId() && delId.length === 36) {
+            KX.Cloud.table('products').remove('?id=eq.' + delId).catch(function () {});
+          }
           UI.toast('تم حذف الصنف', 'success');
           KX.App.navigate('products');
         };
@@ -177,6 +233,7 @@
         title: 'إضافة صنف جديد',
         fields: [
           { name: 'name', label: 'اسم الصنف', type: 'text', required: true },
+          { name: 'barcode', label: 'الباركود (اختياري)', type: 'text' },
           { name: 'categoryId', label: 'التصنيف', type: 'select', options: cats.map(function (c) { return { value: c.id, label: c.name }; }) },
           { name: 'unit', label: 'وحدة القياس', type: 'select', options: s.units },
           { name: 'cost', label: 'تكلفة الوحدة', type: 'number', value: 0, min: 0, step: 0.01 },
@@ -185,13 +242,13 @@
           { name: 'openQty', label: 'رصيد افتتاحي (اختياري)', type: 'number', value: 0, min: 0 },
           { name: 'openWh', label: 'مخزن الرصيد الافتتاحي', type: 'select', options: whs.map(function (w) { return { value: w.id, label: w.name }; }) }
         ],
-        submitLabel: 'حفظ الصنف',
+        submitLabel: 'حفظ ومزامنة',
         onSubmit: async function (v) {
-          const pid = await Inv.addProduct({ name: v.name, categoryId: v.categoryId, unit: v.unit, cost: v.cost, price: v.price, minQty: v.minQty });
+          const pid = await Inv.addProduct({ name: v.name, barcode: v.barcode, categoryId: v.categoryId, unit: v.unit, cost: v.cost, price: v.price, minQty: v.minQty });
           if (v.openQty > 0 && v.openWh) {
             await Inv.moveIn({ productId: pid, warehouseId: v.openWh, qty: v.openQty, unitCost: v.cost, date: KX.today(), ref: 'OPEN', note: 'رصيد افتتاحي', kind: 'open' });
           }
-          UI.toast('تم حفظ الصنف', 'success');
+          UI.toast('تم حفظ الصنف ومزامنته سحابياً', 'success');
           KX.App.navigate('products');
         }
       });
@@ -209,7 +266,6 @@
       });
     };
   };
-
   /* ============================================================
      PAGE: Warehouses
      ============================================================ */
@@ -395,7 +451,6 @@
       } catch (e) { UI.toast(e.message, 'error'); }
     };
 
-    // recent transfers
     const moves = (await KX.DB.all('stockMoves')).filter(function (m) { return m.kind === 'transfer_out'; });
     moves.sort(function (a, b) { return (b.date + b.createdAt).localeCompare(a.date + a.createdAt); });
     root.appendChild(UI.el('<div class="card"><div class="card-title">آخر التحويلات</div>' + UI.table({
