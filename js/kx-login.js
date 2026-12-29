@@ -1,9 +1,10 @@
 /* ============================================================================
-   Korvexa Cloud ERP v14.1 — Production Login & Cloud Onboarding Controller
+   Korvexa Cloud ERP v16.2 — Production Login, Password Recovery & Cloud Auth
    Full Replacement:
+   - Handles Supabase Password Recovery Redirect (#access_token=...&type=recovery)
    - Unified Email & Password Tenant Login
    - New Company Cloud Signup with Country Dial Code & Eye Toggle
-   - Platform Super-Admin Cloud Login (Supabase Auth + platform_admins check)
+   - Platform Super-Admin Cloud Login
    ============================================================================ */
 (function () {
   'use strict';
@@ -12,6 +13,67 @@
 
   document.addEventListener('DOMContentLoaded', async function () {
     await KX.SAAS.seedPlatform();
+
+    const alertBox = document.getElementById('loginAlert');
+    function show(msg, ok) { alertBox.className = 'alert-box ' + (ok ? 'ok' : 'error'); alertBox.textContent = msg; }
+    function hide() { alertBox.className = 'alert-box'; alertBox.textContent = ''; }
+
+    /* ---------- 0) Handle Password Recovery Redirect from Email Link ---------- */
+    const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+    const recoveryToken = hashParams.get('access_token');
+    const recoveryType = hashParams.get('type');
+    const hashError = hashParams.get('error_description');
+
+    if (hashError) {
+      show('تنبيه: ' + decodeURIComponent(hashError.replace(/\+/g, ' ')), false);
+      history.replaceState(null, '', window.location.pathname);
+    } else if (recoveryToken && recoveryType === 'recovery') {
+      const paneTenant = document.getElementById('paneTenant');
+      if (paneTenant) {
+        paneTenant.innerHTML = `
+          <div style="background:rgba(16,185,129,0.08);border:1px solid #10b981;border-radius:12px;padding:16px;margin-bottom:14px;">
+            <h3 style="margin:0 0 8px;color:#059669;font-size:1.05rem;">🔐 تعيين كلمة مرور جديدة</h3>
+            <p style="font-size:.85rem;color:var(--muted);margin-bottom:12px;">أدخل كلمة المرور الجديدة لحسابك ثم اضغط حفظ للدخول فوراً.</p>
+            <div class="form-group" style="margin-bottom:10px;">
+              <label>كلمة المرور الجديدة (6 أحرف على الأقل)</label>
+              <input class="form-control" id="recNewPass1" type="password" placeholder="••••••••">
+            </div>
+            <div class="form-group" style="margin-bottom:14px;">
+              <label>تأكيد كلمة المرور الجديدة</label>
+              <input class="form-control" id="recNewPass2" type="password" placeholder="••••••••">
+            </div>
+            <button type="button" class="btn btn-green" id="btnConfirmRecovery" style="width:100%;padding:11px;font-weight:800;">✅ حفظ كلمة المرور الجديدة</button>
+          </div>
+        `;
+        document.getElementById('btnConfirmRecovery').onclick = async function () {
+          const p1 = document.getElementById('recNewPass1').value;
+          const p2 = document.getElementById('recNewPass2').value;
+          if (p1.length < 6) return show('كلمة المرور يجب أن تكون 6 أحرف على الأقل', false);
+          if (p1 !== p2) return show('كلمتا المرور غير متطابقتين', false);
+          this.disabled = true;
+          this.textContent = '⏳ جارٍ التحديث…';
+          try {
+            const res = await fetch(KX.Cloud.getUrl() + '/auth/v1/user', {
+              method: 'PUT',
+              headers: {
+                'Content-Type': 'application/json',
+                'apikey': KX.Cloud.getKey(),
+                'Authorization': 'Bearer ' + recoveryToken
+              },
+              body: JSON.stringify({ password: p1 })
+            });
+            if (!res.ok) throw new Error('تعذر تحديث كلمة المرور، اطلب رابطاً جديداً');
+            show('✅ تم تعيين كلمة المرور الجديدة بنجاح! جارٍ تحديث الصفحة للدخول…', true);
+            setTimeout(() => { window.location.href = 'login.html'; }, 1200);
+          } catch (err) {
+            show(err.message, false);
+            this.disabled = false;
+            this.textContent = '✅ حفظ كلمة المرور الجديدة';
+          }
+        };
+      }
+      return;
+    }
 
     // Check active session
     let raw = null;
@@ -34,7 +96,6 @@
       `<option value="${c.code}">${c.flag} ${c.name}${c.vat != null ? ' — ض.ق.م ' + c.vat + '%' : ''}</option>`
     ).join('');
 
-    // Auto-sync Currency & Phone Dial Code when Country changes
     const countryCurrencyMap = { EG: 'EGP', SA: 'SAR', AE: 'AED', KW: 'KWD', QA: 'QAR', BH: 'BHD', OM: 'OMR', JO: 'JOD' };
     suCountry.onchange = function () {
       const code = suCountry.value;
@@ -49,10 +110,6 @@
         if (match) dialSelect.value = match.value;
       }
     };
-
-    const alertBox = document.getElementById('loginAlert');
-    function show(msg, ok) { alertBox.className = 'alert-box ' + (ok ? 'ok' : 'error'); alertBox.textContent = msg; }
-    function hide() { alertBox.className = 'alert-box'; alertBox.textContent = ''; }
 
     // Mode Tabs
     document.querySelectorAll('.lt-btn').forEach(b => {
@@ -73,7 +130,6 @@
       if (btn) btn.click();
     }
 
-    // Unified Password Eye Toggle Helper
     function bindPasswordEye(btnId, inputId) {
       const btn = document.getElementById(btnId);
       const inp = document.getElementById(inputId);
@@ -99,7 +155,7 @@
       if (!sRaw) return;
       sRaw.scope = 'tenant';
       sRaw.tenantId = t.id;
-      sRaw.tenantCode = t.code;
+      sRaw.tenantCode = t.account_no || t.code;
       sRaw.dbName = t.dbName;
       sRaw.role = (memberProfile && memberProfile.role) || 'owner';
       sRaw.mustChangePassword = !!(memberProfile && memberProfile.must_change_password);
@@ -138,6 +194,7 @@
         localUser.salt = salt;
         localUser.hash = hash;
         localUser.algo = algo;
+        localUser.mustChange = false;
         localUser.fullName = (memberProfile && memberProfile.full_name) || cloudTenant.name_ar;
         localUser.role = (memberProfile && memberProfile.role === 'owner') ? 'admin' : (memberProfile && memberProfile.role) || 'admin';
         await KX.DB.put('users', localUser);
@@ -146,7 +203,7 @@
         const res = await KX.Auth.login('admin', password);
         if (!res.ok) throw new Error(res.msg);
 
-        await attachTenantContext({ id: cloudTenant.id, code: cloudTenant.id.slice(0, 8).toUpperCase(), dbName: dbName }, memberProfile);
+        await attachTenantContext({ id: cloudTenant.id, account_no: cloudTenant.account_no, code: cloudTenant.id.slice(0, 8).toUpperCase(), dbName: dbName }, memberProfile);
         show('✅ أهلاً بك ' + localUser.fullName + ' — جارٍ فتح النظام…', true);
         setTimeout(() => { window.location.href = 'app.html'; }, 450);
       } catch (e) {
@@ -159,14 +216,15 @@
       document.getElementById(id).addEventListener('keydown', e => { if (e.key === 'Enter') doTenantLogin(); });
     });
 
-    /* ---------- 2) Forgot Password ---------- */
+    /* ---------- 2) Forgot Password (With Live GitHub Pages Redirect) ---------- */
     document.getElementById('btnForgotPass').onclick = async function (e) {
       e.preventDefault();
       hide();
       const email = document.getElementById('loginEmail').value.trim().toLowerCase();
       if (!email || !email.includes('@')) return show('اكتب بريدك الإلكتروني في الخانة أعلاه أولاً ثم اضغط نسيت كلمة المرور', false);
+      const redirectTo = window.location.origin + window.location.pathname;
       try {
-        await fetch(KX.Cloud.getUrl() + '/auth/v1/recover', {
+        await fetch(KX.Cloud.getUrl() + '/auth/v1/recover?redirect_to=' + encodeURIComponent(redirectTo), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'apikey': KX.Cloud.getKey() },
           body: JSON.stringify({ email: email })
@@ -217,7 +275,8 @@
         const users = await KX.DB.all('users');
         const adminUser = users[0];
         const { salt, hash, algo } = await KX.Auth.hashPassword(password);
-        adminUser.salt = salt; adminUser.hash = hash; adminUser.algo = algo; adminUser.fullName = ownerName;
+        adminUser.salt = salt; adminUser.hash = hash; adminUser.algo = algo;
+        adminUser.fullName = ownerName; adminUser.mustChange = false;
         await KX.DB.put('users', adminUser);
 
         await KX.DB.saveSettings({
@@ -232,7 +291,7 @@
         const res = await KX.Auth.login('admin', password);
         if (!res.ok) throw new Error(res.msg);
 
-        await attachTenantContext({ id: tenantId, code: tenantId.slice(0, 8).toUpperCase(), dbName: dbName }, { role: 'owner', must_change_password: false });
+        await attachTenantContext({ id: tenantId, account_no: sb.tenant.account_no, code: tenantId.slice(0, 8).toUpperCase(), dbName: dbName }, { role: 'owner', must_change_password: false });
         show('🎉 تم تأسيس منشأتك بنجاح! جارٍ الدخول للنظام…', true);
         setTimeout(() => { window.location.href = 'app.html'; }, 800);
       } catch (e) {
@@ -241,7 +300,7 @@
       }
     };
 
-    /* ---------- 4) Platform Super-Admin Login (Cloud Email OR Local Owner) ---------- */
+    /* ---------- 4) Platform Super-Admin Login ---------- */
     const btnPo = document.getElementById('btnPoLogin');
     btnPo.onclick = async function () {
       hide();
@@ -252,7 +311,6 @@
       busy(btnPo, true, '🛰️ دخول لوحة المنصة');
       try {
         if (poIdentifier.includes('@')) {
-          // Authenticate via Supabase Auth & verify Super Admin privilege via RPC
           const sb = await KX.Cloud.loginUser(poIdentifier, poPassword);
           const checkRes = await fetch(KX.Cloud.getUrl() + '/rest/v1/rpc/admin_list_tenants', {
             method: 'POST',
@@ -271,7 +329,6 @@
           show('✅ مرحباً بك في لوحة تحكم المنصة السحابية…', true);
           setTimeout(() => { window.location.href = 'platform.html'; }, 400);
         } else {
-          // Fallback to local IndexedDB owner account
           const res = await KX.SAAS.platformLogin(poIdentifier, poPassword);
           if (!res.ok) throw new Error(res.msg);
           KX.Auth.createPlatformSession(res.user);
@@ -283,7 +340,6 @@
       }
     };
 
-    // Always keep Cloud Platform Login form visible by default
     const poLoginForm = document.getElementById('poLoginForm');
     const poSetup = document.getElementById('poSetup');
     if (poLoginForm) poLoginForm.style.display = '';
