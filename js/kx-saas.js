@@ -690,6 +690,38 @@
                     {
                       icon: r.is_active ? '⏸️' : '▶️',
                       label: r.is_active ? 'إيقاف الحساب مؤقتاً' : 'إعادة تفعيل الحساب',
+                       {
+  icon: '🗑️',
+  label: 'حذف المنشأة وبياناتها نهائياً',
+  danger: true,
+  onClick: async function () {
+    const ok1 = await UI.confirm(
+      'تحذير: سيتم حذف المنشأة "' + r.name_ar + '" وجميع فواتيرها ومستخدميها من السحابة نهائياً ولا يمكن التراجع. هل أنت متأكد؟',
+      { title: '⚠️ تأكيد حذف منشأة منتهية', danger: true, okLabel: 'نعم، احذف نهائياً' }
+    );
+    if (!ok1) return;
+    try {
+      const delRes = await fetch(KX.Cloud.getUrl() + '/rest/v1/rpc/admin_delete_tenant', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': KX.Cloud.getKey(),
+          'Authorization': 'Bearer ' + sbSess.access_token
+        },
+        body: JSON.stringify({ p_tenant_id: r.id })
+      });
+      if (!delRes.ok) {
+        const err = await delRes.json().catch(function () { return {}; });
+        throw new Error(err.message || 'تعذر حذف المنشأة — تأكد من تفعيل دالة admin_delete_tenant');
+      }
+      await PDB.del('pset', 'meta_' + r.id);
+      UI.toast('🗑️ تم حذف المنشأة "' + r.name_ar + '" نهائياً', 'success');
+      tabCloudTenants(pane);
+    } catch (e) {
+      UI.toast(e.message, 'error');
+    }
+  }
+}
                       danger: r.is_active,
                       onClick: async function () {
                         await callAdminUpdate(r.id, null, 0, !r.is_active);
