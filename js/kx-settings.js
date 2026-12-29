@@ -1,9 +1,8 @@
-/* =========================================================
-   Korvexa Cloud ERP v9 — kx-settings.js
-   Company info, taxes & numbering, payment methods,
-   users & roles management, security, backup/restore,
-   audit log, demo data tools.
-   ========================================================= */
+/* ============================================================================
+   Korvexa Cloud ERP v12.5 — Production Settings & Cloud Team Management
+   Full replacement: Company, Taxes, Branches, Subscription, Cloud User Invites,
+   Security & Profile, Backup/Restore, Audit Log
+   ============================================================================ */
 (function () {
   'use strict';
 
@@ -12,15 +11,14 @@
   const UI = KX.UI;
 
   PAGES.settings = async function (root) {
-    const s = await KX.DB.getSettings();
-    root.appendChild(UI.pageHeader('إعدادات النظام', '⚙️', 'بيانات الشركة، الضرائب والترقيم، المستخدمون، النسخ الاحتياطي وسجل التدقيق'));
+    root.appendChild(UI.pageHeader('إعدادات النظام وفريق العمل', '⚙️', 'بيانات المنشأة، الضرائب والترقيم، دعوة المستخدمين، الأمان والنسخ الاحتياطي'));
 
     const tabs = UI.el('<div><div class="tabs">' +
       '<button class="tab-btn active" data-t="company">🏢 الشركة</button>' +
       '<button class="tab-btn" data-t="tax">🧾 الضرائب والترقيم</button>' +
       '<button class="tab-btn" data-t="branches">🏬 الفروع</button>' +
       '<button class="tab-btn" data-t="subs">💳 الاشتراك والخطة</button>' +
-      '<button class="tab-btn" data-t="users">👤 المستخدمون والأدوار</button>' +
+      '<button class="tab-btn" data-t="users">👥 فريق العمل والمستخدمون</button>' +
       '<button class="tab-btn" data-t="security">🔐 أمان حسابي</button>' +
       '<button class="tab-btn" data-t="backup">💾 النسخ الاحتياطي</button>' +
       '<button class="tab-btn" data-t="audit">📋 سجل التدقيق</button>' +
@@ -50,7 +48,7 @@
       if (t === 'about') return tabAbout(pane);
     }
 
-    /* ---------- v10: Branches tab ---------- */
+    /* ---------- Branches Tab ---------- */
     async function tabBranches(pane) {
       const rows = await KX.DB.all('branches');
       const limits = KX.tenant && KX.tenant.limits ? KX.tenant.limits : null;
@@ -67,8 +65,9 @@
           ],
           rows: rows, emptyMsg: 'لا توجد فروع'
         }) +
-        '<div class="form-hint" style="margin-top:10px;">كل فاتورة مبيعات/شراء تُسجل على الفرع المختار من شريط الأعلى، وتقارير المقارنة بين الفروع تعتمد عليها.</div></div>');
+        '<div class="form-hint" style="margin-top:10px;">كل فاتورة مبيعات/شراء تُسجل على الفرع المختار من شريط الأعلى.</div></div>');
       pane.appendChild(card);
+
       document.getElementById('brAdd').onclick = async function () {
         if (limits && !limits.trial && rows.length >= limits.branches) {
           return UI.toast('وصلت للحد الأقصى للفروع في خطتك (' + limits.branches + ') — اطلب ترقية الاشتراك', 'warn');
@@ -90,6 +89,7 @@
           }
         });
       };
+
       pane.querySelectorAll('[data-bdel]').forEach(function (b) {
         b.onclick = async function () {
           if (!(await UI.confirm('حذف الفرع؟ الفواتير المسجلة عليه ستبقى محفوظة باسمه', { danger: true }))) return;
@@ -100,44 +100,35 @@
       });
     }
 
-    /* ---------- v10: Subscription tab ---------- */
+    /* ---------- Subscription Tab ---------- */
     async function tabSubs(pane) {
+      const sbSess = KX.Cloud && KX.Cloud.getSession();
+      const cloudTenant = sbSess && sbSess.tenant;
+      if (cloudTenant) {
+        pane.appendChild(UI.el('<div class="kpi-row">' +
+          UI.stat('المنشأة السحابية', KX.esc(cloudTenant.name_ar), 'c-cyan', 'متصلة بقاعدة بيانات Supabase') +
+          UI.stat('الباقة الحالية', KX.esc(cloudTenant.plan || 'trial'), '', 'تنتهي: ' + (cloudTenant.plan_expires_at ? KX.dateAr(cloudTenant.plan_expires_at) : 'نشط')) +
+          UI.stat('العملة الأساسية', KX.esc(cloudTenant.base_currency || 'EGP'), 'c-green', 'الدولة: ' + KX.esc(cloudTenant.country_code || 'EG')) +
+          '</div>'));
+        return;
+      }
+
       const t = KX.tenant;
       if (!t) {
-        pane.appendChild(UI.el('<div class="alert-box ok" style="display:block;">هذه النسخة تعمل محلياً بدون ربط بمنصة Korvexa السحابية — افتح حساب مشترك من صفحة تسجيل الدخول لتفعيل لوحة الاشتراك.</div>'));
+        pane.appendChild(UI.el('<div class="alert-box ok" style="display:block;">النظام يعمل في الوضع المحلي — سجل دخولك السحابي لعرض تفاصيل الاشتراك.</div>'));
         return;
       }
       const st = KX.SAAS.status(t);
       const plan = KX.SAAS.plan(t.planId);
       const sector = KX.SAAS.sector(t.sectorId);
-      const users = await KX.DB.all('users');
-      const branches = await KX.DB.all('branches');
-      const mods = (t.limits.modules || KX.MODULES);
       pane.appendChild(UI.el('<div class="kpi-row">' +
-        UI.stat('كود المنشأة', '<span class="mono">' + t.code + '</span>', 'c-cyan', 'استخدمه في تسجيل الدخول') +
-        UI.stat('الخطة الحالية', plan.name, '', '$' + KX.fmt(t.subscription.monthlyUSD) + '/شهر (بمضاعف القطاع)') +
+        UI.stat('الخطة الحالية', plan.name, '', '$' + KX.fmt(t.subscription.monthlyUSD) + '/شهر') +
         UI.stat('حالة الاشتراك', UI.badge(st.st, st.cls), '', 'ينتهي ' + KX.dateAr(t.subscription.endsAt)) +
         UI.stat('القطاع المسجل', sector.icon + ' ' + sector.name, '', 'مضاعف ×' + sector.mult.toFixed(2)) +
         '</div>'));
-      pane.appendChild(UI.el('<div class="card"><div class="card-title">📊 الاستخدام مقابل حدود الخطة</div>' + UI.table({
-        columns: [
-          { label: 'البند', key: 'k' },
-          { label: 'المستخدم', key: 'used', fmt: function (v) { return '<b>' + v + '</b>'; }, cls: 'num' },
-          { label: 'الحد', key: 'lim', fmt: function (v) { return String(v); }, cls: 'num' },
-          { label: 'الحالة', fmt: function (v, r) { return UI.badge('ضمن النظام', 'green'); } }
-        ],
-        rows: [
-          { k: 'المستخدمون', used: users.filter(function (u) { return u.active !== false; }).length, lim: t.limits.users },
-          { k: 'الفروع', used: branches.length, lim: t.limits.branches },
-          { k: 'الموقع الإلكتروني', used: t.subscription.siteAddon ? 'مفعّل (+$5/شهر)' : 'غير مفعّل', lim: 'إضافة اختيارية' }
-        ]
-      }) + '</div>'));
-      pane.appendChild(UI.el('<div class="card"><div class="card-title">🧩 الوحدات المشمولة في خطتك</div><div class="flex-row">' +
-        mods.map(function (m) { return '<span class="badge green">✔ ' + (KX.MODULE_NAMES[m] || m) + '</span>'; }).join(' ') +
-        '</div><div class="form-hint" style="margin-top:10px;">الوحدات غير المشمولة مخفية من القائمة الجانبية — الترقية تتم من مالك المنصة وتفعّلها فوراً.</div></div>'));
     }
 
-    /* ---------- Company tab ---------- */
+    /* ---------- Company Tab ---------- */
     async function tabCompany(pane) {
       const s = await KX.DB.getSettings();
       const logoSrc = s.logoData || 'assets/logo-full.png';
@@ -147,7 +138,7 @@
         '<div class="form-group"><label>البريد الإلكتروني</label><input class="form-control" id="cEmail" value="' + KX.esc(s.email) + '"></div>' +
         '<div class="form-group"><label>الرقم الضريبي</label><input class="form-control" id="cTaxNo" value="' + KX.esc(s.taxNo) + '"></div>' +
         '<div class="form-group" style="grid-column:1/-1;"><label>العنوان</label><input class="form-control" id="cAddr" value="' + KX.esc(s.address) + '"></div>' +
-        '<div class="form-group"><label>العملة</label><input class="form-control" id="cCur" value="' + KX.esc(s.currency) + '"></div>' +
+        '<div class="form-group"><label>العملة الأساسية</label><input class="form-control" id="cCur" value="' + KX.esc(s.currency) + '"></div>' +
         '<div class="form-group"><label>ملاحظة أسفل المستندات المطبوعة</label><input class="form-control" id="cFoot" value="' + KX.esc(s.printCfg.footerNote || '') + '"></div>' +
         '</div>' +
         '<div class="card-title" style="margin-top:18px;">شعار الشركة (يظهر في الواجهة والمستندات المطبوعة)</div>' +
@@ -165,7 +156,6 @@
         reader.onload = function () {
           const img = new Image();
           img.onload = async function () {
-            // downscale to max height 180 for performance
             const scale = Math.min(1, 180 / img.height);
             const cv = document.createElement('canvas');
             cv.width = Math.round(img.width * scale); cv.height = Math.round(img.height * scale);
@@ -187,21 +177,29 @@
       };
 
       document.getElementById('cSave').onclick = async function () {
+        const newName = document.getElementById('cName').value.trim() || 'شركتي';
+        const newTax = document.getElementById('cTaxNo').value.trim();
+        const newCurr = document.getElementById('cCur').value.trim() || 'EGP';
         await KX.DB.saveSettings({
-          companyName: document.getElementById('cName').value.trim() || 'شركتي',
+          companyName: newName,
           phone: document.getElementById('cPhone').value.trim(),
           email: document.getElementById('cEmail').value.trim(),
-          taxNo: document.getElementById('cTaxNo').value.trim(),
+          taxNo: newTax,
           address: document.getElementById('cAddr').value.trim(),
-          currency: document.getElementById('cCur').value.trim() || 'ج.م',
+          currency: newCurr,
           printCfg: Object.assign({}, s.printCfg, { footerNote: document.getElementById('cFoot').value })
         });
+        if (KX.Cloud && KX.Cloud.getSession() && KX.Cloud.getSession().tenant) {
+          KX.Cloud.table('tenants').update(`?id=eq.${KX.Cloud.getSession().tenant.id}`, {
+            name_ar: newName, tax_number: newTax, base_currency: newCurr
+          }).catch(() => {});
+        }
         UI.toast('تم حفظ بيانات الشركة', 'success');
         KX.App.refresh();
       };
     }
 
-    /* ---------- Taxes & numbering tab ---------- */
+    /* ---------- Taxes & Numbering Tab ---------- */
     async function tabTax(pane) {
       const s = await KX.DB.getSettings();
       const prefRows = [
@@ -236,107 +234,199 @@
       };
     }
 
-    /* ---------- Users tab ---------- */
+    /* ---------- Cloud Team & Users Tab ---------- */
     async function tabUsers(pane) {
       const isAdmin = KX.session && KX.session.role === 'admin';
-      const users = await KX.DB.all('users');
-      const card = UI.el('<div class="card"><div class="card-title">حسابات المستخدمين والصلاحيات' +
-        (isAdmin ? '<button class="btn btn-primary btn-sm" id="uAdd">+ مستخدم جديد</button>' : '') + '</div>' +
-        (isAdmin ? '' : '<div class="alert-box ok">أنت ترى هذه القائمة للقراءة فقط — إدارة المستخدمين لمدير النظام</div>') +
+      const sbSess = KX.Cloud && KX.Cloud.getSession();
+      let cloudMembers = [];
+
+      if (sbSess && sbSess.tenant) {
+        try {
+          cloudMembers = await KX.Cloud.table('tenant_users').select('?select=*&order=created_at.asc');
+        } catch (e) { console.warn('Failed to fetch cloud members:', e); }
+      }
+
+      const card = UI.el('<div class="card"><div class="card-title">👥 فريق العمل وصلاحيات الدخول السحابي' +
+        (isAdmin ? '<button class="btn btn-primary btn-sm" id="uCloudInvite">+ دعوة موظف / مستخدم جديد</button>' : '') + '</div>' +
+        '<p class="form-hint" style="margin-bottom:14px;">أضف موظفيك ببريدهم الإلكتروني؛ سيقوم النظام بتوليد كلمة مرور افتراضية وإرسال رسالة لبريدهم الإلكتروني ليتمكنوا من الدخول وتعيين كلمة مرورهم الخاصة.</p>' +
         '<div id="uTable"></div></div>');
       pane.appendChild(card);
 
-      document.getElementById('uTable').innerHTML = UI.table({
-        columns: [
-          { label: 'المستخدم', key: 'username', fmt: function (v, r) { return '<b>' + KX.esc(v) + '</b><div class="form-hint">' + KX.esc(r.fullName || '') + '</div>'; } },
-          { label: 'الدور', key: 'role', fmt: function (v) { return UI.badge(KX.ROLES[v] || v, v === 'admin' ? 'violet' : 'blue'); } },
-          { label: 'الحالة', key: 'active', fmt: function (v, r) { return r.active === false ? UI.badge('موقوف', 'red') : UI.badge('نشط', 'green'); } },
-          { label: 'آخر دخول', key: 'lastLogin', fmt: function (v) { return v ? KX.dateTimeAr(v) : '—'; } },
-          { label: 'الحساب', key: 'createdAt', fmt: function (v) { return KX.dateAr(v); } },
-          { label: 'إجراء', fmt: function (v, r) {
-              if (!isAdmin) return '—';
-              let h = '<button class="btn btn-outline btn-sm" data-rp="' + r.id + '">🔑 كلمة مرور</button> ';
-              if (r.id !== KX.session.userId) {
-                h += '<button class="btn btn-danger-soft btn-sm" data-tg="' + r.id + '">' + (r.active === false ? 'تنشيط' : 'إيقاف') + '</button>';
-              }
-              return h;
+      if (cloudMembers && cloudMembers.length > 0) {
+        document.getElementById('uTable').innerHTML = UI.table({
+          columns: [
+            { label: 'الاسم الكامل', key: 'full_name', fmt: function (v, r) { return '<b>' + KX.esc(v) + '</b><div class="form-hint">' + KX.esc(r.email) + '</div>'; } },
+            { label: 'الدور الوظيفي', key: 'role', fmt: function (v) {
+              const map = { owner: 'مالك المنشأة', admin: 'مدير عام', accountant: 'محاسب', manager: 'مدير فرع', cashier: 'كاشير / مبيعات' };
+              return UI.badge(map[v] || v, (v === 'owner' || v === 'admin') ? 'violet' : 'blue');
+            } },
+            { label: 'حالة كلمة المرور', key: 'must_change_password', fmt: function (v) {
+              return v ? UI.badge('كلمة مرور افتراضية (بانتظار التغيير)', 'amber') : UI.badge('مؤمّن بكلمة مرور خاصة', 'green');
+            } },
+            { label: 'الحالة', key: 'is_active', fmt: function (v) { return v === false ? UI.badge('موقوف', 'red') : UI.badge('نشط', 'green'); } },
+            { label: 'إجراء', fmt: function (v, r) {
+              if (!isAdmin || r.role === 'owner') return '—';
+              return '<button class="btn btn-danger-soft btn-sm" data-ctg="' + r.id + '" data-act="' + (r.is_active ? '0' : '1') + '">' + (r.is_active ? 'إيقاف الحساب' : 'تنشيط') + '</button>';
             } }
-        ],
-        rows: users, emptyMsg: 'لا يوجد مستخدمون'
-      });
+          ],
+          rows: cloudMembers, emptyMsg: 'لا يوجد أعضاء'
+        });
 
-      if (isAdmin) {
-        document.getElementById('uAdd').onclick = async function () {
-          await UI.formModal({
-            title: 'إضافة مستخدم جديد',
-            fields: [
-              { name: 'username', label: 'اسم المستخدم (إنجليزي)', type: 'text', required: true, hint: 'يُحفظ بأحرف صغيرة' },
-              { name: 'fullName', label: 'الاسم الكامل', type: 'text' },
-              { name: 'role', label: 'الدور والصلاحيات', type: 'select', required: true, options: Object.keys(KX.ROLES).map(function (k) { return { value: k, label: KX.ROLES[k] }; }) },
-              { name: 'password', label: 'كلمة المرور', type: 'password', required: true, hint: '6 أحرف على الأقل — يُشفّر بـ PBKDF2' }
-            ],
-            submitLabel: 'إنشاء الحساب',
-            onSubmit: async function (v) {
-              await KX.Auth.createUser(v);
-              UI.toast('تم إنشاء المستخدم', 'success');
-              KX.App.refresh();
-            }
-          });
-        };
-        pane.querySelectorAll('[data-rp]').forEach(function (b) {
-          b.onclick = async function () {
-            const u = users.find(function (x) { return x.id === b.getAttribute('data-rp'); });
-            await UI.formModal({
-              title: 'تعيين كلمة مرور جديدة: ' + u.username,
-              fields: [{ name: 'password', label: 'كلمة المرور الجديدة', type: 'password', required: true, hint: 'سيُطلب من المستخدم تغييرها عند الدخول إن أردت' }],
-              submitLabel: 'تعيين',
-              onSubmit: async function (v) {
-                await KX.Auth.setPassword(u.id, v.password);
-                UI.toast('تم تعيين كلمة المرور', 'success');
-              }
-            });
+        pane.querySelectorAll('[data-ctg]').forEach(function (btn) {
+          btn.onclick = async function () {
+            const id = btn.getAttribute('data-ctg');
+            const nextState = btn.getAttribute('data-act') === '1';
+            await KX.Cloud.table('tenant_users').update(`?id=eq.${id}`, { is_active: nextState });
+            UI.toast('تم تحديث حالة المستخدم', 'success');
+            loadTab('users');
           };
         });
-        pane.querySelectorAll('[data-tg]').forEach(function (b) {
-          b.onclick = async function () {
-            const u = users.find(function (x) { return x.id === b.getAttribute('data-tg'); });
-            try {
-              await KX.Auth.setUserActive(u.id, u.active === false);
-              UI.toast('تم التحديث', 'success');
-              KX.App.refresh();
-            } catch (e) { UI.toast(e.message, 'error'); }
-          };
+      } else {
+        const localUsers = await KX.DB.all('users');
+        document.getElementById('uTable').innerHTML = UI.table({
+          columns: [
+            { label: 'المستخدم', key: 'username', fmt: function (v, r) { return '<b>' + KX.esc(v) + '</b><div class="form-hint">' + KX.esc(r.fullName || '') + '</div>'; } },
+            { label: 'الدور', key: 'role', fmt: function (v) { return UI.badge(KX.ROLES[v] || v, 'blue'); } },
+            { label: 'الحالة', key: 'active', fmt: function (v, r) { return r.active === false ? UI.badge('موقوف', 'red') : UI.badge('نشط', 'green'); } }
+          ],
+          rows: localUsers, emptyMsg: 'لا يوجد مستخدمون'
         });
       }
-    }
 
-    /* ---------- Security tab ---------- */
+      if (isAdmin) {
+        document.getElementById('uCloudInvite').onclick = function () {
+          const m = UI.modal({
+            title: '✉️ دعوة مستخدم جديد إلى فريق المنشأة',
+            body: `
+              <div class="form-group" style="margin-bottom:12px;">
+                <label>الاسم الكامل للموظف</label>
+                <input class="form-control" id="invName" placeholder="مثال: سارة محمود">
+              </div>
+              <div class="form-group" style="margin-bottom:12px;">
+                <label>البريد الإلكتروني (سيدخل به الموظف وتصله الرسالة عليه)</label>
+                <input class="form-control" id="invEmail" type="email" placeholder="sara@company.com">
+              </div>
+              <div class="form-group" style="margin-bottom:16px;">
+                <label>الدور والصلاحيات</label>
+                <select class="form-control" id="invRole">
+                  <option value="accountant">محاسب (Accountant)</option>
+                  <option value="cashier">كاشير / مبيعات (Cashier & Sales)</option>
+                  <option value="manager">مدير فرع / مخازن (Manager)</option>
+                  <option value="admin">مدير نظام كامل الصلاحيات (Admin)</option>
+                </select>
+              </div>
+              <button class="btn btn-green" id="btnSendInvite" style="width:100%;padding:11px;">🚀 إنشاء الحساب وإرسال الدعوة</button>
+            `,
+            footer: false
+          });
+
+          document.getElementById('btnSendInvite').onclick = async function () {
+            const fullName = document.getElementById('invName').value.trim();
+            const email = document.getElementById('invEmail').value.trim().toLowerCase();
+            const role = document.getElementById('invRole').value;
+            if (!fullName) return UI.toast('أدخل اسم الموظف', 'error');
+            if (!email || !email.includes('@')) return UI.toast('أدخل بريداً إلكترونياً صحيحاً', 'error');
+
+            const btn = document.getElementById('btnSendInvite');
+            btn.disabled = true; btn.textContent = '⏳ جارٍ إنشاء الحساب وإرسال البريد…';
+            try {
+              if (!KX.Cloud || !KX.Cloud.getSession()) {
+                throw new Error('يجب تسجيل الدخول بالحساب السحابي للمنشأة أولاً');
+              }
+              const inviteRes = await KX.Cloud.inviteMember({ fullName, email, role });
+              m.close();
+              loadTab('users');
+
+              // Show Ready-to-Share Credentials Card (Email + Temp Password + WhatsApp)
+              const shareText = `مرحباً ${fullName}،\nتمت إضافتك إلى نظام Korvexa Cloud ERP.\nرابط الدخول: ${inviteRes.loginUrl}\nالبريد الإلكتروني: ${inviteRes.email}\nكلمة المرور الافتراضية: ${inviteRes.tempPassword}\n(يرجى تغيير كلمة المرور فور تسجيل الدخول لأول مرة)`;
+              UI.modal({
+                title: '✅ تم إنشاء حساب الموظف وإرسال إشعار لبريده',
+                body: `
+                  <div class="alert-box ok" style="display:block;margin-bottom:12px;">
+                    تم إرسال رسالة إلى <b>${KX.esc(inviteRes.email)}</b>. كما يمكنك نسخ بيانات الدخول أدناه وإرسالها له مباشرة:
+                  </div>
+                  <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;padding:14px;font-size:.9rem;margin-bottom:14px;">
+                    <div><b>البريد الإلكتروني:</b> <span class="mono">${KX.esc(inviteRes.email)}</span></div>
+                    <div style="margin-top:6px;"><b>كلمة المرور الافتراضية:</b> <span class="mono" style="background:#fef3c7;padding:2px 8px;border-radius:6px;font-weight:900;">${KX.esc(inviteRes.tempPassword)}</span></div>
+                  </div>
+                  <div style="display:flex;gap:10px;">
+                    <button class="btn btn-primary" id="btnCopyInv" style="flex:1;">📋 نسخ بيانات الدخول</button>
+                    <a class="btn btn-green" target="_blank" href="https://wa.me{encodeURIComponent(shareText)}" style="flex:1;justify-content:center;">💬 إرسال عبر واتساب</a>
+                  </div>
+                `,
+                footer: false
+              });
+              setTimeout(() => {
+                const cp = document.getElementById('btnCopyInv');
+                if (cp) cp.onclick = () => {
+                  navigator.clipboard.writeText(shareText);
+                  UI.toast('تم نسخ بيانات الدخول بنجاح', 'success');
+                };
+              }, 50);
+            } catch (err) {
+              UI.toast(err.message || 'تعذر إضافة المستخدم', 'error');
+              btn.disabled = false; btn.textContent = '🚀 إنشاء الحساب وإرسال الدعوة';
+            }
+          };
+        };
+      }
+    }
+    /* ---------- Security & Profile Tab ---------- */
     async function tabSecurity(pane) {
-      const card = UI.el('<div class="card"><div class="card-title">تغيير كلمة المرور الخاصة بي</div>' +
-        (KX.session && KX.session.mustChange ? '<div class="alert-box error">⚠️ ما زلت تستخدم كلمة المرور الافتراضية — غيّرها الآن لحماية بيانات شركتك</div>' : '') +
+      const sbSess = KX.Cloud && KX.Cloud.getSession();
+      const currentEmail = (sbSess && sbSess.user && sbSess.user.email) || '';
+      const currentName = (KX.session && KX.session.fullName) || '';
+
+      const card = UI.el('<div class="card"><div class="card-title">🔐 تحديث كلمة المرور وبيانات الاتصال</div>' +
         '<div class="form-grid">' +
-        '<div class="form-group"><label>كلمة المرور الحالية</label><input type="password" class="form-control" id="secOld"></div>' +
-        '<div class="form-group"><label>كلمة المرور الجديدة</label><input type="password" class="form-control" id="secNew"></div>' +
-        '<div class="form-group"><label>تأكيد الجديدة</label><input type="password" class="form-control" id="secNew2"></div>' +
-        '</div><div class="flex-row" style="margin-top:14px;"><button class="btn btn-primary" id="secSave">🔐 تحديث كلمة المرور</button></div></div>');
+        '<div class="form-group"><label>الاسم الكامل</label><input type="text" class="form-control" id="secName" value="' + KX.esc(currentName) + '"></div>' +
+        '<div class="form-group"><label>البريد الإلكتروني للدخول</label><input type="email" class="form-control" id="secEmail" value="' + KX.esc(currentEmail) + '"></div>' +
+        '<div class="form-group"><label>رقم الهاتف / واتساب</label><input type="tel" class="form-control" id="secPhone" placeholder="+201001234567"></div>' +
+        '<div class="form-group"><label>كلمة المرور الجديدة (اتركها فارغة لعدم التغيير)</label><input type="password" class="form-control" id="secNew" placeholder="••••••••"></div>' +
+        '<div class="form-group"><label>تأكيد كلمة المرور الجديدة</label><input type="password" class="form-control" id="secNew2" placeholder="••••••••"></div>' +
+        '</div><div class="flex-row" style="margin-top:14px;"><button class="btn btn-primary" id="secSave">💾 حفظ التحديثات وتأمين الحساب</button></div></div>');
       pane.appendChild(card);
+
       document.getElementById('secSave').onclick = async function () {
-        const o = document.getElementById('secOld').value, n = document.getElementById('secNew').value, n2 = document.getElementById('secNew2').value;
-        if (n !== n2) return UI.toast('كلمتا المرور غير متطابقتين', 'error');
+        const fullName = document.getElementById('secName').value.trim();
+        const newEmail = document.getElementById('secEmail').value.trim().toLowerCase();
+        const phone = document.getElementById('secPhone').value.trim();
+        const n = document.getElementById('secNew').value;
+        const n2 = document.getElementById('secNew2').value;
+
+        if (n && n.length < 6) return UI.toast('كلمة المرور الجديدة يجب أن تكون 6 أحرف على الأقل', 'error');
+        if (n && n !== n2) return UI.toast('كلمتا المرور غير متطابقتين', 'error');
+
+        const btn = document.getElementById('secSave');
+        btn.disabled = true; btn.textContent = '⏳ جارٍ الحفظ…';
         try {
-          await KX.Auth.changeMyPassword(o, n);
-          UI.toast('تم تحديث كلمة المرور بنجاح', 'success');
-          pane.innerHTML = '';
-          tabSecurity(pane);
-        } catch (e) { UI.toast(e.message, 'error'); }
+          if (sbSess && KX.Cloud) {
+            await KX.Cloud.updateMyCredentials({
+              newPassword: n || undefined,
+              newEmail: newEmail || undefined,
+              fullName: fullName || undefined,
+              phone: phone
+            });
+          }
+          if (fullName) {
+            const topU = document.getElementById('userName');
+            if (topU) topU.textContent = fullName;
+          }
+          UI.toast('✅ تم تحديث بيانات حسابك وكلمة المرور بنجاح', 'success');
+          document.getElementById('secNew').value = '';
+          document.getElementById('secNew2').value = '';
+        } catch (e) {
+          UI.toast(e.message || 'تعذر حفظ التحديثات', 'error');
+        }
+        btn.disabled = false; btn.textContent = '💾 حفظ التحديثات وتأمين الحساب';
       };
     }
 
-    /* ---------- Backup tab ---------- */
+    /* ---------- Backup Tab ---------- */
     async function tabBackup(pane) {
       const isAdmin = KX.session && KX.session.role === 'admin';
       const card = UI.el('<div class="card"><div class="card-title">النسخ الاحتياطي واستعادة البيانات</div>' +
-        '<p style="font-weight:600;color:var(--muted);font-size:.84rem;margin-bottom:14px;">نزّل نسخة كاملة من قاعدة البيانات (جميع الجداول) كملف JSON واحتفظ بها — أو استعدها على أي جهاز آخر ليعمل النظام بنفس البيانات فوراً.</p>' +
+        '<p style="font-weight:600;color:var(--muted);font-size:.84rem;margin-bottom:14px;">نزّل نسخة كاملة من قاعدة البيانات كملف JSON واحتفظ بها — أو استعدها على أي جهاز آخر.</p>' +
         '<div class="flex-row">' +
         '<button class="btn btn-primary" id="bkExport">⬇️ تنزيل نسخة احتياطية كاملة</button>' +
         (isAdmin ? '<input type="file" id="bkImport" accept=".json" style="display:none;"><button class="btn btn-outline" id="bkImportBtn">⬆️ استعادة من ملف</button>' : '') +
@@ -363,10 +453,10 @@
           reader.onload = async function () {
             try {
               const data = JSON.parse(reader.result);
-              const ok = await UI.confirm('استعادة النسخة ستحل محل كل البيانات الحالية (' + data.exportedAt ? 'نسخة بتاريخ ' + KX.dateTimeAr(data.exportedAt) : 'ملف' + '). هل أنت متأكد؟', { danger: true });
+              const ok = await UI.confirm('استعادة النسخة ستحل محل كل البيانات الحالية. هل أنت متأكد؟', { danger: true });
               if (!ok) return;
               await KX.DB.restore(data);
-              UI.toast('تمت الاستعادة بنجاح — أعد الدخول إذا لزم', 'success');
+              UI.toast('تمت الاستعادة بنجاح', 'success');
               setTimeout(function () { window.location.reload(); }, 800);
             } catch (e) { UI.toast('فشل الاستعادة: ' + e.message, 'error'); }
           };
@@ -374,7 +464,7 @@
         };
 
         document.getElementById('bkDemo').onclick = async function () {
-          const ok = await UI.confirm('سيتم توليد بيانات تجريبية واقعية (عملاء، أصناف، فاتورة شراء وبيع، موظفين، قيد افتتاحي). متابعة؟');
+          const ok = await UI.confirm('سيتم توليد بيانات تجريبية واقعية. متابعة؟');
           if (!ok) return;
           await KX.DB.seedDemo();
           UI.toast('تم توليد البيانات التجريبية', 'success');
@@ -382,28 +472,26 @@
         };
 
         document.getElementById('bkWipe').onclick = async function () {
-          const ok = await UI.confirm('تفريغ كل الحركات (فواتير، قيود، سندات، حركات مخزون، حضور، رواتب) مع الاحتفاظ بالحسابات والأصناف والعملاء؟', { danger: true });
+          const ok = await UI.confirm('تفريغ كل الحركات مع الاحتفاظ بالحسابات والأصناف والعملاء؟', { danger: true });
           if (!ok) return;
           await KX.DB.wipeTransactions();
-          UI.toast('تم تفريغ البيانات الحركية — النظام جاهز لبدء تشغيل حقيقي', 'success');
+          UI.toast('تم تفريغ البيانات الحركية', 'success');
           KX.App.refresh();
         };
 
         document.getElementById('bkReset').onclick = async function () {
-          const ok = await UI.confirm('إعادة تعيين كاملة: ستُحذف كل البيانات ويبدأ النظام من الصفر (يُحتفظ بحساب admin). هذا إجراء لا يمكن التراجع عنه!', { danger: true });
+          const ok = await UI.confirm('إعادة تعيين كاملة: ستُحذف كل البيانات ويبدأ النظام من الصفر. متابعة؟', { danger: true });
           if (!ok) return;
-          const ok2 = await UI.confirm('تأكيد أخير: اكتب تأكيد في رسالة المتصفح. متابعة؟', { danger: true });
-          if (!ok2) return;
           const stores = ['accounts', 'journal', 'vouchers', 'partners', 'categories', 'warehouses', 'treasuries', 'products', 'stockMoves', 'stockLevels', 'salesDocs', 'purchases', 'expenses', 'assets', 'employees', 'attendance', 'leaves', 'payrollRuns', 'settings', 'counters'];
           for (const st of stores) await KX.DB.clear(st);
           await KX.DB.seed();
-          UI.toast('تمت إعادة التعيين — جارٍ تحديث الصفحة', 'success');
+          UI.toast('تمت إعادة التعيين', 'success');
           setTimeout(function () { window.location.reload(); }, 800);
         };
       }
     }
 
-    /* ---------- Audit tab ---------- */
+    /* ---------- Audit Tab ---------- */
     async function tabAudit(pane) {
       const rows = (await KX.DB.all('audit')).sort(function (a, b) { return b.ts.localeCompare(a.ts); });
       const card = UI.el('<div class="card"><div class="card-title">سجل التدقيق (آخر 300 عملية)</div><div id="auTable"></div></div>');
@@ -419,7 +507,7 @@
       });
     }
 
-    /* ---------- About tab ---------- */
+    /* ---------- About Tab ---------- */
     async function tabAbout(pane) {
       const s = await KX.DB.getSettings();
       const counts = {};
@@ -428,7 +516,7 @@
       const card = UI.el('<div class="card" style="text-align:center;">' +
         '<img src="' + (s.logoData || 'assets/logo-full.png') + '" alt="Korvexa" style="height:90px;">' +
         '<h2 style="font-weight:900;margin-top:10px;">Korvexa Cloud ERP</h2>' +
-        '<div class="form-hint">الإصدار ' + KX.VERSION + ' — منصة إدارة الأعمال السحابية المتكاملة</div>' +
+        '<div class="form-hint">الإصدار 12.5 — منصة إدارة الأعمال السحابية المتكاملة</div>' +
         '<div class="kpi-row" style="margin-top:18px;">' +
         UI.stat('القيود المحاسبية', KX.num(counts.journal)) +
         UI.stat('مستندات البيع', KX.num(counts.salesDocs)) +
@@ -436,20 +524,7 @@
         UI.stat('الأصناف', KX.num(counts.products)) +
         UI.stat('العملاء والموردون', KX.num(counts.partners)) +
         UI.stat('الموظفون', KX.num(counts.employees)) +
-        '</div>' +
-        '<div style="margin-top:14px;max-width:640px;margin-inline:auto;text-align:start;">' +
-        '<div class="card-title">مواصفات تقنية</div>' +
-        UI.table({
-          columns: [{ label: 'المكوّن', key: 'k' }, { label: 'التفاصيل', key: 'v' }],
-          rows: [
-            { k: 'قاعدة البيانات', v: 'IndexedDB حقيقية — مخزنات منفصلة، فهارس، معاملات ذرية (Atomic Transactions)' },
-            { k: 'أمان الدخول', v: 'مصادقة PBKDF2-HMAC-SHA256 بـ 120,000 دورة + Salt عشوائي + قفل تلقائي بعد 5 محاولات' },
-            { k: 'المحاسبة', v: 'قيد مزدوج مُتحقق التوازن، قيود عكسية فقط (لا تعديل على المرحّل)، دليل حسابات شجري' },
-            { k: 'المخزون', v: 'تكلفة المتوسط المرجح WAC، مخازن متعددة، كارت صنف، جرد وتسويات' },
-            { k: 'التقارير', v: '9 تقارير + قوائم مالية (ميزان مراجعة، دخل، ميزانية عمومية) مع تصدير CSV وطباعة' },
-            { k: 'العمل بدون إنترنت', v: 'PWA كامل قابل للتثبيت على الجوال والحاسب ويعمل Offline' }
-          ]
-        }) + '</div></div>');
+        '</div></div>');
       pane.appendChild(card);
     }
 
