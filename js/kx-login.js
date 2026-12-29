@@ -1,5 +1,6 @@
 /* ============================================================================
-   Korvexa Cloud ERP v12.1 — Clean Email & Password Login Controller
+   Korvexa Cloud ERP v12.3 — Clean Email & Password Login Controller
+   Includes: Unified Eye Toggle, Country/Dial-Code/Currency Auto-Sync, Cloud Onboarding
    ============================================================================ */
 (function () {
   'use strict';
@@ -30,18 +31,27 @@
       `<option value="${c.code}">${c.flag} ${c.name}${c.vat != null ? ' — ض.ق.م ' + c.vat + '%' : ''}</option>`
     ).join('');
 
+    // Auto-sync Currency & Phone Dial Code when Country changes
     const countryCurrencyMap = { EG: 'EGP', SA: 'SAR', AE: 'AED', KW: 'KWD', QA: 'QAR', BH: 'BHD', OM: 'OMR', JO: 'JOD' };
     suCountry.onchange = function () {
-      const curr = countryCurrencyMap[suCountry.value];
+      const code = suCountry.value;
+      const curr = countryCurrencyMap[code];
       const suCurr = document.getElementById('suCurrency');
-      if (curr && Array.from(suCurr.options).some(o => o.value === curr)) suCurr.value = curr;
+      if (curr && Array.from(suCurr.options).some(o => o.value === curr)) {
+        suCurr.value = curr;
+      }
+      const dialSelect = document.getElementById('suDialCode');
+      if (dialSelect) {
+        const match = Array.from(dialSelect.options).find(o => o.dataset.country === code);
+        if (match) dialSelect.value = match.value;
+      }
     };
 
     const alertBox = document.getElementById('loginAlert');
     function show(msg, ok) { alertBox.className = 'alert-box ' + (ok ? 'ok' : 'error'); alertBox.textContent = msg; }
     function hide() { alertBox.className = 'alert-box'; alertBox.textContent = ''; }
 
-    // Tabs
+    // Mode Tabs
     document.querySelectorAll('.lt-btn').forEach(b => {
       b.onclick = function () {
         document.querySelectorAll('.lt-btn').forEach(x => x.classList.remove('active'));
@@ -60,12 +70,21 @@
       if (btn) btn.click();
     }
 
-    const passInput = document.getElementById('loginPass');
-    document.getElementById('passEye').onclick = function () {
-      const isPass = passInput.type === 'password';
-      passInput.type = isPass ? 'text' : 'password';
-      this.textContent = isPass ? '🙈' : '👁️';
-    };
+    // Unified Password Eye Toggle Helper
+    function bindPasswordEye(btnId, inputId) {
+      const btn = document.getElementById(btnId);
+      const inp = document.getElementById(inputId);
+      if (btn && inp) {
+        btn.onclick = function () {
+          const isPass = inp.type === 'password';
+          inp.type = isPass ? 'text' : 'password';
+          this.textContent = isPass ? '🙈' : '👁️';
+        };
+      }
+    }
+    bindPasswordEye('passEye', 'loginPass');
+    bindPasswordEye('suPassEye', 'suPass');
+    bindPasswordEye('poPassEye', 'poPass');
 
     function busy(btn, on, label) {
       btn.disabled = on;
@@ -86,6 +105,7 @@
 
     /* ---------- 1) Unified Email & Password Login ---------- */
     const btnLogin = document.getElementById('btnDoLogin');
+    const passInput = document.getElementById('loginPass');
     async function doTenantLogin() {
       hide();
       const email = document.getElementById('loginEmail').value.trim().toLowerCase();
@@ -109,7 +129,6 @@
         await KX.DB.use(dbName);
         await KX.DB.seed();
 
-        // Sync local user profile with cloud member role
         const users = await KX.DB.all('users');
         const localUser = users.find(u => u.username === 'admin') || users[0];
         const { salt, hash, algo } = await KX.Auth.hashPassword(password);
@@ -162,6 +181,9 @@
       const companyName = document.getElementById('suName').value.trim();
       const ownerName = document.getElementById('suOwnerName').value.trim() || 'المدير العام';
       const email = document.getElementById('suEmail').value.trim().toLowerCase();
+      const dialCode = document.getElementById('suDialCode').value;
+      const rawPhone = document.getElementById('suPhone').value.trim().replace(/^0+/, '');
+      const fullPhone = rawPhone ? (dialCode + rawPhone) : '';
       const country = suCountry.value;
       const currency = document.getElementById('suCurrency').value;
       const lang = document.getElementById('suLang').value;
@@ -198,6 +220,7 @@
         await KX.DB.saveSettings({
           companyName: companyName,
           email: email,
+          phone: fullPhone,
           currency: currency,
           country: country
         });
