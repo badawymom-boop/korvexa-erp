@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Korvexa Cloud ERP — منصة إدارة الأعمال السحابية المتكاملة للوطن العربي</title>
-  <meta name="description" content="Korvexa Cloud ERP — نظام تخطيط موارد المؤسسات السحابي بالذكاء الاصطناعي لأكثر من 22 قطاعاً عربياً: مدارس، مستشفيات، صيدليات، مقاولات، تصنيع، وتجزئة.">
+  <meta name="description" content="Korvexa Cloud ERP — نظام تخطيط موارد المؤسسات السحابي بالذكاء الاصطناعي لكافة القطاعات العربية: مدارس، مستشفيات، صيدليات، مقاولات، تصنيع، وتجزئة.">
   <link rel="icon" type="image/png" href="assets/logo-icon.png">
   <link rel="preconnect" href="https://googleapis.com">
   <link rel="preconnect" href="https://gstatic.com" crossorigin>
@@ -46,15 +46,15 @@
     .kx-brand img { width: 36px; height: 36px; border-radius: 9px; object-fit: contain; }
     .kx-brand span { color: var(--primary); }
 
-    .nav-links { display: flex; align-items: center; gap: 22px; }
+    .nav-links { display: flex; align-items: center; gap: 24px; }
     .nav-links > a, .nav-drop-btn {
-      font-weight: 700; font-size: 0.92rem; color: #cbd5e1;
+      font-weight: 700; font-size: 0.94rem; color: #cbd5e1;
       cursor: pointer; background: none; border: none; font-family: inherit;
       display: inline-flex; align-items: center; gap: 5px; transition: color 0.2s;
     }
     .nav-links > a:hover, .nav-drop-btn:hover { color: var(--primary); }
 
-    /* Expanded Mega Dropdown */
+    /* Mega Dropdown */
     .nav-drop { position: relative; }
     .nav-mega {
       position: absolute; top: 135%; inset-inline-start: -80px;
@@ -175,7 +175,7 @@
     .f-card h3 { font-size: 1.06rem; font-weight: 800; margin-bottom: 8px; }
     .f-card p { font-size: 0.86rem; color: var(--muted); }
 
-    /* Sectors Interactive Grid (22 Arab Sectors) */
+    /* Sectors Interactive Grid */
     .sectors-grid {
       display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px;
     }
@@ -276,7 +276,7 @@
 </head>
 <body>
 
-  <!-- Navigation Bar -->
+  <!-- Clean Single-Level Navigation Bar (No Duplicates, Clean Labels) -->
   <nav class="kx-nav">
     <a href="index.html" class="kx-brand">
       <img src="assets/logo-icon.png" alt="Korvexa">
@@ -284,19 +284,19 @@
     </a>
 
     <div class="nav-links">
-      <!-- 12 Modules Mega Dropdown -->
+      <!-- Programs Dropdown -->
       <div class="nav-drop" id="dropPrograms">
-        <button type="button" class="nav-drop-btn" data-i18n="nav_prog">البرامج والوحدات (12) ▾</button>
+        <button type="button" class="nav-drop-btn" data-i18n="nav_prog">البرامج ▾</button>
         <div class="nav-mega" id="megaModulesHost"></div>
       </div>
 
-      <!-- 22 Arab Sectors Mega Dropdown -->
+      <!-- Sectors / Industries Dropdown -->
       <div class="nav-drop" id="dropSectors">
-        <button type="button" class="nav-drop-btn" data-i18n="nav_sec">مجالات العمل (22 قطاع) ▾</button>
+        <button type="button" class="nav-drop-btn" data-i18n="nav_sec">مجالات العمل ▾</button>
         <div class="nav-mega" id="megaSectorsHost"></div>
       </div>
 
-      <a href="#sectors" data-i18n="nav_sectors_link">القطاعات</a>
+      <a href="#modules" data-i18n="nav_feat">المزايا</a>
       <a href="#pricing" data-i18n="nav_price">الأسعار</a>
       <a href="#addons" data-i18n="nav_addons">الخدمات الإضافية</a>
     </div>
@@ -316,7 +316,7 @@
         <span data-i18n="h_title_1" style="display: block;">شريكك الرقمي لإدارة أعمالك</span>
         <span class="hl" data-i18n="h_title_2" style="display: block; margin-top: 6px;">بدقة محاسبية حيث تتحول الفوضى إلى أرقام</span>
       </h1>
-      <p data-i18n="h_desc">أدِر المبيعات ونقاط البيع، المخزون، الحسابات العامة، المدارس، المستشفيات والعيادات، المقاولات، التصنيع، والموارد البشرية في منظومة سحابية واحدة متوافقة مع الفاتورة الإلكترونية لـ 22 قطاعاً عربياً.</p>
+      <p data-i18n="h_desc">أدِر المبيعات ونقاط البيع، المخزون، الحسابات العامة، المدارس، المستشفيات والعيادات، المقاولات، التصنيع، والموارد البشرية في منظومة سحابية واحدة متوافقة مع الفاتورة الإلكترونية لكافة القطاعات العربية.</p>
       <div class="hero-btns">
         <a href="login.html?mode=signup" class="kx-btn-primary" data-i18n="h_cta1">🚀 ابدأ 14 يوماً مجاناً</a>
         <a href="login.html" class="kx-btn-ghost" data-i18n="h_cta2">🔐 دخول مساحة العمل</a>
@@ -324,8 +324,8 @@
       <div class="hero-trust">
         <span data-i18n="tr1">✓ تجربة مجانية 14 يوماً</span>
         <span data-i18n="tr2">✓ لا حاجة لبطاقة ائتمان</span>
-        <span data-i18n="tr3">✓ 22 قطاعاً عربياً جاهزاً</span>
-        <span data-i18n="tr4">✓ 151 تقريراً محورياً متقدماً</span>
+        <span data-i18n="tr3">✓ جاهز للعمل فوراً</span>
+        <span data-i18n="tr4">✓ شامل جميع التطبيقات والتقارير</span>
       </div>
     </div>
 
@@ -360,20 +360,20 @@
       </div>
     </div>
   </header>
-  <!-- 12 Core ERP Modules Section -->
+  <!-- Core ERP Modules Section -->
   <section class="kx-sec" id="modules">
     <div class="sec-head">
-      <h2 data-i18n="sec_m_t">12 وحدة برمجية متكاملة تغطي كافة إدارات منشأتك</h2>
+      <h2 data-i18n="sec_m_t">منظومة برمجية متكاملة تغطي كافة إدارات منشأتك</h2>
       <p data-i18n="sec_m_d">ترابط محاسبي لحظي بين جميع الإدارات — كل فاتورة، حركة مخزنية، مسير رواتب، أو مستخلص مشروع يُنشئ قيده المحاسبي تلقائياً.</p>
     </div>
     <div class="grid-3" id="modulesGridHost"></div>
   </section>
 
-  <!-- 22 Arab Business Sectors Section -->
+  <!-- Arab Business Sectors Section -->
   <section class="kx-sec" id="sectors" style="background: rgba(15, 23, 42, 0.35);">
     <div class="sec-head">
-      <h2 data-i18n="sec_s_t">مصمم خصيصاً لـ 22 قطاعاً ومجال عمل في الوطن العربي</h2>
-      <p data-i18n="sec_s_d">اختر مجالك التجاري، الطبي، التعليمي، الصناعي، أو الخدمي — ليقوم النظام بضبط شجرة الحسابات والتصنيفات والتقارير فوراً (انقر على أي قطاع لحساب باقته أدناه).</p>
+      <h2 data-i18n="sec_s_t">مصمم خصيصاً لكافة القطاعات ومجالات العمل في الوطن العربي</h2>
+      <p data-i18n="sec_s_d">اختر مجالك التجاري، الطبي، التعليمي، الصناعي، أو الخدمي — ليقوم النظام بضبط شجرة الحسابات والتصنيفات والتقارير فوراً.</p>
     </div>
     <div class="sectors-grid" id="sectorsGridHost"></div>
   </section>
@@ -382,7 +382,7 @@
   <section class="kx-sec" id="pricing" style="background: rgba(15, 23, 42, 0.6);">
     <div class="sec-head">
       <h2 data-i18n="sec_p_t">باقات مرنة تناسب حجم ونشاط منشأتك</h2>
-      <p data-i18n="sec_p_d">اختر عملتك المحلية ومجال عملك من الـ 22 قطاعاً وفعّل مفتاح الخصم السنوي 20% لحساب السعر الفوري — ابدأ بـ 14 يوماً مجاناً.</p>
+      <p data-i18n="sec_p_d">اختر عملتك المحلية ومجال عملك وفعّل مفتاح الخصم السنوي 20% لحساب السعر الفوري — ابدأ بـ 14 يوماً مجاناً.</p>
     </div>
 
     <div class="price-bar">
@@ -408,7 +408,7 @@
         <option value="JOD" data-rate="0.71">🇯🇴 JOD — دينار أردني (د.أ)</option>
       </select>
 
-      <select id="calcSector" class="price-sel" title="مجال العمل (22 قطاع)"></select>
+      <select id="calcSector" class="price-sel" title="مجال العمل"></select>
     </div>
 
     <div class="plans-grid" id="plansHost"></div>
@@ -487,28 +487,24 @@
       ];
 
       function renderDynamicCatalogs() {
-        // 1. Mega Dropdown: 12 Modules
         document.getElementById('megaModulesHost').innerHTML = MODULES.map(function (m) {
           return '<a href="#modules" class="mega-item"><div class="mega-ico">' + m.ico + '</div><div><b>' +
             (currentLang === 'en' ? m.enT : m.arT) + '</b><small>' +
             (currentLang === 'en' ? m.enD : m.arD) + '</small></div></a>';
         }).join('');
 
-        // 2. Mega Dropdown: 22 Sectors
         document.getElementById('megaSectorsHost').innerHTML = SECTORS.map(function (s) {
           return '<a href="#pricing" class="mega-item" data-pick-sec="' + s.id + '"><div class="mega-ico">' + s.emo + '</div><div><b>' +
             (currentLang === 'en' ? s.enN : s.arN) + '</b><small>' +
             (currentLang === 'en' ? s.enD : s.arD) + '</small></div></a>';
         }).join('');
 
-        // 3. Main Page Grid: 12 Modules
         document.getElementById('modulesGridHost').innerHTML = MODULES.map(function (m) {
           return '<div class="f-card"><div class="f-ico">' + m.ico + '</div><h3>' +
             (currentLang === 'en' ? m.enT : m.arT) + '</h3><p>' +
             (currentLang === 'en' ? m.enD : m.arD) + '</p></div>';
         }).join('');
 
-        // 4. Main Page Grid: 22 Sectors
         document.getElementById('sectorsGridHost').innerHTML = SECTORS.map(function (s) {
           return '<div class="sec-pill-card" data-pick-sec="' + s.id + '">' +
             '<div class="s-emo">' + s.emo + '</div>' +
@@ -516,7 +512,6 @@
           '</div>';
         }).join('');
 
-        // 5. Pricing Calculator Sector Select (All 22 Sectors)
         const secSel = document.getElementById('calcSector');
         const prevVal = secSel.value;
         secSel.innerHTML = SECTORS.map(function (s) {
@@ -525,7 +520,6 @@
         }).join('');
         if (prevVal) secSel.value = prevVal;
 
-        // Bind sector click to jump to pricing & select it
         document.querySelectorAll('[data-pick-sec]').forEach(function (el) {
           el.onclick = function () {
             const sid = el.getAttribute('data-pick-sec');
@@ -634,42 +628,42 @@
       // Bilingual Translation Dictionary
       const DICT = {
         ar: {
-          nav_prog: 'البرامج والوحدات (12) ▾', nav_sec: 'مجالات العمل (22 قطاع) ▾', nav_sectors_link: 'القطاعات', nav_price: 'الأسعار', nav_addons: 'الخدمات الإضافية',
+          nav_prog: 'البرامج ▾', nav_sec: 'مجالات العمل ▾', nav_feat: 'المزايا', nav_price: 'الأسعار', nav_addons: 'الخدمات الإضافية',
           nav_login: '🔐 تسجيل الدخول', nav_signup: 'ابدأ الاستخدام مجاناً',
           h_badge: '⚡ الذكاء الاصطناعي في أبهى صوره',
           h_title_1: 'شريكك الرقمي لإدارة أعمالك',
           h_title_2: 'بدقة محاسبية حيث تتحول الفوضى إلى أرقام',
-          h_desc: 'أدِر المبيعات ونقاط البيع، المخزون، الحسابات العامة، المدارس، المستشفيات والعيادات، المقاولات، التصنيع، والموارد البشرية في منظومة سحابية واحدة متوافقة مع الفاتورة الإلكترونية لـ 22 قطاعاً عربياً.',
+          h_desc: 'أدِر المبيعات ونقاط البيع، المخزون، الحسابات العامة، المدارس، المستشفيات والعيادات، المقاولات، التصنيع، والموارد البشرية في منظومة سحابية واحدة متوافقة مع الفاتورة الإلكترونية لكافة القطاعات العربية.',
           h_cta1: '🚀 ابدأ 14 يوماً مجاناً', h_cta2: '🔐 دخول مساحة العمل',
-          tr1: '✓ تجربة مجانية 14 يوماً', tr2: '✓ لا حاجة لبطاقة ائتمان', tr3: '✓ 22 قطاعاً عربياً جاهزاً', tr4: '✓ 151 تقريراً محورياً متقدماً',
+          tr1: '✓ تجربة مجانية 14 يوماً', tr2: '✓ لا حاجة لبطاقة ائتمان', tr3: '✓ جاهز للعمل فوراً', tr4: '✓ شامل جميع التطبيقات والتقارير',
           hc_curr_lbl: 'العملة:', hc_k1: 'صافي مبيعات اليوم', hc_k2: 'السيولة بالخزينة والبنك', hc_k2s: '✓ ميزان المراجعة متزن', hc_feed_t: 'أحدث القيود الآلية (قيد مزدوج):',
-          sec_m_t: '12 وحدة برمجية متكاملة تغطي كافة إدارات منشأتك',
+          sec_m_t: 'منظومة برمجية متكاملة تغطي كافة إدارات منشأتك',
           sec_m_d: 'ترابط محاسبي لحظي بين جميع الإدارات — كل فاتورة، حركة مخزنية، مسير رواتب، أو مستخلص مشروع يُنشئ قيده المحاسبي تلقائياً.',
-          sec_s_t: 'مصمم خصيصاً لـ 22 قطاعاً ومجال عمل في الوطن العربي',
+          sec_s_t: 'مصمم خصيصاً لكافة القطاعات ومجالات العمل في الوطن العربي',
           sec_s_d: 'اختر مجالك التجاري، الطبي، التعليمي، الصناعي، أو الخدمي — ليقوم النظام بضبط شجرة الحسابات والتصنيفات والتقارير فوراً.',
           sec_p_t: 'باقات مرنة تناسب حجم ونشاط منشأتك',
-          sec_p_d: 'اختر عملتك المحلية ومجال عملك من الـ 22 قطاعاً وفعّل مفتاح الخصم السنوي 20% لحساب السعر الفوري — ابدأ بـ 14 يوماً مجاناً.',
+          sec_p_d: 'اختر عملتك المحلية ومجال عملك وفعّل مفتاح الخصم السنوي 20% لحساب السعر الفوري — ابدأ بـ 14 يوماً مجاناً.',
           bill_m: 'دفع شهري', bill_y: 'دفع سنوي', save_20: 'وفر 20%',
           sec_a_t: 'خدمات وحلول مؤسسية إضافية عند الطلب',
           sec_a_d: 'نرافقك في التحول الرقمي الكامل من التخصيص البرمجي وحتى ربط الفروع وأجهزة نقاط البيع والبصمة.',
           ft_rights: 'جميع الحقوق محفوظة', ft_admin: 'بوابة إدارة المنصة'
         },
         en: {
-          nav_prog: 'Modules (12) ▾', nav_sec: 'Industries (22) ▾', nav_sectors_link: 'Sectors', nav_price: 'Pricing', nav_addons: 'Add-ons',
+          nav_prog: 'Modules ▾', nav_sec: 'Industries ▾', nav_feat: 'Features', nav_price: 'Pricing', nav_addons: 'Add-ons',
           nav_login: '🔐 Sign In', nav_signup: 'Start Free Trial',
           h_badge: '⚡ AI-Powered Cloud ERP',
           h_title_1: 'Your Digital Partner to Manage Your Business',
           h_title_2: 'With Accounting Precision Where Chaos Turns Into Numbers',
-          h_desc: 'Manage Sales, POS, Inventory, General Ledger, Schools, Hospitals & Clinics, Contracting, Manufacturing, and HR in one unified cloud platform for 22 Arab sectors.',
+          h_desc: 'Manage Sales, POS, Inventory, General Ledger, Schools, Hospitals & Clinics, Contracting, Manufacturing, and HR in one unified cloud platform for all Arab sectors.',
           h_cta1: '🚀 Start 14-Day Free Trial', h_cta2: '🔐 Open Workspace',
-          tr1: '✓ 14-Day Free Trial', tr2: '✓ No Credit Card Required', tr3: '✓ 22 Arab Sectors Ready', tr4: '✓ 151 Advanced Pivot Reports',
+          tr1: '✓ 14-Day Free Trial', tr2: '✓ No Credit Card Required', tr3: '✓ Ready Immediately', tr4: '✓ All Apps & Reports Included',
           hc_curr_lbl: 'Currency:', hc_k1: "Today's Net Sales", hc_k2: 'Cash & Bank Liquidity', hc_k2s: '✓ Trial Balance Matched', hc_feed_t: 'Latest Automated Double-Entry Journals:',
-          sec_m_t: '12 Integrated Modules Covering Every Department',
+          sec_m_t: 'Integrated Modules Covering Every Department',
           sec_m_d: 'Real-time accounting integration — every invoice, stock move, payroll run, or project certificate posts automatically.',
-          sec_s_t: 'Tailored for 22 Business Sectors Across the Arab World',
+          sec_s_t: 'Tailored for Business Sectors Across the Arab World',
           sec_s_d: 'Pick your commercial, medical, educational, industrial, or service sector to configure your COA and reports instantly.',
           sec_p_t: 'Flexible Plans Tailored to Your Industry',
-          sec_p_d: 'Select your local currency, business sector from 22 industries, and toggle the 20% annual discount switch.',
+          sec_p_d: 'Select your local currency, business sector, and toggle the 20% annual discount switch.',
           bill_m: 'Monthly', bill_y: 'Annual', save_20: 'Save 20%',
           sec_a_t: 'Enterprise Add-On Services on Demand',
           sec_a_d: 'End-to-end digital transformation from custom integrations to multi-branch POS & biometric rollout.',
