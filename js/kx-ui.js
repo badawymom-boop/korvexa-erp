@@ -1,8 +1,8 @@
 /* ============================================================================
-   Korvexa Cloud ERP v18.3 — Unified Enterprise UI & BI Analytics Engine
+   Korvexa Cloud ERP v18.5 — Unified Enterprise UI, BI Analytics & Print/PDF Engine
    Full Replacement:
+   - Print Dropdown Menu ("🖨️ طباعة ▾" -> "🖨️ طباعة" & "📄 ملف PDF") in Analytics & Reports
    - Universal "Analytics" Icon Button (📊) & Interactive BI Dashboard for ANY Module
-   - Period Comparison (Last 7d, 28d, Month, Year) with Growth % Badges
    - Smart Row Action Dropdown Menu (•••) built into UI.table
    - Collapsible Standard Search, Filter & Sort Bar (UI.filterBar)
    - Numeric-Only Pagination & Counter Bar (UI.pagination -> e.g. 1–20 / 150)
@@ -78,7 +78,7 @@
     });
   };
 
-  /* ---------- Form modal ---------- */
+  /* ---------- Form modal (schema-driven) ---------- */
   function fieldEl(f) {
     const wrap = UI.el('<div class="form-group"><label>' + KX.esc(f.label) + (f.required ? ' *' : '') + '</label></div>');
     let input;
@@ -181,15 +181,56 @@
   };
 
   /* ==========================================================================
-     NEW: Universal Analytics Icon Button & BI Dashboard (Daftra-Style)
-     Can be attached to ANY module's header
+     NEW: Print + PDF Split Dropdown Button ("🖨️ طباعة ▾" -> Print & PDF File)
+     ========================================================================== */
+  UI.createPrintMenuBtn = function (onPrint, onPdf) {
+    const wrap = UI.el(
+      '<div style="position:relative;display:inline-block;">' +
+        '<button type="button" class="btn btn-outline" data-pm-btn style="font-weight:800;">🖨️ طباعة ▾</button>' +
+        '<div data-pm-menu style="display:none;position:absolute;bottom:112%;inset-inline-start:0;min-width:165px;' +
+          'background:var(--card,#ffffff);border:1px solid var(--border,#cbd5e1);border-radius:10px;' +
+          'box-shadow:0 12px 30px rgba(0,0,0,0.2);padding:5px;z-index:6000;">' +
+          '<button type="button" class="btn btn-outline btn-sm" data-act-print style="width:100%;justify-content:flex-start;border:none;margin-bottom:2px;font-weight:700;">🖨️ طباعة</button>' +
+          '<button type="button" class="btn btn-outline btn-sm" data-act-pdf style="width:100%;justify-content:flex-start;border:none;font-weight:700;color:var(--red);">📄 ملف PDF</button>' +
+        '</div>' +
+      '</div>'
+    );
+
+    const btn = wrap.querySelector('[data-pm-btn]');
+    const menu = wrap.querySelector('[data-pm-menu]');
+
+    btn.onclick = function (e) {
+      e.stopPropagation();
+      menu.style.display = menu.style.display === 'block' ? 'none' : 'block';
+    };
+
+    wrap.querySelector('[data-act-print]').onclick = function (e) {
+      e.stopPropagation();
+      menu.style.display = 'none';
+      if (onPrint) onPrint();
+    };
+
+    wrap.querySelector('[data-act-pdf]').onclick = function (e) {
+      e.stopPropagation();
+      menu.style.display = 'none';
+      if (onPdf) onPdf();
+    };
+
+    document.addEventListener('click', function () {
+      menu.style.display = 'none';
+    });
+
+    return wrap;
+  };
+
+  /* ==========================================================================
+     Universal Analytics Icon Button & BI Dashboard (With Print & PDF Export)
      ========================================================================== */
   UI.analyticsBtnHtml = function (id) {
     return '<button type="button" class="btn btn-outline" id="' + (id || 'btnModuleAnalytics') + '" title="التحليلات والرسوم البيانية" style="padding:7px 11px;font-size:1.05rem;">📊</button>';
   };
 
   UI.openAnalytics = function (opts) {
-    // opts: { title, subtitle, getDataset(days) -> { kpis:[{label, val, prev, color}], trendLabels, trendSeries, breakdownTitle, breakdownItems, sourceTitle, sourceItems, donutTitle, donutItems } }
     let days = 28;
 
     const m = UI.modal({
@@ -199,8 +240,36 @@
       footer: true
     });
 
+    async function exportAnalyticsDoc(isPdfMode) {
+      const s = await KX.DB.getSettings();
+      const host = document.getElementById('biDashHost');
+      if (!host) return;
+      const clone = host.cloneNode(true);
+      const filterRow = clone.querySelector('[data-bi-toolbar]');
+      if (filterRow) filterRow.remove();
+
+      const pdfHint = isPdfMode
+        ? '<div style="background:#fef2f2;border:1px solid #fecaca;color:#991b1b;padding:8px 12px;border-radius:8px;margin-bottom:12px;font-size:12px;">' +
+            '💡 لحفظ التقرير كملف PDF: اختر <b>"Save as PDF / حفظ بتنسيق PDF"</b> من خانة الطابعة (Destination) ثم اضغط Save.' +
+          '</div>'
+        : '';
+
+      UI.printDoc(
+        'تقرير تحليلات ' + (opts.title || 'القسم') + ' (آخر ' + days + ' يوماً)',
+        pdfHint + clone.innerHTML,
+        { settings: s }
+      );
+    }
+
+    const printDropdown = UI.createPrintMenuBtn(
+      function () { exportAnalyticsDoc(false); },
+      function () { exportAnalyticsDoc(true); }
+    );
+
     const closeBtn = UI.el('<button type="button" class="btn btn-primary">← رجوع للقائمة</button>');
     closeBtn.onclick = m.close;
+
+    m.foot.appendChild(printDropdown);
     m.foot.appendChild(closeBtn);
 
     function pctBadge(cur, prev) {
@@ -229,7 +298,7 @@
       }).join('');
 
       host.innerHTML =
-        '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;background:rgba(15,23,42,0.04);padding:10px 14px;border-radius:10px;margin-bottom:14px;">' +
+        '<div data-bi-toolbar style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;background:rgba(15,23,42,0.04);padding:10px 14px;border-radius:10px;margin-bottom:14px;">' +
           '<div style="font-size:.83rem;font-weight:700;">📅 الفترة الزمنية: <b>آخر ' + days + ' يوماً</b> (' + fmtD(startD) + ' → ' + fmtD(endD) + ') مقارنةً بالـ ' + days + ' يوماً السابقة</div>' +
           '<div style="display:flex;gap:6px;">' +
             '<button type="button" class="btn btn-sm ' + (days === 7 ? 'btn-primary' : 'btn-outline') + '" data-bi-days="7">7 أيام</button>' +
