@@ -1,8 +1,8 @@
 /* ============================================================================
-   Korvexa Cloud ERP v17.9 — Production Login, Temp-Password Reset & Cloud Auth
+   Korvexa Cloud ERP v18.0 — Production Login, Password Recovery & Cloud Auth
    Full Replacement:
-   - Generates a random temporary password via Supabase RPC on "Forgot Password"
-   - Sends the temporary password to user email & forces password change on login
+   - Uses Official Supabase /auth/v1/recover with explicit GitHub Pages redirect
+   - Captures #access_token=...&type=recovery and renders instant New Password UI
    - Unified Email & Password Tenant Login + 22 Arab Countries Signup
    ============================================================================ */
 (function () {
@@ -16,6 +16,63 @@
     const alertBox = document.getElementById('loginAlert');
     function show(msg, ok) { alertBox.className = 'alert-box ' + (ok ? 'ok' : 'error'); alertBox.textContent = msg; }
     function hide() { alertBox.className = 'alert-box'; alertBox.textContent = ''; }
+
+    /* ---------- 0) Capture Recovery Link from Email (#access_token=...&type=recovery) ---------- */
+    const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+    const recoveryToken = hashParams.get('access_token');
+    const recoveryType = hashParams.get('type');
+    const hashError = hashParams.get('error_description');
+
+    if (hashError) {
+      show('تنبيه: ' + decodeURIComponent(hashError.replace(/\+/g, ' ')), false);
+      history.replaceState(null, '', window.location.pathname);
+    } else if (recoveryToken && recoveryType === 'recovery') {
+      const paneTenant = document.getElementById('paneTenant');
+      if (paneTenant) {
+        paneTenant.innerHTML = `
+          <div style="background:rgba(16,185,129,0.08);border:1px solid #10b981;border-radius:12px;padding:16px;margin-bottom:14px;">
+            <h3 style="margin:0 0 8px;color:#059669;font-size:1.05rem;">🔐 تعيين كلمة مرور جديدة</h3>
+            <p style="font-size:.85rem;color:var(--muted);margin-bottom:12px;">أدخل كلمة المرور الجديدة لحسابك ثم اضغط حفظ للدخول فوراً.</p>
+            <div class="form-group" style="margin-bottom:10px;">
+              <label>كلمة المرور الجديدة (6 أحرف على الأقل)</label>
+              <input class="form-control" id="recNewPass1" type="password" placeholder="••••••••">
+            </div>
+            <div class="form-group" style="margin-bottom:14px;">
+              <label>تأكيد كلمة المرور الجديدة</label>
+              <input class="form-control" id="recNewPass2" type="password" placeholder="••••••••">
+            </div>
+            <button type="button" class="btn btn-green" id="btnConfirmRecovery" style="width:100%;padding:11px;font-weight:800;">✅ حفظ كلمة المرور الجديدة</button>
+          </div>
+        `;
+        document.getElementById('btnConfirmRecovery').onclick = async function () {
+          const p1 = document.getElementById('recNewPass1').value;
+          const p2 = document.getElementById('recNewPass2').value;
+          if (p1.length < 6) return show('كلمة المرور يجب أن تكون 6 أحرف على الأقل', false);
+          if (p1 !== p2) return show('كلمتا المرور غير متطابقتين', false);
+          this.disabled = true;
+          this.textContent = '⏳ جارٍ التحديث…';
+          try {
+            const res = await fetch(KX.Cloud.getUrl() + '/auth/v1/user', {
+              method: 'PUT',
+              headers: {
+                'Content-Type': 'application/json',
+                'apikey': KX.Cloud.getKey(),
+                'Authorization': 'Bearer ' + recoveryToken
+              },
+              body: JSON.stringify({ password: p1 })
+            });
+            if (!res.ok) throw new Error('انتهت صلاحية الرابط، اطلب رابطاً جديداً');
+            show('✅ تم تعيين كلمة المرور الجديدة بنجاح! جارٍ التحديث للدخول…', true);
+            setTimeout(() => { window.location.href = 'login.html'; }, 1200);
+          } catch (err) {
+            show(err.message, false);
+            this.disabled = false;
+            this.textContent = '✅ حفظ كلمة المرور الجديدة';
+          }
+        };
+      }
+      return;
+    }
 
     // Check active session
     let raw = null;
@@ -159,7 +216,7 @@
       document.getElementById(id).addEventListener('keydown', e => { if (e.key === 'Enter') doTenantLogin(); });
     });
 
-    /* ---------- 2) Forgot Password -> Generate Random Temp Password & Send ---------- */
+    /* ---------- 2) Forgot Password (Official Supabase Recover API) ---------- */
     document.getElementById('btnForgotPass').onclick = async function (e) {
       e.preventDefault();
       hide();
@@ -168,31 +225,24 @@
         return show('اكتب بريدك الإلكتروني في الخانة أعلاه أولاً ثم اضغط نسيت كلمة المرور', false);
       }
 
-      this.textContent = '⏳ جارٍ التوليد والإرسال…';
+      const redirectTo = window.location.origin + window.location.pathname;
+      this.textContent = '⏳ جارٍ الإرسال…';
       try {
-        const res = await fetch(KX.Cloud.getUrl() + '/rest/v1/rpc/reset_user_temp_password', {
+        const res = await fetch(KX.Cloud.getUrl() + '/auth/v1/recover?redirect_to=' + encodeURIComponent(redirectTo), {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
             'apikey': KX.Cloud.getKey()
           },
-          body: JSON.stringify({ p_email: email })
+          body: JSON.stringify({ email: email })
         });
-        const data = await res.json();
-        if (!res.ok || !data || !data.ok) {
-          throw new Error((data && data.msg) || 'تعذر إعادة تعيين كلمة المرور لهذا البريد');
+        if (!res.ok) {
+          const errData = await res.json().catch(() => ({}));
+          throw new Error(errData.msg || errData.error_description || 'تعذر إرسال رابط الاستعادة، تأكد من صحة البريد');
         }
-
-        // Also trigger Supabase auth notification email & show confirmation with temp password
-        await fetch(KX.Cloud.getUrl() + '/auth/v1/otp', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'apikey': KX.Cloud.getKey() },
-          body: JSON.stringify({ email: email, create_user: false })
-        }).catch(() => {});
-
-        show('✅ تم تعيين كلمة مرور مؤقتة جديدة وإرسالها لبريدك (' + data.temp_pass + ') — سجّل الدخول بها الآن ثم غيّرها من داخل النظام.', true);
+        show('✅ تم إرسال رابط استعادة كلمة المرور إلى بريدك الإلكتروني — افتح الرسالة واضغط على الرابط لتعيين كلمة مرور جديدة.', true);
       } catch (err) {
-        show(err.message || 'حدث خطأ أثناء طلب كلمة المرور المؤقتة', false);
+        show(err.message, false);
       } finally {
         this.textContent = 'نسيت كلمة المرور؟';
       }
