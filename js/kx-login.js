@@ -1,6 +1,9 @@
 /* ============================================================================
-   Korvexa Cloud ERP v12.3 — Clean Email & Password Login Controller
-   Includes: Unified Eye Toggle, Country/Dial-Code/Currency Auto-Sync, Cloud Onboarding
+   Korvexa Cloud ERP v14.1 — Production Login & Cloud Onboarding Controller
+   Full Replacement:
+   - Unified Email & Password Tenant Login
+   - New Company Cloud Signup with Country Dial Code & Eye Toggle
+   - Platform Super-Admin Cloud Login (Supabase Auth + platform_admins check)
    ============================================================================ */
 (function () {
   'use strict';
@@ -88,7 +91,7 @@
 
     function busy(btn, on, label) {
       btn.disabled = on;
-      btn.textContent = on ? '⏳ جارٍ الدخول…' : label;
+      btn.textContent = on ? '⏳ جارٍ الاتصال…' : label;
     }
 
     async function attachTenantContext(t, memberProfile) {
@@ -181,8 +184,8 @@
       const companyName = document.getElementById('suName').value.trim();
       const ownerName = document.getElementById('suOwnerName').value.trim() || 'المدير العام';
       const email = document.getElementById('suEmail').value.trim().toLowerCase();
-      const dialCode = document.getElementById('suDialCode').value;
-      const rawPhone = document.getElementById('suPhone').value.trim().replace(/^0+/, '');
+      const dialCode = document.getElementById('suDialCode') ? document.getElementById('suDialCode').value : '';
+      const rawPhone = document.getElementById('suPhone') ? document.getElementById('suPhone').value.trim().replace(/^0+/, '') : '';
       const fullPhone = rawPhone ? (dialCode + rawPhone) : '';
       const country = suCountry.value;
       const currency = document.getElementById('suCurrency').value;
@@ -238,36 +241,68 @@
       }
     };
 
-    /* ---------- 4) Platform Owner ---------- */
+    /* ---------- 4) Platform Super-Admin Login (Cloud Email OR Local Owner) ---------- */
     const btnPo = document.getElementById('btnPoLogin');
     btnPo.onclick = async function () {
       hide();
-      const res = await KX.SAAS.platformLogin(document.getElementById('poUser').value, document.getElementById('poPass').value);
-      if (!res.ok) return show(res.msg, false);
-      KX.Auth.createPlatformSession(res.user);
-      window.location.href = 'platform.html';
+      const poIdentifier = document.getElementById('poUser').value.trim().toLowerCase();
+      const poPassword = document.getElementById('poPass').value;
+      if (!poIdentifier || !poPassword) return show('أدخل البريد الإلكتروني وكلمة المرور', false);
+
+      busy(btnPo, true, '🛰️ دخول لوحة المنصة');
+      try {
+        if (poIdentifier.includes('@')) {
+          // Authenticate via Supabase Auth & verify Super Admin privilege via RPC
+          const sb = await KX.Cloud.loginUser(poIdentifier, poPassword);
+          const checkRes = await fetch(KX.Cloud.getUrl() + '/rest/v1/rpc/admin_list_tenants', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'apikey': KX.Cloud.getKey(),
+              'Authorization': 'Bearer ' + sb.access_token
+            },
+            body: '{}'
+          });
+          if (!checkRes.ok) {
+            KX.Cloud.logoutUser();
+            throw new Error('هذا البريد غير مسجل كمالك للمنصة في جدول platform_admins');
+          }
+          KX.Auth.createPlatformSession({ id: sb.user.id, username: poIdentifier, fullName: 'مالك المنصة' });
+          show('✅ مرحباً بك في لوحة تحكم المنصة السحابية…', true);
+          setTimeout(() => { window.location.href = 'platform.html'; }, 400);
+        } else {
+          // Fallback to local IndexedDB owner account
+          const res = await KX.SAAS.platformLogin(poIdentifier, poPassword);
+          if (!res.ok) throw new Error(res.msg);
+          KX.Auth.createPlatformSession(res.user);
+          window.location.href = 'platform.html';
+        }
+      } catch (e) {
+        show(e.message || 'تعذر دخول لوحة المنصة', false);
+        busy(btnPo, false, '🛰️ دخول لوحة المنصة');
+      }
     };
 
+    // Always keep Cloud Platform Login form visible by default
     const poLoginForm = document.getElementById('poLoginForm');
     const poSetup = document.getElementById('poSetup');
-    async function refreshOwnerView() {
-      const exists = await KX.SAAS.ownerExists();
-      poSetup.style.display = exists ? 'none' : '';
-      poLoginForm.style.display = exists ? '' : 'none';
-    }
-    refreshOwnerView();
+    if (poLoginForm) poLoginForm.style.display = '';
+    if (poSetup) poSetup.style.display = 'none';
 
-    document.getElementById('btnPoCreate').onclick = async function () {
-      hide();
-      const p1 = document.getElementById('poNewPass').value;
-      const p2 = document.getElementById('poNewPass2').value;
-      if (p1 !== p2) return show('كلمتا المرور غير متطابقتين', false);
-      try {
-        const u = await KX.SAAS.createOwner(document.getElementById('poNewUser').value, p1);
-        const res = await KX.SAAS.platformLogin(u, p1);
-        KX.Auth.createPlatformSession(res.user);
-        window.location.href = 'platform.html';
-      } catch (e) { show(e.message, false); }
-    };
+    const btnPoCreate = document.getElementById('btnPoCreate');
+    if (btnPoCreate) {
+      btnPoCreate.onclick = async function () {
+        hide();
+        const p1 = document.getElementById('poNewPass').value;
+        const p2 = document.getElementById('poNewPass2').value;
+        if (p1 !== p2) return show('كلمتا المرور غير متطابقتين', false);
+        try {
+          const u = await KX.SAAS.createOwner(document.getElementById('poNewUser').value, p1);
+          const res = await KX.SAAS.platformLogin(u, p1);
+          KX.Auth.createPlatformSession(res.user);
+          window.location.href = 'platform.html';
+        } catch (e) { show(e.message, false); }
+      };
+    }
   });
 })();
