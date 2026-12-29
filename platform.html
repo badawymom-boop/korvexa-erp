@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>لوحة مالك المنصة — Korvexa Cloud Platform</title>
+  <link rel="icon" href="assets/logo-icon.png" type="image/png">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0b1120">
+  <link rel="stylesheet" href="css/fonts.css?v=11.1.1">
+  <link rel="stylesheet" href="css/korvexa.css?v=11.1.1">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <img src="assets/logo-icon.png" alt="Korvexa">
+        <div>
+          <div class="b-name">Korvexa <span style="color:#38bdf8;">Platform</span></div>
+          <div class="b-sub">لوحة مالك المنصة</div>
+        </div>
+      </div>
+      <div class="sidebar-foot" style="padding:16px 18px;">
+        <div style="color:#94a3b8;font-weight:700;font-size:.78rem;margin-bottom:8px;">إدارة المشتركين والاشتراكات</div>
+        <div style="color:#64748b;font-size:.72rem;">v11 — كل مشترك له قاعدة بيانات معزولة تماماً</div>
+      </div>
+    </aside>
+
+    <div class="main-area" style="margin-inline-start:264px;">
+      <header class="topbar">
+        <div class="brand-mini">
+          <img src="assets/logo-full-sm.png" alt="logo">
+          <div>
+            <div class="company-name">Korvexa Cloud Platform</div>
+            <div class="company-sub">SaaS Console — v11</div>
+          </div>
+        </div>
+        <div class="topbar-spacer"></div>
+        <button class="icon-btn" id="ptTheme" title="الوضع الليلي">🌓</button>
+        <div class="user-chip">
+          <div class="avatar">🛰️</div>
+          <div>
+            <div class="u-name" id="poName">…</div>
+            <div class="u-role">مالك المنصة</div>
+          </div>
+        </div>
+      </header>
+      <main class="page-host" id="pageHost"></main>
+    </div>
+  </div>
+
+  <script src="js/kx-core.js?v=11.1.1"></script>
+  <script src="js/kx-ui.js?v=11.1.1"></script>
+  <script src="js/kx-auth.js?v=11.1.1"></script>
+  <script src="js/kx-db.js?v=11.1.1"></script>
+  <script src="js/kx-cloud.js?v=11.1.1"></script>
+  <script src="js/kx-tax.js?v=11.1.1"></script>
+  <script src="js/kx-saas.js?v=11.1.1"></script>
+  <script>
+    (async function () {
+      try {
+        const sess = await KX.Auth.loadSession();
+        if (!sess || sess.scope !== 'platform') { window.location.href = 'login.html'; return; }
+        await KX.SAAS.seedPlatform();
+        document.getElementById('poName').textContent = sess.fullName || sess.username;
+        if (localStorage.getItem('kx_theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+        document.getElementById('ptTheme').onclick = function () {
+          const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+          if (dark) { document.documentElement.removeAttribute('data-theme'); localStorage.setItem('kx_theme', 'light'); }
+          else { document.documentElement.setAttribute('data-theme', 'dark'); localStorage.setItem('kx_theme', 'dark'); }
+        };
+        await KX.SAAS.renderConsole(document.getElementById('pageHost'));
+        document.getElementById('pageHost').classList.add('fade-in');
+        if (sess.mustChange) {
+          KX.UI.toast('⚠️ كلمة مرور مالك المنصة الافتراضية مفعّلة — غيّرها من تبويب الإعدادات فوراً', 'warn');
+        }
+      } catch (e) {
+        document.getElementById('pageHost').innerHTML = '<div class="card" style="border-color:#fecaca;background:#fef2f2;"><h3 style="color:var(--red);font-weight:800;">تعذر فتح لوحة المنصة</h3><p style="font-weight:600;">' + KX.esc(e.message) + '</p></div>';
+        console.error(e);
+      }
+    })();
+  </script>
+</body>
+</html>

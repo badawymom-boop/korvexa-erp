@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Korvexa Cloud ERP — النظام</title>
+  <link rel="icon" href="assets/logo-icon.png" type="image/png">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="assets/logo-icon-192.png">
+  <meta name="theme-color" content="#0b1120">
+  <link rel="stylesheet" href="css/fonts.css?v=11.1.1">
+  <link rel="stylesheet" href="css/korvexa.css?v=11.1.1">
+</head>
+<body>
+  <div class="app-shell">
+    <div class="nav-overlay" id="navOverlay"></div>
+
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <img src="assets/logo-icon.png" alt="Korvexa" id="brandLogoIcon">
+        <div>
+          <div class="b-name">Korvexa <span style="color:#38bdf8;">Cloud ERP</span></div>
+          <div class="b-sub">منصة سحابية متعددة المشتركين</div>
+        </div>
+      </div>
+      <nav class="sidebar-nav" id="sidebarNav"></nav>
+      <div class="sidebar-foot">v11 — Cloud Edition 🛰️<br>قواعد بيانات مستقلة لكل مشترك</div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <button class="icon-btn" id="navToggle" title="القائمة">☰</button>
+        <div class="brand-mini">
+          <img src="assets/logo-full-sm.png" alt="logo" id="brandLogoSm">
+          <div>
+            <div class="company-name" id="topCompany">…</div>
+            <div class="company-sub" id="topSub">…</div>
+          </div>
+        </div>
+        <div class="topbar-spacer"></div>
+        <select class="form-control" id="selBranch" style="width:auto;min-width:130px;display:none;padding:7px 10px;font-size:.8rem;" title="الفرع الحالي"></select>
+        <button class="icon-btn" id="btnPalette" title="لوحة الأوامر (Ctrl+K)">⌘</button>
+        <button class="icon-btn" id="btnTheme" title="الوضع الليلي">🌓</button>
+        <button class="icon-btn" id="btnHome" title="الرئيسية">🏠</button>
+        <div class="user-chip">
+          <div class="avatar" id="userAv">A</div>
+          <div>
+            <div class="u-name" id="userName">…</div>
+            <div class="u-role" id="userRole">…</div>
+          </div>
+          <button class="icon-btn" id="btnLogout" title="خروج" style="width:32px;height:32px;">⏻</button>
+        </div>
+      </header>
+
+      <div class="sub-banner" id="subBanner" style="display:none;"></div>
+
+      <main class="page-host" id="pageHost"></main>
+    </div>
+  </div>
+
+  <!-- load order matters: core → ui → auth → db → saas engines → modules → shell -->
+  <script src="js/kx-core.js?v=11.1.1"></script>
+  <script src="js/kx-ui.js?v=11.1.1"></script>
+  <script src="js/kx-auth.js?v=11.1.1"></script>
+  <script src="js/kx-db.js?v=11.1.1"></script>
+  <script src="js/kx-tax.js?v=11.1.1"></script>
+  <script src="js/kx-saas.js?v=11.1.1"></script>
+  <script src="js/kx-accounting.js?v=11.1.1"></script>
+  <script src="js/kx-inventory.js?v=11.1.1"></script>
+  <script src="js/kx-partners.js?v=11.1.1"></script>
+  <script src="js/kx-sales.js?v=11.1.1"></script>
+  <script src="js/kx-purchases.js?v=11.1.1"></script>
+  <script src="js/kx-treasury.js?v=11.1.1"></script>
+  <script src="js/kx-fleet.js?v=11.1.1"></script>
+  <script src="js/kx-attendance.js?v=11.1.1"></script>
+  <script src="js/kx-hr.js?v=11.1.1"></script>
+  <script src="js/kx-marketing.js?v=11.1.1"></script>
+  <script src="js/kx-sitebuilder.js?v=11.1.1"></script>
+  <script src="js/kx-ai.js?v=11.1.1"></script>
+  <script src="js/kx-reports.js?v=11.1.1"></script>
+  <script src="js/kx-settings.js?v=11.1.1"></script>
+  <script src="js/kx-detail.js?v=11.1.1"></script>
+  <script src="js/kx-app.js?v=11.1.1"></script>
+  <script>
+    document.getElementById('btnHome').onclick = function () { window.KX.App.navigate('dashboard'); };
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+      navigator.serviceWorker.register('sw.js').catch(function () {});
+    }
+  </script>
+</body>
+</html>
