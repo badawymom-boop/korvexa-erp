@@ -1,40 +1,38 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" id="loginHtmlRoot">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>تسجيل الدخول — Korvexa Cloud ERP</title>
   <link rel="icon" href="assets/logo-icon.png" type="image/png">
   <link rel="manifest" href="manifest.json">
-  <link rel="stylesheet" href="css/fonts.css?v=11.1.1">
-  <link rel="stylesheet" href="css/korvexa.css?v=11.1.1">
+  <link rel="stylesheet" href="css/fonts.css?v=12.1">
+  <link rel="stylesheet" href="css/korvexa.css?v=12.1">
 </head>
 <body>
   <div class="login-wrap">
     <div class="login-hero">
-      <a href="index.html"><img class="hero-logo" src="assets/logo-full.png" alt="Korvexa Cloud ERP"></a>
-      <div class="hero-badge">🛰️ منصة SaaS متعددة المشتركين — تعمل حتى بدون إنترنت</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <a href="index.html"><img class="hero-logo" src="assets/logo-full.png" alt="Korvexa Cloud ERP"></a>
+      </div>
+      <div class="hero-badge">🛰️ منصة SaaS سحابية متكاملة — متعددة العملات واللغات</div>
       <h1>منشأتك كاملة،<br>في <span>منصة واحدة</span></h1>
       <div class="hero-feats">
         <div class="hero-feat">
-          <div class="f-ico">🏢</div>
-          <div><b>قاعدة بيانات مستقلة لكل مشترك</b><p>عزل كامل للبيانات: كل منشأة لها نظامها الخاص، متعدد الفروع والمستخدمين.</p></div>
+          <div class="f-ico">🔐</div>
+          <div><b>دخول موحّد وآمن لفريق العمل</b><p>كل موظف يدخل ببريده الإلكتروني وكلمة مروره حسب الصلاحيات التي يحددها المدير.</p></div>
+        </div>
+        <div class="hero-feat">
+          <div class="f-ico">💱</div>
+          <div><b>محرك عملات ولغات عالمي</b><p>إصدار فواتير وتقارير مالية بأي عملة (جنيه، ريال، درهم، دولار) وبالعربية أو الإنجليزية.</p></div>
         </div>
         <div class="hero-feat">
           <div class="f-ico">🏛️</div>
-          <div><b>امتثال ضرائب الوطن العربي</b><p>22 دولة: ETA مصر، فاتورة ZATCA السعودية، FTA الإمارات وغيرها — فوترة إلكترونية وQR متوافق.</p></div>
-        </div>
-        <div class="hero-feat">
-          <div class="f-ico">🤖</div>
-          <div><b>ذكاء اصطناعي مدمج</b><p>توقع مبيعات، رؤى ذكية، ومساعد عربي يجيب بالأرقام من بياناتك الحية.</p></div>
-        </div>
-        <div class="hero-feat">
-          <div class="f-ico">🌐</div>
-          <div><b>موقع إلكتروني لكل مشترك</b><p>ولّد موقع معرض منتجاتك بضغطة زر وانشره مجاناً — بدون أي مبرمج.</p></div>
+          <div><b>امتثال ضرائب الوطن العربي</b><p>22 دولة: ETA مصر، فاتورة ZATCA السعودية، FTA الإمارات — فوترة إلكترونية وQR متوافق.</p></div>
         </div>
       </div>
       <div style="margin-top:auto;padding-top:26px;font-size:.72rem;color:#64748b;font-weight:700;">
-        Korvexa Cloud Platform v11 — PBKDF2-SHA256 • IndexedDB • PWA
+        Korvexa Cloud Platform v12 — Enterprise Multi-Tenant Security
       </div>
     </div>
 
@@ -42,21 +40,17 @@
       <div class="login-card">
         <a href="index.html"><img class="lc-logo" src="assets/logo-full.png" alt="Korvexa"></a>
         <div class="login-tabs">
-          <button class="lt-btn active" data-mode="tenant">🏢 دخول مشترك</button>
-          <button class="lt-btn" data-mode="signup">✨ حساب جديد</button>
+          <button class="lt-btn active" data-mode="tenant">🔐 تسجيل الدخول</button>
+          <button class="lt-btn" data-mode="signup">✨ تسجيل منشأة جديدة</button>
           <button class="lt-btn" data-mode="platform">🛰️ مالك المنصة</button>
         </div>
         <div class="alert-box" id="loginAlert"></div>
 
-        <!-- tenant login -->
+        <!-- 1. Unified Email & Password Login -->
         <div id="paneTenant">
-          <div class="form-group" style="margin-bottom:12px;">
-            <label>كود المنشأة</label>
-            <input class="form-control mono" id="tenantCode" placeholder="KXXXXXX" style="letter-spacing:3px;font-weight:900;text-align:center;">
-          </div>
-          <div class="form-group" style="margin-bottom:12px;">
-            <label>اسم المستخدم</label>
-            <input class="form-control" id="loginUser" placeholder="admin" autocomplete="username">
+          <div class="form-group" style="margin-bottom:14px;">
+            <label>البريد الإلكتروني</label>
+            <input class="form-control" id="loginEmail" type="email" placeholder="name@company.com" autocomplete="email" style="font-weight:700;">
           </div>
           <div class="form-group" style="margin-bottom:16px;">
             <label>كلمة المرور</label>
@@ -65,48 +59,71 @@
               <button type="button" class="pass-eye" id="passEye">👁️</button>
             </div>
           </div>
-          <label class="check-line" style="margin-bottom:16px;"><input type="checkbox" id="rememberMe" checked> تذكرني على هذا الجهاز</label>
-          <button class="btn btn-primary" id="btnDoLogin" style="width:100%;padding:12px;font-size:.95rem;">🔓 دخول نظام المنشأة</button>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;">
+            <label class="check-line"><input type="checkbox" id="rememberMe" checked> تذكرني</label>
+            <a href="#" id="btnForgotPass" style="font-size:.82rem;color:#10b981;text-decoration:none;font-weight:700;">نسيت كلمة المرور؟</a>
+          </div>
+          <button class="btn btn-primary" id="btnDoLogin" style="width:100%;padding:12px;font-size:.95rem;">🔓 دخول إلى النظام</button>
           <div class="form-hint" style="margin-top:14px;text-align:center;">
-            لا تعرف الكود؟ اطلبه من مالك المنصة، أو أنشئ حساباً جديداً بتجرية مجانية 14 يوم.
+            إذا أضافك مدير المنشأة، استخدم البريد الإلكتروني وكلمة المرور الافتراضية المرسلة إليك.
           </div>
         </div>
 
-        <!-- signup -->
+        <!-- 2. New Company Registration (Admin First-Time Setup) -->
         <div id="paneSignup" style="display:none;">
           <div class="form-group" style="margin-bottom:10px;">
             <label>اسم المنشأة</label>
             <input class="form-control" id="suName" placeholder="مثال: مؤسسة النور للتجارة">
           </div>
           <div class="form-group" style="margin-bottom:10px;">
-            <label>القطاع</label>
-            <select class="form-control" id="suSector"></select>
+            <label>اسم المدير العام (Admin)</label>
+            <input class="form-control" id="suOwnerName" placeholder="مثال: أحمد محمود">
           </div>
           <div class="form-group" style="margin-bottom:10px;">
-            <label>دولة الامتثال الضريبي</label>
-            <select class="form-control" id="suCountry"></select>
+            <label>البريد الإلكتروني للمدير</label>
+            <input class="form-control" id="suEmail" type="email" placeholder="admin@company.com">
           </div>
-          <div class="form-group" style="margin-bottom:10px;">
-            <label>هاتف / واتساب</label>
-            <input class="form-control" id="suPhone" placeholder="01xxxxxxxxx">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
+            <div class="form-group">
+              <label>الدولة والضريبة</label>
+              <select class="form-control" id="suCountry"></select>
+            </div>
+            <div class="form-group">
+              <label>العملة الأساسية</label>
+              <select class="form-control" id="suCurrency">
+                <option value="EGP">جنيه مصري (EGP)</option>
+                <option value="SAR">ريال سعودي (SAR)</option>
+                <option value="AED">درهم إماراتي (AED)</option>
+                <option value="USD">دولار أمريكي (USD)</option>
+                <option value="KWD">دينار كويتي (KWD)</option>
+                <option value="QAR">ريال قطري (QAR)</option>
+                <option value="EUR">يورو أوروبي (EUR)</option>
+              </select>
+            </div>
           </div>
-          <div class="form-group" style="margin-bottom:10px;">
-            <label>اسم مستخدم المدير</label>
-            <input class="form-control" id="suUser" value="admin" placeholder="admin">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
+            <div class="form-group">
+              <label>القطاع</label>
+              <select class="form-control" id="suSector"></select>
+            </div>
+            <div class="form-group">
+              <label>لغة النظام</label>
+              <select class="form-control" id="suLang">
+                <option value="ar">العربية (RTL)</option>
+                <option value="en">English (LTR)</option>
+              </select>
+            </div>
           </div>
           <div class="form-group" style="margin-bottom:16px;">
-            <label>كلمة مرور المدير</label>
-            <input class="form-control" id="suPass" type="password" placeholder="6 أحرف على الأقل">
+            <label>كلمة مرور المدير (6 أحرف على الأقل)</label>
+            <input class="form-control" id="suPass" type="password" placeholder="••••••••">
           </div>
-          <button class="btn btn-green" id="btnSignup" style="width:100%;padding:12px;font-size:.95rem;">✨ ابدأ التجربة المجانية 14 يوم (كل الوحدات)</button>
-          <div class="form-hint" style="margin-top:12px;text-align:center;">بدون بطاقة — بعد التجربة اختر خطة من مالك المنصة حسب المستخدمين والموديولات والقطاع.</div>
+          <button class="btn btn-green" id="btnSignup" style="width:100%;padding:12px;font-size:.95rem;">✨ إنشاء المنشأة وبدء التجربة (14 يوم)</button>
         </div>
 
-        <!-- platform owner -->
+        <!-- 3. Platform Owner -->
         <div id="panePlatform" style="display:none;">
           <div class="tenant-pill" style="margin-bottom:16px;"><span>🛰️</span><span>لوحة مالك Korvexa Cloud Platform</span></div>
-
-          <!-- normal login -->
           <div id="poLoginForm">
             <div class="form-group" style="margin-bottom:12px;">
               <label>اسم المستخدم</label>
@@ -118,60 +135,24 @@
             </div>
             <button class="btn btn-primary" id="btnPoLogin" style="width:100%;padding:12px;font-size:.95rem;">🛰️ دخول لوحة المنصة</button>
           </div>
-
-          <!-- first-run setup: no owner account on this browser yet -->
           <div id="poSetup" style="display:none;">
-            <div class="alert-box ok" style="margin-bottom:14px;">
-              <b>الإعداد الأول</b> — لا يوجد حساب مالك على هذا المتصفح بعد. أنشئه الآن باسم مستخدم وكلمة مرور <b>تحتفظ بها لنفسك</b>؛ لا تُنشر في أي ملف عام ولا تظهر لأي أحد.
-            </div>
-            <div class="form-group" style="margin-bottom:12px;">
-              <label>اسم مستخدم المالك (إنجليزي)</label>
-              <input class="form-control" id="poNewUser" value="owner" autocomplete="username">
-            </div>
-            <div class="form-group" style="margin-bottom:12px;">
-              <label>كلمة مرور خاصة (8 أحرف على الأقل)</label>
-              <input class="form-control" id="poNewPass" type="password" placeholder="اختر كلمة مرور قوية وخصوصية">
-            </div>
-            <div class="form-group" style="margin-bottom:16px;">
-              <label>تأكيد كلمة المرور</label>
-              <input class="form-control" id="poNewPass2" type="password" placeholder="أعد كتابة كلمة المرور">
-            </div>
-            <button class="btn btn-green" id="btnPoCreate" style="width:100%;padding:12px;font-size:.95rem;">✅ إنشاء حساب المالك والدخول</button>
-          </div>
-
-          <!-- recovery: choose a NEW private password (local browser only) -->
-          <div id="poReset" style="display:none;">
-            <div class="alert-box warn-box" style="margin-bottom:14px;">
-              إعادة تعيين كلمة مرور المالك تخص <b>هذا المتصفح فقط</b>. اختر كلمة مرور جديدة خاصة واحفظها عندك.
-              <span id="poResetCloudNote" style="display:none;">للسحابة: بعد الدخول من جهاز آخر مزامن سابقاً، سحب نسخة السحابة يرجع الكلمة السحابية.</span>
-            </div>
-            <div class="form-group" style="margin-bottom:12px;">
-              <label>كلمة المرور الجديدة (8 أحرف على الأقل)</label>
-              <input class="form-control" id="poResetPass" type="password">
-            </div>
-            <div class="form-group" style="margin-bottom:16px;">
-              <label>تأكيد كلمة المرور الجديدة</label>
-              <input class="form-control" id="poResetPass2" type="password">
-            </div>
-            <button class="btn btn-primary" id="btnPoResetApply" style="width:100%;padding:12px;">🔑 تعيين كلمة المرور الجديدة</button>
-          </div>
-
-          <button class="btn" id="btnPoResetToggle" style="width:100%;margin-top:10px;padding:10px;font-size:.85rem;">🔑 نسيت كلمة المرور؟ استعادة / إنشاء حساب المالك</button>
-          <div class="form-hint" style="margin-top:12px;text-align:center;">
-            بيانات المنصة تُحفظ في هذا المتصفح فقط — وتتزامن مع قاعدتك السحابية الخاصة عند تفعيل الاتصال من تبويب «السحابة والمزامنة» في لوحة المنصة.
+            <div class="form-group" style="margin-bottom:12px;"><label>اسم مستخدم المالك</label><input class="form-control" id="poNewUser" value="owner"></div>
+            <div class="form-group" style="margin-bottom:12px;"><label>كلمة مرور خاصة (8 أحرف على الأقل)</label><input class="form-control" id="poNewPass" type="password"></div>
+            <div class="form-group" style="margin-bottom:16px;"><label>تأكيد كلمة المرور</label><input class="form-control" id="poNewPass2" type="password"></div>
+            <button class="btn btn-green" id="btnPoCreate" style="width:100%;padding:12px;">✅ إنشاء حساب المالك والدخول</button>
           </div>
         </div>
       </div>
     </div>
   </div>
 
-  <script src="js/kx-core.js?v=11.1.1"></script>
-  <script src="js/kx-ui.js?v=11.1.1"></script>
-  <script src="js/kx-auth.js?v=11.1.1"></script>
-  <script src="js/kx-db.js?v=11.1.1"></script>
-  <script src="js/kx-tax.js?v=11.1.1"></script>
-  <script src="js/kx-saas.js?v=11.1.1"></script>
-  <script src="js/kx-cloud.js?v=11.1.1"></script>
-  <script src="js/kx-login.js?v=11.1.1"></script>
+  <script src="js/kx-core.js?v=12.1"></script>
+  <script src="js/kx-ui.js?v=12.1"></script>
+  <script src="js/kx-auth.js?v=12.1"></script>
+  <script src="js/kx-db.js?v=12.1"></script>
+  <script src="js/kx-tax.js?v=12.1"></script>
+  <script src="js/kx-saas.js?v=12.1"></script>
+  <script src="js/kx-cloud.js?v=12.1"></script>
+  <script src="js/kx-login.js?v=12.1"></script>
 </body>
 </html>
