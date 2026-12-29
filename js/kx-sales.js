@@ -1,6 +1,10 @@
 /* ============================================================================
-   Korvexa Cloud ERP v14.0 — Production Sales & POS Engine
-   Full Replacement: Auto-syncs Invoices, POS & Returns to PostgreSQL Cloud
+   Korvexa Cloud ERP v19.1 — Enterprise Sales, POS & Analytics Engine
+   Full Replacement (Part 1 of 2):
+   - Interactive Analytics Button (📊) in Invoices, Orders, Quotes & Returns
+   - Smart Row Action Dropdown Menu (•••) with One-Click Balance Collection, View, Print & Cancel
+   - Collapsible Standard Search/Filter/Sort Bar (UI.filterBar) & Numeric Pagination (UI.pagination)
+   - Full Cloud Sync to PostgreSQL + Tax & Loyalty Hooks
    ============================================================================ */
 (function () {
   'use strict';
@@ -35,7 +39,15 @@
       if (price < 0) throw new Error('سعر غير صحيح للصنف: ' + p.name);
       const gross = qty * price;
       const disc = gross * (Number(l.disc) || 0) / 100;
-      lines.push({ productId: p.id, productName: p.name, unit: p.unit, qty: qty, price: price, disc: Number(l.disc) || 0, total: KX.round2(gross - disc) });
+      lines.push({
+        productId: p.id,
+        productName: p.name,
+        unit: p.unit,
+        qty: qty,
+        price: price,
+        disc: Number(l.disc) || 0,
+        total: KX.round2(gross - disc)
+      });
     }
     if (!lines.length) throw new Error('أضف صنفاً واحداً على الأقل');
 
@@ -61,17 +73,25 @@
 
     const seq = await KX.DB.nextNo(meta.prefix);
     const doc = {
-      id: KX.uid('sd'), kind: data.kind,
+      id: KX.uid('sd'),
+      kind: data.kind,
       no: (s.prefixes[meta.prefix] || 'INV-') + String((s.nextSeq[meta.prefix] || 1001) + seq - 1),
       date: data.date || KX.today(),
-      partnerId: partner ? partner.id : null, partnerName: partner ? partner.name : 'عميل نقدي مباشر',
+      partnerId: partner ? partner.id : null,
+      partnerName: partner ? partner.name : 'عميل نقدي مباشر',
       warehouseId: data.warehouseId || ((await KX.DB.all('warehouses'))[0] || {}).id,
       branchId: data.branchId || KX.currentBranch || 'br_main',
-      lines: lines, payType: data.payType || 'credit', paid: paid,
+      lines: lines,
+      payType: data.payType || 'credit',
+      paid: paid,
       treasuryId: data.treasuryId || null,
-      applyTax: !!data.applyTax, taxRate: s.taxRate,
-      totals: totals, status: 'معتمد', note: data.note || '',
-      createdAt: KX.now(), createdBy: (KX.session && KX.session.username) || 'نظام'
+      applyTax: !!data.applyTax,
+      taxRate: s.taxRate,
+      totals: totals,
+      status: 'معتمد',
+      note: data.note || '',
+      createdAt: KX.now(),
+      createdBy: (KX.session && KX.session.username) || 'نظام'
     };
 
     if (!meta.noPost) {
@@ -127,7 +147,6 @@
     await KX.DB.put('salesDocs', doc);
     await KX.DB.audit('sales_doc', meta.title + ' ' + doc.no + ' بقيمة ' + totals.total);
 
-    // Sync Posted Sales Invoice/POS/Return to PostgreSQL Cloud
     if (!meta.noPost && KX.Cloud && KX.Cloud.pushInvoice) {
       KX.Cloud.pushInvoice(doc, meta.isReturn ? 'sale_return' : 'sale').catch(function () {});
     }
@@ -137,7 +156,6 @@
     return doc;
   };
 
-  /** Cancel a posted sales document (reverses stock, journal, balances). */
   Sales.cancel = async function (docId, reason) {
     const doc = await KX.DB.get('salesDocs', docId);
     if (!doc) throw new Error('المستند غير موجود');
@@ -236,15 +254,89 @@
   };
 
   /* ============================================================
-     PAGE: Invoices list
+     PAGE: Invoices list (With 📊 Analytics + ••• Row Menu + Numeric Pager)
      ============================================================ */
   PAGES.invoices = async function (root) {
     const s = await KX.DB.getSettings();
     const docs = (await KX.DB.all('salesDocs')).filter(function (d) { return d.kind === 'invoice' || d.kind === 'pos'; });
     docs.sort(function (a, b) { return (b.date + b.createdAt).localeCompare(a.date + a.createdAt); });
     const ok = docs.filter(function (d) { return d.status === 'معتمد'; });
+    const trs = (await KX.DB.all('treasuries')).filter(function (t) { return t.active !== false; });
 
-    root.appendChild(UI.pageHeader('إدارة فواتير المبيعات', '🧾', 'كل فواتير البيع ونقاط البيع مع طباعة وإلغاء آمن', '<button class="btn btn-primary" id="invNew">+ فاتورة جديدة</button>'));
+    root.appendChild(UI.pageHeader(
+      'إدارة فواتير المبيعات',
+      '🧾',
+      'كل فواتير البيع ونقاط البيع مع التحليلات، التحصيل السريع، والطباعة',
+      '<div class="flex-row" style="gap:8px;">' +
+        '<button class="btn btn-primary" id="invNew">➕ فاتورة جديدة</button>' +
+        UI.analyticsBtnHtml('invAnalyticsBtn') +
+      '</div>'
+    ));
+
+    // BI Analytics Button (📊)
+    document.getElementById('invAnalyticsBtn').onclick = function () {
+      UI.openAnalytics({
+        title: 'المبيعات وفواتير العملاء',
+        getDataset: function (days) {
+          const now = Date.now();
+          const curStart = new Date(now - days * 86400000).toISOString().slice(0, 10);
+          const prevStart = new Date(now - days * 2 * 86400000).toISOString().slice(0, 10);
+
+          let curTot = 0, prevTot = 0, curPaid = 0, prevPaid = 0;
+          const byDay = {}, byCust = {}, byProd = {}, byPay = { 'نقدي': 0, 'آجل': 0, 'جزئي': 0 };
+
+          ok.forEach(function (d) {
+            if (d.date >= curStart) {
+              curTot += Number(d.totals.total || 0);
+              curPaid += Number(d.paid || 0);
+              const dk = d.date.slice(5);
+              if (!byDay[dk]) byDay[dk] = { tot: 0, paid: 0 };
+              byDay[dk].tot += Number(d.totals.total || 0);
+              byDay[dk].paid += Number(d.paid || 0);
+
+              byCust[d.partnerName || 'عميل نقدي'] = (byCust[d.partnerName || 'عميل نقدي'] || 0) + Number(d.totals.total || 0);
+              (d.lines || []).forEach(function (ln) {
+                byProd[ln.productName] = (byProd[ln.productName] || 0) + Number(ln.total || 0);
+              });
+              const pLbl = { cash: 'نقدي', credit: 'آجل', partial: 'جزئي' }[d.payType] || 'نقدي';
+              byPay[pLbl] = (byPay[pLbl] || 0) + Number(d.totals.total || 0);
+            } else if (d.date >= prevStart) {
+              prevTot += Number(d.totals.total || 0);
+              prevPaid += Number(d.paid || 0);
+            }
+          });
+
+          const dKeys = Object.keys(byDay).sort().slice(-12);
+          const custArr = Object.keys(byCust).map(function (k) { return { label: k, val: byCust[k] }; }).sort(function (a, b) { return b.val - a.val; }).slice(0, 7);
+          const prodArr = Object.keys(byProd).map(function (k) { return { label: k, val: byProd[k] }; }).sort(function (a, b) { return b.val - a.val; }).slice(0, 7);
+
+          return {
+            kpis: [
+              { label: 'إجمالي المبيعات بالفترة', val: curTot, prev: prevTot, color: 'c-green' },
+              { label: 'المحصّل نقداً بالفترة', val: curPaid, prev: prevPaid, color: 'c-cyan' },
+              { label: 'الآجل / المتبقي بالفترة', val: Math.max(0, curTot - curPaid), prev: Math.max(0, prevTot - prevPaid), color: 'c-amber' }
+            ],
+            trendTitle: 'المبيعات اليومية مقابل المحصّل',
+            trendLabels: dKeys.length ? dKeys : [KX.today().slice(5)],
+            trendSeries: [
+              { label: 'إجمالي الفواتير', color: '#2563eb', data: dKeys.length ? dKeys.map(function (k) { return byDay[k].tot; }) : [curTot] },
+              { label: 'المحصّل فعلياً', color: '#10b981', data: dKeys.length ? dKeys.map(function (k) { return byDay[k].paid; }) : [curPaid] }
+            ],
+            breakdownTitle: 'أعلى العملاء مبيعاً',
+            breakdownItems: custArr.length ? custArr : [{ label: 'لا توجد بيانات', val: 0 }],
+            sourceTitle: 'الأصناف الأكثر مبيعاً',
+            sourceItems: prodArr.length ? prodArr : [{ label: 'لا توجد بيانات', val: 0 }],
+            donutTitle: 'توزيع المبيعات حسب طريقة السداد',
+            donutItems: [
+              { label: 'نقدي مدفوع', value: byPay['نقدي'], color: '#10b981' },
+              { label: 'سداد جزئي', value: byPay['جزئي'], color: '#2563eb' },
+              { label: 'آجل على الحساب', value: byPay['آجل'], color: '#f59e0b' }
+            ]
+          };
+        }
+      });
+    };
+
     root.appendChild(UI.el('<div class="kpi-row">' +
       UI.stat('عدد الفواتير', KX.num(ok.length)) +
       UI.stat('إجمالي المبيعات', KX.money(KX.sum(ok.map(function (d) { return d.totals.total; }))), 'c-green') +
@@ -252,25 +344,47 @@
       UI.stat('مبيعات آجلة (متبقية)', KX.money(KX.sum(ok.map(function (d) { return d.totals.total - d.paid; }))), 'c-amber') +
       '</div>'));
 
-    const card = UI.el('<div class="card"><div class="filters">' +
-      '<div class="form-group"><label>من تاريخ</label><input type="date" class="form-control" id="ivFrom"></div>' +
-      '<div class="form-group"><label>إلى تاريخ</label><input type="date" class="form-control" id="ivTo"></div>' +
-      '<div class="form-group"><label>الحالة</label><select class="form-control" id="ivSt"><option value="">الكل</option><option>معتمد</option><option>ملغي</option></select></div>' +
-      '<div class="form-group" style="min-width:190px;"><label>بحث</label><input class="form-control" id="ivQ" placeholder="رقم / عميل"></div>' +
-      '</div><div id="ivTable"></div></div>');
+    let curPage = 1;
+    const pageSize = 20;
+    let fState = { q: '', status: '', payType: '', fromDate: '', toDate: '', sort: 'date_desc' };
+
+    const fb = UI.filterBar({
+      searchPlaceholder: 'بحث برقم الفاتورة أو اسم العميل…',
+      expanded: false,
+      sortOptions: [
+        { value: 'date_desc', label: 'الأحدث تاريخاً' },
+        { value: 'tot_desc', label: 'الأكبر قيمة' },
+        { value: 'rem_desc', label: 'الأكثر متبقياً' }
+      ],
+      filters: [
+        { name: 'status', label: 'الحالة', type: 'select', options: [{ value: '', label: 'الكل' }, { value: 'معتمد', label: 'معتمد' }, { value: 'ملغي', label: 'ملغي' }] },
+        { name: 'payType', label: 'طريقة السداد', type: 'select', options: [{ value: '', label: 'الكل' }, { value: 'cash', label: 'نقدي' }, { value: 'partial', label: 'جزئي' }, { value: 'credit', label: 'آجل' }] },
+        { name: 'fromDate', label: 'من تاريخ', type: 'date' },
+        { name: 'toDate', label: 'إلى تاريخ', type: 'date' }
+      ],
+      onFilter: function (st) { fState = st; curPage = 1; render(); },
+      onReset: function (st) { fState = st; curPage = 1; render(); }
+    });
+    root.appendChild(fb.el);
+
+    const card = UI.el('<div class="card"><div id="ivTable"></div><div id="ivPager"></div></div>');
     root.appendChild(card);
 
     function render() {
-      const from = document.getElementById('ivFrom').value, to = document.getElementById('ivTo').value;
-      const st = document.getElementById('ivSt').value;
-      const q = (document.getElementById('ivQ').value || '').trim().toLowerCase();
-      const list = docs.filter(function (d) {
-        if (from && d.date < from) return false;
-        if (to && d.date > to) return false;
-        if (st && d.status !== st) return false;
-        if (q && !(d.no + ' ' + d.partnerName).toLowerCase().includes(q)) return false;
+      let list = docs.filter(function (d) {
+        if (fState.fromDate && d.date < fState.fromDate) return false;
+        if (fState.toDate && d.date > fState.toDate) return false;
+        if (fState.status && d.status !== fState.status) return false;
+        if (fState.payType && d.payType !== fState.payType) return false;
+        if (fState.q && !(d.no + ' ' + d.partnerName).toLowerCase().includes(fState.q)) return false;
         return true;
       });
+
+      if (fState.sort === 'tot_desc') list.sort(function (a, b) { return b.totals.total - a.totals.total; });
+      else if (fState.sort === 'rem_desc') list.sort(function (a, b) { return (b.totals.total - b.paid) - (a.totals.total - a.paid); });
+
+      const slice = list.slice((curPage - 1) * pageSize, curPage * pageSize);
+
       document.getElementById('ivTable').innerHTML = UI.table({
         columns: [
           { label: 'الرقم', key: 'no', fmt: function (v, r) { return '<b class="mono">' + KX.esc(v) + '</b>' + (r.kind === 'pos' ? ' ' + UI.badge('POS', 'cyan') : ''); } },
@@ -280,21 +394,72 @@
           { label: 'الإجمالي', key: 'totals', fmt: function (v) { return '<b>' + KX.money(v.total) + '</b>'; }, cls: 'num' },
           { label: 'المتبقي', fmt: function (v, r) { const rem = KX.round2(r.totals.total - r.paid); return rem > 0 ? '<b class="text-amber num">' + KX.fmt(rem) + '</b>' : '—'; }, cls: 'num' },
           { label: 'الحالة', key: 'status', fmt: function (v) { return UI.badge(v, v === 'معتمد' ? 'green' : 'red'); } },
-          { label: 'إجراء', fmt: function (v, r) { return '<button class="btn btn-outline btn-sm" data-v="' + r.id + '">👁️</button> <button class="btn btn-outline btn-sm" data-p="' + r.id + '">🖨️</button>'; } }
+          {
+            label: 'الإجراءات',
+            cls: 'num',
+            actions: function (r) {
+              const rem = KX.round2(r.totals.total - r.paid);
+              const items = [
+                { icon: '👁️', label: 'عرض التفاصيل', onClick: function () { Sales.viewDoc(r, s); } },
+                { icon: '🖨️', label: 'طباعة الفاتورة / PDF', onClick: function () { Sales.printDoc(r, s); } }
+              ];
+              if (r.status === 'معتمد' && rem > 0.01) {
+                items.push({
+                  icon: '💰',
+                  label: 'تحصيل المتبقي (' + KX.fmt(rem) + ')',
+                  onClick: async function () {
+                    const tr = trs[0];
+                    if (!tr) return UI.toast('أضف خزينة أولاً', 'warn');
+                    const okConf = await UI.confirm('تحصيل المبلغ المتبقي (' + KX.money(rem) + ') وإيداعه في ' + tr.name + '؟');
+                    if (!okConf) return;
+                    await KX.Acc.post({
+                      date: KX.today(), ref: 'COL-' + r.no, memo: 'تحصيل متبقي فاتورة ' + r.no, source: 'receipt',
+                      lines: [{ code: tr.accountCode, debit: rem, credit: 0 }, { code: '1103', debit: 0, credit: rem }]
+                    });
+                    await KX.Acc.adjustTreasury(tr.id, rem);
+                    if (r.partnerId) await KX.Acc.adjustPartner(r.partnerId, -rem);
+                    r.paid = r.totals.total;
+                    r.payType = 'cash';
+                    await KX.DB.put('salesDocs', r);
+                    UI.toast('✅ تم تحصيل المتبقي وسداد الفاتورة بالكامل', 'success');
+                    KX.App.refresh();
+                  }
+                });
+              }
+              if (r.status === 'معتمد' && KX.can(r.kind === 'pos' ? 'pos' : 'sales')) {
+                items.push({ divider: true });
+                items.push({
+                  icon: '⛔',
+                  label: 'إلغاء الفاتورة',
+                  danger: true,
+                  onClick: async function () {
+                    const okC = await UI.confirm('إلغاء الفاتورة سينشئ قيداً عكسياً ويعيد الأصناف للمخزن. متابعة؟', { danger: true });
+                    if (!okC) return;
+                    await Sales.cancel(r.id);
+                    UI.toast('تم إلغاء الفاتورة', 'success');
+                    KX.App.refresh();
+                  }
+                });
+              }
+              return items;
+            }
+          }
         ],
-        rows: list.slice(0, 200), emptyMsg: 'لا توجد فواتير — أنشئ أول فاتورة',
+        rows: slice,
+        emptyMsg: 'لا توجد فواتير مطابقة',
         onRow: function (r) { KX.App.navigate('doc_detail', r.id); }
       });
-      root.querySelectorAll('[data-v]').forEach(function (b) {
-        b.onclick = function () { Sales.viewDoc(docs.find(function (d) { return d.id === b.getAttribute('data-v'); }), s); };
-      });
-      root.querySelectorAll('[data-p]').forEach(function (b) {
-        b.onclick = function () { Sales.printDoc(docs.find(function (d) { return d.id === b.getAttribute('data-p'); }), s); };
-      });
+
+      const pagerHost = document.getElementById('ivPager');
+      pagerHost.innerHTML = '';
+      pagerHost.appendChild(UI.pagination({
+        total: list.length,
+        pageSize: pageSize,
+        page: curPage,
+        onPage: function (p) { curPage = p; render(); }
+      }));
     }
-    ['ivFrom', 'ivTo', 'ivSt', 'ivQ'].forEach(function (id) {
-      const el = document.getElementById(id); el.oninput = render; el.onchange = render;
-    });
+
     render();
     root.appendChild(UI.reportBar(
       function () {
@@ -446,7 +611,7 @@
   PAGES.new_sales_return = async function (root) { return Sales.editor(root, 'return'); };
 
   /* ============================================================
-     PAGE: Orders / Quotes / Returns lists
+     PAGE: Orders / Quotes / Returns lists (With 📊 + ••• + Pager)
      ============================================================ */
   function salesListPage(kind) {
     const meta = KIND_META[kind];
@@ -455,11 +620,78 @@
       const docs = (await KX.DB.all('salesDocs')).filter(function (d) { return d.kind === kind; });
       docs.sort(function (a, b) { return (b.date + b.createdAt).localeCompare(a.date + a.createdAt); });
       const routeKey = { order: 'new_sales_order', quote: 'new_quote', return: 'new_sales_return' }[kind];
-      root.appendChild(UI.pageHeader(meta.title + ' — السجل', meta.icon, 'سجل ' + meta.title + ' مع التحويل والطباعة', '<button class="btn btn-primary" id="slNew">+ جديد</button>'));
 
-      const card = UI.el('<div class="card"><div id="slTable"></div></div>');
+      root.appendChild(UI.pageHeader(
+        meta.title + ' — السجل',
+        meta.icon,
+        'سجل ' + meta.title + ' مع التحليلات، التحويل السريع، والطباعة',
+        '<div class="flex-row" style="gap:8px;">' +
+          '<button class="btn btn-primary" id="slNew">➕ جديد</button>' +
+          UI.analyticsBtnHtml('slAnalyticsBtn') +
+        '</div>'
+      ));
+
+      document.getElementById('slAnalyticsBtn').onclick = function () {
+        UI.openAnalytics({
+          title: meta.title,
+          getDataset: function (days) {
+            const curStart = new Date(Date.now() - days * 86400000).toISOString().slice(0, 10);
+            const curDocs = docs.filter(function (d) { return d.date >= curStart; });
+            const curSum = KX.sum(curDocs.map(function (d) { return Number(d.totals.total || 0); }));
+            const byCust = {};
+            curDocs.forEach(function (d) {
+              byCust[d.partnerName || 'عميل'] = (byCust[d.partnerName || 'عميل'] || 0) + Number(d.totals.total || 0);
+            });
+            const custItems = Object.keys(byCust).map(function (k) { return { label: k, val: byCust[k] }; }).slice(0, 7);
+            return {
+              kpis: [
+                { label: 'إجمالي ' + meta.title + ' بالفترة', val: curSum, prev: 0, color: 'c-cyan' },
+                { label: 'الإجمالي التراكمي', val: KX.sum(docs.map(function (d) { return d.totals.total; })), prev: 0, color: 'c-green' }
+              ],
+              trendTitle: 'أحدث المستندات',
+              trendLabels: curDocs.slice(0, 8).map(function (d) { return d.no; }),
+              trendSeries: [{ label: 'القيمة', color: '#2563eb', data: curDocs.slice(0, 8).map(function (d) { return d.totals.total; }) }],
+              breakdownTitle: 'أعلى العملاء',
+              breakdownItems: custItems.length ? custItems : [{ label: 'لا توجد بيانات', val: 0 }],
+              sourceTitle: 'توزيع الحالات',
+              sourceItems: [
+                { label: 'معتمد', val: docs.filter(function (d) { return d.status === 'معتمد'; }).length },
+                { label: 'ملغي', val: docs.filter(function (d) { return d.status === 'ملغي'; }).length }
+              ],
+              donutTitle: 'توزيع العملاء',
+              donutItems: custItems.map(function (c, i) { return { label: c.label, value: c.val, color: UI.chart.PALETTE[i % UI.chart.PALETTE.length] }; })
+            };
+          }
+        });
+      };
+
+      let curPage = 1;
+      const pageSize = 20;
+      let fState = { q: '', status: '' };
+
+      const fb = UI.filterBar({
+        searchPlaceholder: 'بحث برقم المستند أو اسم العميل…',
+        expanded: false,
+        filters: [
+          { name: 'status', label: 'الحالة', type: 'select', options: [{ value: '', label: 'الكل' }, { value: 'معتمد', label: 'معتمد' }, { value: 'ملغي', label: 'ملغي' }] }
+        ],
+        onFilter: function (st) { fState = st; curPage = 1; render(); },
+        onReset: function (st) { fState = st; curPage = 1; render(); }
+      });
+      root.appendChild(fb.el);
+
+      const card = UI.el('<div class="card"><div id="slTable"></div><div id="slPager"></div></div>');
       root.appendChild(card);
+
       function render() {
+        const filtered = docs.filter(function (d) {
+          if (fState.status && d.status !== fState.status) return false;
+          if (fState.q && !(d.no + ' ' + d.partnerName).toLowerCase().includes(fState.q)) return false;
+          return true;
+        });
+
+        const slice = filtered.slice((curPage - 1) * pageSize, curPage * pageSize);
+
         document.getElementById('slTable').innerHTML = UI.table({
           columns: [
             { label: 'الرقم', key: 'no', fmt: function (v) { return '<b class="mono">' + KX.esc(v) + '</b>'; } },
@@ -468,33 +700,53 @@
             { label: 'الأصناف', fmt: function (v, r) { return r.lines.length + ' صنف'; }, cls: 'num' },
             { label: 'الإجمالي', key: 'totals', fmt: function (v) { return '<b>' + KX.money(v.total) + '</b>'; }, cls: 'num' },
             { label: 'الحالة', key: 'status', fmt: function (v) { return UI.badge(v, v === 'معتمد' ? 'green' : 'red'); } },
-            { label: 'إجراء', fmt: function (v, r) {
-                let h = '<button class="btn btn-outline btn-sm" data-v="' + r.id + '">👁️</button> <button class="btn btn-outline btn-sm" data-p="' + r.id + '">🖨️</button> ';
-                if (kind !== 'invoice' && kind !== 'return') h += '<button class="btn btn-cyan btn-sm" data-cv="' + r.id + '">⏭️ تحويل لفاتورة</button>';
-                if (kind !== 'invoice' && kind !== 'return') h += '<button class="btn btn-danger-soft btn-sm" data-x="' + r.id + '">حذف</button>';
-                return h;
-              } }
+            {
+              label: 'الإجراءات',
+              cls: 'num',
+              actions: function (r) {
+                const items = [
+                  { icon: '👁️', label: 'عرض التفاصيل', onClick: function () { Sales.viewDoc(r, s); } },
+                  { icon: '🖨️', label: 'طباعة / PDF', onClick: function () { Sales.printDoc(r, s); } }
+                ];
+                if (kind !== 'invoice' && kind !== 'return') {
+                  items.push({
+                    icon: '⏭️',
+                    label: 'تحويل إلى فاتورة مبيعات',
+                    onClick: function () {
+                      Sales.presetLines = r.lines.map(function (l) { return { productId: l.productId, qty: l.qty, price: l.price, disc: l.disc }; });
+                      KX.App.navigate('new_invoice');
+                    }
+                  });
+                  items.push({ divider: true });
+                  items.push({
+                    icon: '🗑️',
+                    label: 'حذف المسودة',
+                    danger: true,
+                    onClick: async function () {
+                      const ok = await UI.confirm('حذف هذا المستند؟', { danger: true });
+                      if (!ok) return;
+                      await KX.DB.del('salesDocs', r.id);
+                      KX.App.refresh();
+                    }
+                  });
+                }
+                return items;
+              }
+            }
           ],
-          rows: docs.slice(0, 200), emptyMsg: 'لا توجد مستندات بعد',
+          rows: slice,
+          emptyMsg: 'لا توجد مستندات بعد',
           onRow: function (r) { KX.App.navigate('doc_detail', r.id); }
         });
-        root.querySelectorAll('[data-v]').forEach(function (b) { b.onclick = function () { Sales.viewDoc(docs.find(function (d) { return d.id === b.getAttribute('data-v'); }), s); }; });
-        root.querySelectorAll('[data-p]').forEach(function (b) { b.onclick = function () { Sales.printDoc(docs.find(function (d) { return d.id === b.getAttribute('data-p'); }), s); }; });
-        root.querySelectorAll('[data-cv]').forEach(function (b) {
-          b.onclick = function () {
-            const d = docs.find(function (x) { return x.id === b.getAttribute('data-cv'); });
-            Sales.presetLines = d.lines.map(function (l) { return { productId: l.productId, qty: l.qty, price: l.price, disc: l.disc }; });
-            KX.App.navigate('new_invoice');
-          };
-        });
-        root.querySelectorAll('[data-x]').forEach(function (b) {
-          b.onclick = async function () {
-            const ok = await UI.confirm('حذف هذا المسودة؟', { danger: true });
-            if (!ok) return;
-            await KX.DB.del('salesDocs', b.getAttribute('data-x'));
-            KX.App.refresh();
-          };
-        });
+
+        const pagerHost = document.getElementById('slPager');
+        pagerHost.innerHTML = '';
+        pagerHost.appendChild(UI.pagination({
+          total: filtered.length,
+          pageSize: pageSize,
+          page: curPage,
+          onPage: function (p) { curPage = p; render(); }
+        }));
       }
       render();
       document.getElementById('slNew').onclick = function () { KX.App.navigate(routeKey); };
@@ -505,7 +757,7 @@
   PAGES.sales_returns = salesListPage('return');
 
   /* ============================================================
-     PAGE: POS (points of sale)
+     PAGE: POS (Points of Sale)
      ============================================================ */
   PAGES.pos = async function (root) {
     const s = await KX.DB.getSettings();
