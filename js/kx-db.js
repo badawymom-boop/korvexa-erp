@@ -1,8 +1,8 @@
 /* =========================================================
-   Korvexa Cloud ERP v9 — kx-db.js
+   Korvexa Cloud ERP v19.0 — kx-db.js (Full Clean Replacement)
    Real database engine on IndexedDB:
-   versioned schema, indexes, transactions, generic CRUD,
-   atomic sequences, settings, backup / restore, seeding.
+   versioned schema (v4+), checks store, indexes, transactions,
+   generic CRUD, atomic sequences, settings, backup / restore.
    ========================================================= */
 (function () {
   'use strict';
@@ -19,6 +19,7 @@
     accounts:     { keyPath: 'code',  indexes: { parent: {}, type: {} } },
     journal:      { keyPath: 'id',    indexes: { no: {}, date: {}, source: {} } },
     vouchers:     { keyPath: 'id',    indexes: { kind: {}, date: {}, partnerId: {} } },
+    checks:       { keyPath: 'id',    indexes: { kind: {}, status: {}, dueDate: {} } },
     partners:     { keyPath: 'id',    indexes: { kind: {}, code: {} } },
     categories:   { keyPath: 'id' },
     warehouses:   { keyPath: 'id' },
@@ -34,7 +35,6 @@
     attendance:   { keyPath: 'id',    indexes: { employeeId: {}, date: {} } },
     leaves:       { keyPath: 'id',    indexes: { employeeId: {} } },
     payrollRuns:  { keyPath: 'id',    indexes: { period: {} } },
-    /* v10 stores */
     branches:     { keyPath: 'id',    indexes: { code: {} } },
     vehicles:     { keyPath: 'id' },
     drivers:      { keyPath: 'id' },
@@ -51,7 +51,7 @@
   };
 
   const BACKUP_STORES = [
-    'users', 'accounts', 'journal', 'vouchers', 'partners', 'categories', 'warehouses',
+    'users', 'accounts', 'journal', 'vouchers', 'checks', 'partners', 'categories', 'warehouses',
     'treasuries', 'products', 'stockMoves', 'stockLevels', 'salesDocs', 'purchases',
     'expenses', 'assets', 'employees', 'attendance', 'leaves', 'payrollRuns',
     'settings', 'counters',
@@ -65,7 +65,6 @@
   let _dbName = KX.DB_NAME;
   DB.currentName = function () { return _dbName; };
 
-  /** Switch tenant scope: close current connection and open another database. */
   DB.use = async function (name) {
     if (_dbName === name && _db) return _db;
     if (_db) { try { _db.close(); } catch (e) { /* noop */ } _db = null; }
@@ -74,14 +73,14 @@
     return DB.open();
   };
 
-  /* ---------- Open / upgrade ---------- */
+  /* ---------- Open / upgrade (Guaranteed v4+) ---------- */
   DB.open = function () {
     if (_db) return Promise.resolve(_db);
     return new Promise(function (resolve, reject) {
-      const req = indexedDB.open(_dbName, KX.DB_VERSION);
+      const targetVer = Math.max(Number(KX.DB_VERSION || 4), 4);
+      const req = indexedDB.open(_dbName, targetVer);
       req.onupgradeneeded = function (e) {
         const db = e.target.result;
-        // create missing stores AND missing indexes on existing stores (safe upgrades)
         Object.keys(STORES).forEach(function (name) {
           const def = STORES[name];
           let os;
@@ -152,7 +151,6 @@
     });
   };
 
-  /** Multi-store atomic transaction: fn(received tx object) may use txOS helper. */
   DB.atomic = async function (stores, fn) {
     await DB.open();
     return new Promise(function (resolve, reject) {
@@ -182,7 +180,7 @@
     });
   };
 
-  /* ---------- Settings (single object under key 'app') ---------- */
+  /* ---------- Settings ---------- */
   const DEFAULT_SETTINGS = {
     companyName: 'Korvexa Enterprise',
     phone: '', email: '', address: '', taxNo: '',
@@ -242,13 +240,11 @@
     DB.invalidateSettings();
   };
 
-  /** Wipe transactional data but keep master data (accounts, products, partners...). */
   DB.wipeTransactions = async function () {
-    const txStores = ['journal', 'vouchers', 'stockMoves', 'salesDocs', 'purchases', 'expenses', 'attendance', 'leaves', 'payrollRuns', 'trips', 'fuel', 'maint', 'punches', 'taxDocs', 'loyaltyLog'];
+    const txStores = ['journal', 'vouchers', 'checks', 'stockMoves', 'salesDocs', 'purchases', 'expenses', 'attendance', 'leaves', 'payrollRuns', 'trips', 'fuel', 'maint', 'punches', 'taxDocs', 'loyaltyLog'];
     for (const s of txStores) await DB.clear(s);
     const levels = await DB.all('stockLevels');
     for (const l of levels) await DB.del('stockLevels', l.productId && l.warehouseId ? [l.productId, l.warehouseId] : l.productId);
-    // reset partner balances + product qty/cost
     for (const pRow of await DB.all('partners')) { pRow.balance = 0; await DB.put('partners', pRow); }
     for (const pr of await DB.all('products')) { pr.qty = {}; pr.cost = 0; await DB.put('products', pr); }
   };
@@ -267,7 +263,7 @@
     } catch (e) { console.warn('audit failed', e); }
   };
 
-  /* ---------- Seeding (first run) ---------- */
+  /* ---------- Seeding ---------- */
   const CHART = [
     ['1101', 'النقدية بالخزينة', 'أصول', null],
     ['1102', 'البنوك والحسابات الجارية', 'أصول', null],
@@ -294,16 +290,12 @@
     await DB.open();
     const users = await DB.all('users');
     if (users.length) {
-      // ensure v10 master rows exist for databases seeded by older versions
       if (!(await DB.get('branches', 'br_main'))) {
         await DB.bulk('branches', [{ id: 'br_main', code: 'BR-01', name: 'الفرع الرئيسي', phone: '', address: '', active: true }]);
       }
       return false;
     }
 
-    // 1) placeholder admin row — the password is RANDOM and never known:
-    //    createTenant() immediately sets the real private password.
-    //    (No fixed default credentials exist anywhere in the codebase.)
     const tmpPass = 'tmp-' + KX.uid('r') + '-' + Math.floor(Math.random() * 1e9);
     const { salt, hash, algo } = await KX.Auth.hashPassword(tmpPass);
     await DB.put('users', {
@@ -312,20 +304,17 @@
       createdAt: KX.now(), lastLogin: null
     });
 
-    // 2) settings + sequences
     const s = await DB.getSettings();
     await DB.saveSettings(s);
 
-    // 3) chart of accounts
     await DB.bulk('accounts', CHART.map(function (r) {
       return { code: r[0], name: r[1], type: r[2], parent: r[3], active: true, system: true };
     }));
 
-    // 4) master data: warehouse, treasury, categories, main branch
     await DB.bulk('branches', [{ id: 'br_main', code: 'BR-01', name: 'الفرع الرئيسي', phone: '', address: '', active: true }]);
     await DB.bulk('warehouses', [{ id: 'wh_main', code: 'WH-01', name: 'المخزن الرئيسي', location: 'المقر الرئيسي', branchId: 'br_main', active: true }]);
     await DB.bulk('treasuries', [
-      { id: 'tr_main', code: 'TR-01', name: 'الخزينة الرئيسية (نقدية)', kind: 'cash', accountCode: '1101', balance: 0, active: true },
+      { id: 'tr_main', code: 'TR-01', name: 'الخزينة الرئيسية (نقدية)', kind: 'cash', accountCode: '1101', balance: 0, active: true, isDefault: true },
       { id: 'tr_bank', code: 'TR-02', name: 'الحساب البنكي الرئيسي', kind: 'bank', accountCode: '1102', bank: '', balance: 0, active: true }
     ]);
     const catIds = ['cat_1', 'cat_2', 'cat_3'];
@@ -335,18 +324,14 @@
     return catIds;
   };
 
-  /** Optional realistic sample dataset (one-click from Settings). */
   DB.seedDemo = async function () {
-    const s = await DB.getSettings();
     const whs = await DB.all('warehouses');
     const wh = whs[0] && whs[0].id;
     const trs = await DB.all('treasuries');
-    // match explicitly by id — never rely on getAll() record order
     const cashTr = trs.find(function (t) { return t.id === 'tr_main'; }) || trs.find(function (t) { return t.kind === 'cash'; });
     const bankTr = trs.find(function (t) { return t.id === 'tr_bank'; }) || trs.find(function (t) { return t.kind === 'bank'; });
     const Inv = KX.Inventory, Acc = KX.Acc;
 
-    // capital opening entry
     await Acc.post({
       date: KX.today(), ref: 'OPEN-01', memo: 'قيد افتتاحي - رأس المال والتوازن النقدي', source: 'opening',
       lines: [
@@ -358,7 +343,6 @@
     await DB.put('treasuries', Object.assign(cashTr, { balance: 150000 }));
     await DB.put('treasuries', Object.assign(bankTr, { balance: 350000 }));
 
-    // partners
     const customers = [
       { name: 'شركة النور للتجارة', phone: '01001234567', address: 'القاهرة - مدينة نصر' },
       { name: 'مؤسسة الأفق الحديثة', phone: '01105557788', address: 'الجيزة - المهندسين' },
@@ -369,7 +353,6 @@
       { name: 'مصنع الرياض للخامات', phone: '0227778899', address: 'العاشر من رمضان' }
     ];
     for (let i = 0; i < customers.length; i++) {
-      const r = await DB.nextNo('customer');
       await DB.put('partners', {
         id: KX.uid('pt'), kind: 'customer', code: 'C-' + String(100 + i), name: customers[i].name,
         phone: customers[i].phone, address: customers[i].address, taxNo: '', creditLimit: 250000, balance: 0, active: true, createdAt: KX.now()
@@ -382,7 +365,6 @@
       });
     }
 
-    // products with opening stock (via stock in moves)
     const prods = [
       { name: 'لابتوب أعمال برو 15', cat: 'cat_3', unit: 'قطعة', cost: 18500, price: 23500, qty: 10 },
       { name: 'شاشة مكتبية 24 بوصة', cat: 'cat_3', unit: 'قطعة', cost: 3200, price: 4300, qty: 25 },
@@ -406,7 +388,6 @@
       });
     }
 
-    // employees
     const emps = [
       { name: 'أحمد محمود عبد الله', dept: 'المبيعات', job: 'مندوب مبيعات أول', basic: 9000, hire: '2023-03-01' },
       { name: 'سارة إبراهيم حسن', dept: 'الحسابات', job: 'محاسب أول', basic: 11000, hire: '2022-09-15' },
@@ -420,7 +401,6 @@
       });
     }
 
-    // one real purchase + one real sales invoice
     const prodsAll = await DB.all('products');
     const p1 = prodsAll[0], p2 = prodsAll[1];
     await KX.Purchases.create({
