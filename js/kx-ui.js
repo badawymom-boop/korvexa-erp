@@ -1,11 +1,9 @@
 /* ============================================================================
-   Korvexa Cloud ERP v18.5 — Unified Enterprise UI, BI Analytics & Print/PDF Engine
-   Full Replacement:
-   - Print Dropdown Menu ("🖨️ طباعة ▾" -> "🖨️ طباعة" & "📄 ملف PDF") in Analytics & Reports
-   - Universal "Analytics" Icon Button (📊) & Interactive BI Dashboard for ANY Module
-   - Smart Row Action Dropdown Menu (•••) built into UI.table
-   - Collapsible Standard Search, Filter & Sort Bar (UI.filterBar)
-   - Numeric-Only Pagination & Counter Bar (UI.pagination -> e.g. 1–20 / 150)
+   Korvexa Cloud ERP v18.6 — Unified Enterprise UI, Full-Screen BI & Print/PDF
+   Part 1 of 2:
+   - Full-Viewport Responsive BI Analytics Page (100% Desktop & Mobile Responsive)
+   - Print Split Dropdown ("🖨️ طباعة ▾" -> "🖨️ طباعة" & "📄 ملف PDF")
+   - Modals, Confirmations, Schema-Driven Form Modals & Page Headers
    ============================================================================ */
 (function () {
   'use strict';
@@ -33,7 +31,8 @@
     const t = UI.el('<div class="toast ' + (type || 'info') + '"><span>' + (icons[type] || icons.info) + '</span><span>' + KX.esc(msg) + '</span></div>');
     ensureToastHost().appendChild(t);
     setTimeout(function () {
-      t.style.transition = 'opacity .3s'; t.style.opacity = '0';
+      t.style.transition = 'opacity .3s';
+      t.style.opacity = '0';
       setTimeout(function () { t.remove(); }, 320);
     }, 3400);
   };
@@ -74,7 +73,8 @@
       const no = UI.el('<button class="btn btn-outline">إلغاء</button>');
       yes.onclick = function () { m.close(); resolve(true); };
       no.onclick = function () { m.close(); resolve(false); };
-      m.foot.appendChild(yes); m.foot.appendChild(no);
+      m.foot.appendChild(yes);
+      m.foot.appendChild(no);
     });
   };
 
@@ -88,7 +88,8 @@
         const val = typeof o === 'object' ? o.value : o;
         const lbl = typeof o === 'object' ? o.label : o;
         const op = document.createElement('option');
-        op.value = val; op.textContent = lbl;
+        op.value = val;
+        op.textContent = lbl;
         input.appendChild(op);
       });
       input.value = f.value != null ? f.value : '';
@@ -126,7 +127,8 @@
       });
       const submit = UI.el('<button class="btn btn-primary">💾 ' + KX.esc(opts.submitLabel || 'حفظ') + '</button>');
       const cancel = UI.el('<button class="btn btn-outline">إلغاء</button>');
-      m.foot.appendChild(submit); m.foot.appendChild(cancel);
+      m.foot.appendChild(submit);
+      m.foot.appendChild(cancel);
 
       async function doSubmit() {
         const values = {};
@@ -137,8 +139,12 @@
           if (f.type === 'checkbox') v = fe.input.checked;
           else if (f.type === 'number') v = fe.input.value === '' ? null : Number(fe.input.value);
           else v = fe.input.value;
-          if (f.required && (v === null || v === '' || v === undefined)) { if (!missing) missing = f.label; fe.input.style.borderColor = 'var(--red)'; }
-          else fe.input.style.borderColor = '';
+          if (f.required && (v === null || v === '' || v === undefined)) {
+            if (!missing) missing = f.label;
+            fe.input.style.borderColor = 'var(--red)';
+          } else {
+            fe.input.style.borderColor = '';
+          }
           values[f.name] = v;
         });
         if (missing) { UI.toast('أكمل الحقل المطلوب: ' + missing, 'warn'); return; }
@@ -153,7 +159,9 @@
       }
       submit.onclick = doSubmit;
       cancel.onclick = function () { m.close(); resolve(null); };
-      m.el.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA') { e.preventDefault(); doSubmit(); } });
+      m.el.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA') { e.preventDefault(); doSubmit(); }
+      });
       setTimeout(function () { if (defs[0]) defs[0].input.focus(); }, 60);
     });
   };
@@ -173,7 +181,9 @@
       '<div class="s-value">' + value + '</div>' + (hint ? '<div class="s-hint">' + KX.esc(hint) + '</div>' : '') + '</div>';
   };
 
-  UI.badge = function (text, color) { return '<span class="badge ' + (color || 'gray') + '">' + KX.esc(text) + '</span>'; };
+  UI.badge = function (text, color) {
+    return '<span class="badge ' + (color || 'gray') + '">' + KX.esc(text) + '</span>';
+  };
 
   UI.empty = function (icon, msg, actionHTML) {
     return '<div class="table-empty"><div style="font-size:2rem;margin-bottom:8px;">' + icon + '</div>' + KX.esc(msg) +
@@ -181,15 +191,16 @@
   };
 
   /* ==========================================================================
-     NEW: Print + PDF Split Dropdown Button ("🖨️ طباعة ▾" -> Print & PDF File)
+     Print + PDF Split Dropdown Button ("🖨️ طباعة ▾" -> Print & PDF File)
      ========================================================================== */
-  UI.createPrintMenuBtn = function (onPrint, onPdf) {
+  UI.createPrintMenuBtn = function (onPrint, onPdf, dropDownDir) {
+    const posCss = dropDownDir === 'down' ? 'top:112%;' : 'bottom:112%;';
     const wrap = UI.el(
       '<div style="position:relative;display:inline-block;">' +
         '<button type="button" class="btn btn-outline" data-pm-btn style="font-weight:800;">🖨️ طباعة ▾</button>' +
-        '<div data-pm-menu style="display:none;position:absolute;bottom:112%;inset-inline-start:0;min-width:165px;' +
+        '<div data-pm-menu style="display:none;position:absolute;' + posCss + 'inset-inline-end:0;min-width:170px;' +
           'background:var(--card,#ffffff);border:1px solid var(--border,#cbd5e1);border-radius:10px;' +
-          'box-shadow:0 12px 30px rgba(0,0,0,0.2);padding:5px;z-index:6000;">' +
+          'box-shadow:0 12px 30px rgba(0,0,0,0.22);padding:5px;z-index:8500;">' +
           '<button type="button" class="btn btn-outline btn-sm" data-act-print style="width:100%;justify-content:flex-start;border:none;margin-bottom:2px;font-weight:700;">🖨️ طباعة</button>' +
           '<button type="button" class="btn btn-outline btn-sm" data-act-pdf style="width:100%;justify-content:flex-start;border:none;font-weight:700;color:var(--red);">📄 ملف PDF</button>' +
         '</div>' +
@@ -224,7 +235,7 @@
   };
 
   /* ==========================================================================
-     Universal Analytics Icon Button & BI Dashboard (With Print & PDF Export)
+     Full-Viewport Responsive BI Analytics Page (100% Browser & Mobile Width)
      ========================================================================== */
   UI.analyticsBtnHtml = function (id) {
     return '<button type="button" class="btn btn-outline" id="' + (id || 'btnModuleAnalytics') + '" title="التحليلات والرسوم البيانية" style="padding:7px 11px;font-size:1.05rem;">📊</button>';
@@ -232,13 +243,38 @@
 
   UI.openAnalytics = function (opts) {
     let days = 28;
+    const prevOverlay = document.getElementById('kxFullBiView');
+    if (prevOverlay) prevOverlay.remove();
 
-    const m = UI.modal({
-      title: '📊 تحليلات ' + (opts.title || 'القسم'),
-      wide: true,
-      body: '<div id="biDashHost"></div>',
-      footer: true
-    });
+    const fsView = document.createElement('div');
+    fsView.id = 'kxFullBiView';
+    fsView.style.cssText =
+      'position:fixed;inset:0;width:100vw;height:100vh;overflow-y:auto;' +
+      'background:var(--bg,#f1f5f9);color:var(--text,#0f172a);z-index:7000;' +
+      'padding:18px clamp(12px,3vw,32px) 40px;box-sizing:border-box;';
+
+    fsView.innerHTML =
+      '<div style="max-width:1440px;margin:0 auto;">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;' +
+          'background:var(--card,#ffffff);border:1px solid var(--border,#e2e8f0);border-radius:14px;' +
+          'padding:14px 18px;margin-bottom:16px;box-shadow:0 4px 18px rgba(0,0,0,0.05);">' +
+          '<div style="display:flex;align-items:center;gap:10px;">' +
+            '<span style="font-size:1.45rem;">📊</span>' +
+            '<div>' +
+              '<h2 style="margin:0;font-size:clamp(1.05rem,2vw,1.35rem);font-weight:900;">تحليلات ' + KX.esc(opts.title || 'القسم') + '</h2>' +
+              '<div class="form-hint">لوحة مؤشرات الأداء والرسوم البيانية التفاعلية</div>' +
+            '</div>' +
+          '</div>' +
+          '<div id="biTopActions" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"></div>' +
+        '</div>' +
+        '<div id="biDashHost"></div>' +
+      '</div>';
+
+    document.body.appendChild(fsView);
+
+    function closeFsView() {
+      fsView.remove();
+    }
 
     async function exportAnalyticsDoc(isPdfMode) {
       const s = await KX.DB.getSettings();
@@ -261,16 +297,17 @@
       );
     }
 
+    const actionsHost = document.getElementById('biTopActions');
     const printDropdown = UI.createPrintMenuBtn(
       function () { exportAnalyticsDoc(false); },
-      function () { exportAnalyticsDoc(true); }
+      function () { exportAnalyticsDoc(true); },
+      'down'
     );
+    const backBtn = UI.el('<button type="button" class="btn btn-primary">← رجوع للقائمة</button>');
+    backBtn.onclick = closeFsView;
 
-    const closeBtn = UI.el('<button type="button" class="btn btn-primary">← رجوع للقائمة</button>');
-    closeBtn.onclick = m.close;
-
-    m.foot.appendChild(printDropdown);
-    m.foot.appendChild(closeBtn);
+    actionsHost.appendChild(printDropdown);
+    actionsHost.appendChild(backBtn);
 
     function pctBadge(cur, prev) {
       if (!prev || prev === 0) return '<span style="color:var(--green);font-weight:800;font-size:.78rem;">▲ 100%</span>';
@@ -292,15 +329,15 @@
       const kpiHtml = (ds.kpis || []).map(function (k) {
         return '<div class="stat-card ' + (k.color || 'c-cyan') + '" style="text-align:center;">' +
           '<div class="s-label">' + KX.esc(k.label) + '</div>' +
-          '<div class="s-value" style="font-size:1.35rem;">' + KX.money(k.val) + '</div>' +
+          '<div class="s-value" style="font-size:clamp(1.15rem,2vw,1.45rem);">' + KX.money(k.val) + '</div>' +
           '<div class="s-hint">' + pctBadge(k.val, k.prev) + ' <span style="opacity:.75;">مقارنة بـ ' + KX.money(k.prev) + '</span></div>' +
         '</div>';
       }).join('');
 
       host.innerHTML =
-        '<div data-bi-toolbar style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;background:rgba(15,23,42,0.04);padding:10px 14px;border-radius:10px;margin-bottom:14px;">' +
-          '<div style="font-size:.83rem;font-weight:700;">📅 الفترة الزمنية: <b>آخر ' + days + ' يوماً</b> (' + fmtD(startD) + ' → ' + fmtD(endD) + ') مقارنةً بالـ ' + days + ' يوماً السابقة</div>' +
-          '<div style="display:flex;gap:6px;">' +
+        '<div data-bi-toolbar style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;background:var(--card,#ffffff);border:1px solid var(--border,#e2e8f0);padding:12px 16px;border-radius:12px;margin-bottom:16px;">' +
+          '<div style="font-size:.85rem;font-weight:700;">📅 الفترة الزمنية: <b>آخر ' + days + ' يوماً</b> (' + fmtD(startD) + ' → ' + fmtD(endD) + ') مقارنةً بالـ ' + days + ' يوماً السابقة</div>' +
+          '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
             '<button type="button" class="btn btn-sm ' + (days === 7 ? 'btn-primary' : 'btn-outline') + '" data-bi-days="7">7 أيام</button>' +
             '<button type="button" class="btn btn-sm ' + (days === 28 ? 'btn-primary' : 'btn-outline') + '" data-bi-days="28">28 يوماً</button>' +
             '<button type="button" class="btn btn-sm ' + (days === 90 ? 'btn-primary' : 'btn-outline') + '" data-bi-days="90">90 يوماً</button>' +
@@ -340,73 +377,6 @@
 
     renderDash();
   };
-
-  /* ==========================================================================
-     Smart Row Action Dropdown Menu (•••)
-     ========================================================================== */
-  let activeRowMenu = null;
-  function closeActiveRowMenu() {
-    if (activeRowMenu) {
-      activeRowMenu.remove();
-      activeRowMenu = null;
-    }
-  }
-  document.addEventListener('click', function (e) {
-    if (activeRowMenu && !activeRowMenu.contains(e.target) && !e.target.closest('.kx-dots-btn')) {
-      closeActiveRowMenu();
-    }
-  });
-  window.addEventListener('scroll', closeActiveRowMenu, true);
-
-  UI.openRowMenu = function (triggerBtn, items) {
-    closeActiveRowMenu();
-    const visibleItems = (items || []).filter(Boolean);
-    if (!visibleItems.length) return;
-
-    const menu = document.createElement('div');
-    menu.className = 'kx-row-dropdown';
-    menu.style.cssText =
-      'position:fixed;min-width:185px;background:var(--card,#ffffff);' +
-      'border:1px solid var(--border,#cbd5e1);border-radius:12px;' +
-      'box-shadow:0 16px 40px rgba(0,0,0,0.22);padding:6px;z-index:5000;';
-
-    visibleItems.forEach(function (it) {
-      if (it.divider) {
-        menu.appendChild(UI.el('<hr style="border:none;border-top:1px solid var(--border,#e2e8f0);margin:4px 0;">'));
-        return;
-      }
-      const btn = UI.el(
-        '<button type="button" class="btn btn-sm ' + (it.danger ? 'btn-danger-soft' : 'btn-outline') + '" ' +
-        'style="width:100%;justify-content:flex-start;border:none;margin-bottom:2px;font-weight:700;font-size:.82rem;">' +
-        (it.icon ? '<span style="margin-inline-end:6px;">' + it.icon + '</span>' : '') +
-        KX.esc(it.label) +
-        '</button>'
-      );
-      btn.onclick = function (ev) {
-        ev.stopPropagation();
-        closeActiveRowMenu();
-        if (it.onClick) it.onClick();
-      };
-      menu.appendChild(btn);
-    });
-
-    document.body.appendChild(menu);
-    const rect = triggerBtn.getBoundingClientRect();
-    const mRect = menu.getBoundingClientRect();
-    let top = rect.bottom + 5;
-    let left = rect.left;
-    if (top + mRect.height > window.innerHeight - 10) {
-      top = Math.max(10, rect.top - mRect.height - 5);
-    }
-    if (left + mRect.width > window.innerWidth - 10) {
-      left = window.innerWidth - mRect.width - 10;
-    }
-    if (left < 10) left = 10;
-    menu.style.top = top + 'px';
-    menu.style.left = left + 'px';
-    activeRowMenu = menu;
-  };
-
   /* ==========================================================================
      Collapsible Standard Search, Filter & Sort Bar (UI.filterBar)
      ========================================================================== */
