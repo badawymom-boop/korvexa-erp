@@ -1,189 +1,530 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" id="htmlRoot">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Korvexa Cloud ERP — منصة إدارة الأعمال السحابية للوطن العربي</title>
-  <meta name="description" content="منصة SaaS متعددة المشتركين: محاسبة، مخازن، مبيعات، HR وبصمة، أسطول، تسويق، موقع إلكتروني، ضرائب 22 دولة عربية وذكاء اصطناعي — جرب 14 يوم مجاناً.">
+  <title id="pageTitle">Korvexa Cloud ERP — الجيل الجديد لإدارة الأعمال السحابية</title>
+  <meta name="description" content="منصة ERP سحابية متكاملة متعددة اللغات والعملات: محاسبة، مخازن، مبيعات، HR وبصمة، أسطول، ضرائب 22 دولة وذكاء اصطناعي.">
   <link rel="icon" href="assets/logo-icon.png" type="image/png">
   <link rel="manifest" href="manifest.json">
-  <meta name="theme-color" content="#0b1120">
-  <link rel="stylesheet" href="css/fonts.css?v=11.1.1">
-  <link rel="stylesheet" href="css/korvexa.css?v=11.1.1">
+  <meta name="theme-color" content="#060b19">
+  <link rel="stylesheet" href="css/fonts.css?v=12.0">
+  <link rel="stylesheet" href="css/korvexa.css?v=12.0">
+  <style>
+    :root {
+      --kx-bg-deep: #060b19;
+      --kx-bg-card: rgba(15, 23, 42, 0.72);
+      --kx-border: rgba(148, 163, 184, 0.14);
+      --kx-primary: #10b981;
+      --kx-primary-glow: rgba(16, 185, 129, 0.28);
+      --kx-accent: #38bdf8;
+      --kx-gold: #f59e0b;
+      --kx-text: #f8fafc;
+      --kx-muted: #94a3b8;
+    }
+
+    body.landing {
+      background: radial-gradient(circle at 15% 10%, rgba(16, 185, 129, 0.12), transparent 38%),
+                  radial-gradient(circle at 85% 20%, rgba(56, 189, 248, 0.12), transparent 40%),
+                  var(--kx-bg-deep);
+      color: var(--kx-text);
+      font-family: 'Cairo', system-ui, -apple-system, sans-serif;
+      margin: 0;
+      overflow-x: hidden;
+    }
+
+    /* Navigation */
+    .kx-nav {
+      position: sticky; top: 0; z-index: 1000;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 5%;
+      background: rgba(6, 11, 25, 0.85);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--kx-border);
+    }
+    .kx-brand {
+      display: flex; align-items: center; gap: 10px;
+      text-decoration: none; color: #fff; font-size: 1.25rem; font-weight: 800;
+    }
+    .kx-brand img { height: 36px; }
+    .kx-brand span { color: var(--kx-primary); font-weight: 600; font-size: 0.9rem; }
+    .kx-nav-links { display: flex; gap: 26px; }
+    .kx-nav-links a {
+      color: var(--kx-muted); text-decoration: none; font-weight: 600; font-size: 0.95rem;
+      transition: color 0.2s;
+    }
+    .kx-nav-links a:hover { color: #fff; }
+    .kx-nav-actions { display: flex; align-items: center; gap: 12px; }
+
+    .lang-switch {
+      background: rgba(255,255,255,0.06); border: 1px solid var(--kx-border);
+      color: #fff; padding: 7px 13px; border-radius: 10px; cursor: pointer;
+      font-weight: 700; font-size: 0.85rem; transition: 0.2s;
+    }
+    .lang-switch:hover { border-color: var(--kx-primary); background: rgba(16,185,129,0.1); }
+
+    .btn-ghost {
+      color: #e2e8f0; text-decoration: none; padding: 9px 16px; border-radius: 10px;
+      border: 1px solid var(--kx-border); font-weight: 700; font-size: 0.9rem; transition: 0.2s;
+    }
+    .btn-ghost:hover { background: rgba(255,255,255,0.06); }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #fff; text-decoration: none; padding: 10px 20px; border-radius: 10px;
+      font-weight: 800; font-size: 0.92rem; box-shadow: 0 8px 24px var(--kx-primary-glow);
+      transition: transform 0.2s, box-shadow 0.2s; display: inline-flex; align-items: center; gap: 8px;
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 12px 30px rgba(16,185,129,0.4); }
+
+    /* Hero Section */
+    .kx-hero {
+      padding: 70px 5% 60px; max-width: 1320px; margin: 0 auto;
+      display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 48px; align-items: center;
+    }
+    .hero-pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.35);
+      color: #6ee7b7; padding: 6px 14px; border-radius: 99px; font-size: 0.84rem; font-weight: 700;
+      margin-bottom: 18px;
+    }
+    .kx-hero h1 {
+      font-size: clamp(2.1rem, 4vw, 3.3rem); line-height: 1.2; margin: 0 0 18px; font-weight: 900;
+    }
+    .kx-hero h1 .grad {
+      background: linear-gradient(90deg, #10b981, #38bdf8);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .kx-hero p { color: var(--kx-muted); font-size: 1.1rem; line-height: 1.7; margin-bottom: 28px; }
+    .hero-btns { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 36px; }
+    .hero-kpis {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+      border-top: 1px solid var(--kx-border); padding-top: 24px;
+    }
+    .hero-kpis div b { display: block; font-size: 1.5rem; color: #fff; font-weight: 900; }
+    .hero-kpis div span { font-size: 0.8rem; color: var(--kx-muted); }
+
+    /* Interactive Live Preview Card */
+    .live-mockup {
+      background: var(--kx-bg-card); border: 1px solid var(--kx-border);
+      border-radius: 20px; padding: 20px; backdrop-filter: blur(20px);
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.55);
+    }
+    .mockup-top {
+      display: flex; justify-content: space-between; align-items: center;
+      padding-bottom: 14px; border-bottom: 1px solid var(--kx-border); margin-bottom: 16px;
+    }
+    .dots { display: flex; gap: 6px; }
+    .dots i { width: 10px; height: 10px; border-radius: 50%; display: block; }
+    .mockup-curr {
+      background: rgba(56, 189, 248, 0.14); color: #7dd3fc; border: 1px solid rgba(56,189,248,0.3);
+      padding: 4px 10px; border-radius: 8px; font-size: 0.8rem; font-weight: 700; cursor: pointer;
+    }
+    .mockup-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+    .m-stat {
+      background: rgba(255,255,255,0.03); border: 1px solid var(--kx-border);
+      padding: 14px; border-radius: 14px;
+    }
+    .m-stat small { color: var(--kx-muted); font-size: 0.78rem; display: block; }
+    .m-stat strong { font-size: 1.25rem; color: #fff; display: block; margin-top: 4px; }
+    .m-stat em { font-style: normal; font-size: 0.75rem; color: var(--kx-primary); font-weight: 700; }
+    .m-ledger {
+      background: rgba(0,0,0,0.25); border-radius: 12px; padding: 12px; font-size: 0.82rem;
+    }
+    .m-row {
+      display: flex; justify-content: space-between; padding: 7px 0;
+      border-bottom: 1px dashed rgba(255,255,255,0.07);
+    }
+    .m-row:last-child { border-bottom: none; }
+
+    /* Sections */
+    .kx-sec { padding: 75px 5%; max-width: 1320px; margin: 0 auto; }
+    .sec-head { text-align: center; max-width: 720px; margin: 0 auto 48px; }
+    .sec-head h2 { font-size: 2rem; font-weight: 900; margin-bottom: 12px; }
+    .sec-head p { color: var(--kx-muted); font-size: 1.02rem; }
+
+    .modules-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 20px;
+    }
+    .mod-card {
+      background: var(--kx-bg-card); border: 1px solid var(--kx-border);
+      border-radius: 16px; padding: 24px; transition: 0.25s;
+    }
+    .mod-card:hover { transform: translateY(-4px); border-color: var(--kx-primary); }
+    .mod-ico {
+      width: 46px; height: 46px; border-radius: 12px; background: rgba(16,185,129,0.12);
+      display: flex; align-items: center; justify-content: center; font-size: 1.4rem; margin-bottom: 14px;
+    }
+    .mod-card h3 { margin: 0 0 8px; font-size: 1.1rem; }
+    .mod-card p { margin: 0; color: var(--kx-muted); font-size: 0.9rem; line-height: 1.6; }
+
+    /* Sectors */
+    .sectors-wrap {
+      display: flex; flex-wrap: wrap; justify-content: center; gap: 12px;
+    }
+    .sec-chip {
+      background: var(--kx-bg-card); border: 1px solid var(--kx-border);
+      padding: 10px 16px; border-radius: 12px; display: flex; align-items: center; gap: 8px;
+      font-weight: 700; font-size: 0.9rem;
+    }
+    .sec-chip b {
+      background: rgba(245, 158, 11, 0.15); color: #fbbf24;
+      padding: 2px 7px; border-radius: 6px; font-size: 0.76rem;
+    }
+
+    /* Pricing Controls */
+    .pricing-controls {
+      display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; margin-bottom: 36px;
+    }
+    .pill-group {
+      background: rgba(15, 23, 42, 0.9); border: 1px solid var(--kx-border);
+      padding: 5px; border-radius: 12px; display: inline-flex; gap: 4px;
+    }
+    .pill-btn {
+      background: transparent; border: none; color: var(--kx-muted);
+      padding: 8px 14px; border-radius: 8px; cursor: pointer; font-weight: 700; font-family: inherit;
+    }
+    .pill-btn.active { background: var(--kx-primary); color: #fff; }
+    .plans-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 22px;
+    }
+    .plan-card {
+      background: var(--kx-bg-card); border: 1px solid var(--kx-border);
+      border-radius: 20px; padding: 28px; position: relative; display: flex; flex-direction: column;
+    }
+    .plan-card.popular {
+      border: 2px solid var(--kx-primary);
+      box-shadow: 0 20px 50px rgba(16, 185, 129, 0.18);
+    }
+    .pop-tag {
+      position: absolute; top: -13px; inset-inline-end: 20px;
+      background: var(--kx-primary); color: #fff; padding: 4px 12px;
+      border-radius: 99px; font-size: 0.78rem; font-weight: 800;
+    }
+    .plan-price { font-size: 2.2rem; font-weight: 900; margin: 12px 0; color: #fff; }
+    .plan-price span { font-size: 0.9rem; color: var(--kx-muted); font-weight: 600; }
+    .plan-card ul { list-style: none; padding: 0; margin: 18px 0 24px; flex: 1; }
+    .plan-card ul li { padding: 7px 0; color: #cbd5e1; font-size: 0.9rem; display: flex; gap: 8px; }
+    .plan-card ul li::before { content: "✓"; color: var(--kx-primary); font-weight: 900; }
+
+    /* Compliance Strip */
+    .compliance-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 18px;
+    }
+    .comp-box {
+      background: rgba(255,255,255,0.03); border: 1px solid var(--kx-border);
+      border-radius: 16px; padding: 20px; text-align: center;
+    }
+
+    footer.kx-footer {
+      border-top: 1px solid var(--kx-border); padding: 45px 5%; text-align: center;
+      background: rgba(3, 7, 18, 0.8);
+    }
+
+    @media (max-width: 960px) {
+      .kx-hero { grid-template-columns: 1fr; text-align: center; }
+      .hero-btns, .hero-kpis { justify-content: center; }
+      .kx-nav-links { display: none; }
+    }
+  </style>
 </head>
 <body class="landing">
 
-  <nav class="lp-nav">
-    <a href="index.html" class="lp-brand"><img src="assets/logo-full-sm.png" alt="Korvexa"> <b>Korvexa</b> Cloud</a>
-    <div class="lp-links">
-      <a href="#modules">الوحدات</a>
-      <a href="#sectors">القطاعات</a>
-      <a href="#pricing">الأسعار</a>
-      <a href="#compliance">الامتثال الضريبي</a>
-      <a href="#ai">الذكاء الاصطناعي</a>
+  <!-- Navbar -->
+  <nav class="kx-nav">
+    <a href="index.html" class="kx-brand">
+      <img src="assets/logo-full-sm.png" alt="Korvexa">
+      <div>Korvexa <span>Cloud ERP</span></div>
+    </a>
+    <div class="kx-nav-links">
+      <a href="#modules" data-i18n="nav_modules">الوحدات</a>
+      <a href="#sectors" data-i18n="nav_sectors">القطاعات</a>
+      <a href="#pricing" data-i18n="nav_pricing">الباقات والأسعار</a>
+      <a href="#compliance" data-i18n="nav_tax">الامتثال الضريبي</a>
     </div>
-    <div class="lp-cta">
-      <a href="login.html" class="lp-ghost">تسجيل الدخول</a>
-      <a href="login.html" data-mode-signup class="lp-btn">ابدأ مجاناً 14 يوم</a>
+    <div class="kx-nav-actions">
+      <button class="lang-switch" id="btnLangToggle">EN 🌐</button>
+      <a href="login.html" class="btn-ghost" data-i18n="nav_login">دخول</a>
+      <a href="login.html?mode=signup" class="btn-primary" data-i18n="nav_start">ابدأ مجاناً</a>
     </div>
   </nav>
 
-  <header class="lp-hero">
-    <div class="lp-hero-inner">
-      <div class="lp-badge">🛰️ منصة SaaS متعددة المشتركين — فروع • مستخدمين • قطاعات</div>
-      <h1>نظام أعمالك كامل:<br><span>محاسبة • مخازن • بصمة ورواتب • أسطول • تسويق • موقع إلكتروني</span></h1>
-      <p class="lp-sub">منصة سحابية واحدة بديلة عن كل البرامج المساعدة — بامتثال ضريبي لـ22 دولة عربية، ذكاء اصطناعي مدمج، واشتراكات مرنة حسب المدة والمستخدمين والوحدات.</p>
-      <div class="lp-actions">
-        <a href="login.html" data-mode-signup class="lp-btn lp-lg">✨ ابدأ التجربة المجانية</a>
-        <a href="login.html" class="lp-ghost lp-lg">🏢 لدي كود منشأة — دخول</a>
+  <!-- Hero Section -->
+  <header class="kx-hero">
+    <div>
+      <div class="hero-pill" data-i18n="hero_badge">⚡ الجيل السحابي الجديد — متعدد الشركات والعملات واللغات</div>
+      <h1 data-i18n="hero_title">أدر أعمالك بدقة مالية مطلقة: <span class="grad">محاسبة، مخازن، مبيعات، وذكاء اصطناعي</span></h1>
+      <p data-i18n="hero_desc">منصة سحابية متكاملة مصممة لسوق العمل العربي والعالمي. اربط فروعك، أصدر فواتيرك الإلكترونية المتوافقة ضريبياً، وتابع أرباحك بأي عملة في لحظتها.</p>
+      <div class="hero-btns">
+        <a href="login.html?mode=signup" class="btn-primary" data-i18n="hero_cta1">✨ أنشئ منشأتك مجاناً (14 يوم)</a>
+        <a href="login.html" class="btn-ghost" data-i18n="hero_cta2">🏢 دخول مساحة العمل</a>
       </div>
-      <div class="lp-stats">
-        <div><b>22</b><span>دولة امتثال ضريبي</span></div>
-        <div><b>22</b><span>قطاع عربي جاهز</span></div>
-        <div><b>11</b><span>وحدة متكاملة</span></div>
-        <div><b>100%</b><span>تعمل Offline</span></div>
+      <div class="hero-kpis">
+        <div><b>22+</b><span data-i18n="kpi_tax">دولة امتثال ضريبي</span></div>
+        <div><b>100%</b><span data-i18n="kpi_cloud">قواعد بيانات معزولة</span></div>
+        <div><b>Multi</b><span data-i18n="kpi_curr">تعدد عملات ولغات</span></div>
+        <div><b>24/7</b><span data-i18n="kpi_sync">مزامنة سحابية حية</span></div>
+      </div>
+    </div>
+
+    <!-- Live Interactive ERP Preview -->
+    <div class="live-mockup">
+      <div class="mockup-top">
+        <div class="dots"><i style="background:#ef4444"></i><i style="background:#f59e0b"></i><i style="background:#10b981"></i></div>
+        <span style="font-size:0.8rem;color:#94a3b8;font-weight:700;">Korvexa Live Ledger v12</span>
+        <button class="mockup-curr" id="mockCurrBtn">العملة: EGP ⇄</button>
+      </div>
+      <div class="mockup-grid">
+        <div class="m-stat">
+          <small data-i18n="mock_rev">صافي مبيعات اليوم</small>
+          <strong id="mockRevVal">148,500 EGP</strong>
+          <em>▲ +18.4%</em>
+        </div>
+        <div class="m-stat">
+          <small data-i18n="mock_cash">السيولة بالخزينة والبنك</small>
+          <strong id="mockCashVal">620,900 EGP</strong>
+          <em data-i18n="mock_balanced">✓ ميزان المراجعة متزن</em>
+        </div>
+      </div>
+      <div class="m-ledger">
+        <div style="font-weight:800;margin-bottom:8px;color:#38bdf8;" data-i18n="mock_entries">أحدث القيود الآلية (قيد مزدوج):</div>
+        <div class="m-row"><span>#JE-1094 | فاتورة مبيعات ضريبية</span><b style="color:#10b981" id="mockLine1">+14,250 EGP</b></div>
+        <div class="m-row"><span>#JE-1093 | توريد مخزون رئيسي</span><b style="color:#f59e0b" id="mockLine2">-8,400 EGP</b></div>
+        <div class="m-row"><span>#JE-1092 | تحصيل عميل (تحويل دولي)</span><b style="color:#38bdf8" id="mockLine3">+2,500 USD</b></div>
       </div>
     </div>
   </header>
 
-  <section id="modules" class="lp-section">
-    <h2>كل ما تحتاجه منشأتك في منصة واحدة</h2>
-    <p class="lp-sect-sub">ودّع برامج البصمة المنفصلة وبرامج المرتبات وحركات السيارات — كل شيء متصل ومربوط بالمحاسبة تلقائياً</p>
-    <div class="lp-grid" id="lpModules"></div>
-  </section>
-
-  <section id="sectors" class="lp-section lp-alt">
-    <h2>22 قطاعاً عربياً جاهز بقالب خاص</h2>
-    <p class="lp-sect-sub">عند التسجيل بنقطتك، المنصة تضبط الفئات والتقارير ومؤشرات القطاع تلقائياً — والسعر يُحسب بمضاعف القطاع</p>
-    <div class="lp-sectors" id="lpSectors"></div>
-  </section>
-
-  <section id="pricing" class="lp-section">
-    <h2>اشتراك مرن: المدة × المستخدمين × الوحدات × القطاع</h2>
-    <p class="lp-sect-sub">خصم 5% ربع سنوي • 10% نصف سنوي • 20% سنوي — والقطاعات الأعلى ربحية لها مضاعف سعر أعلى (×1.5 عقارات، ×1.4 مقاولات وذهب...)</p>
-    <div class="lp-dur" id="lpDuration">
-      <button class="lp-dur-btn active" data-dur="m">شهري</button>
-      <button class="lp-dur-btn" data-dur="q">ربع سنوي <b>-5%</b></button>
-      <button class="lp-dur-btn" data-dur="h">نصف سنوي <b>-10%</b></button>
-      <button class="lp-dur-btn" data-dur="y">سنوي <b>-20%</b></button>
+  <!-- Modules -->
+  <section id="modules" class="kx-sec">
+    <div class="sec-head">
+      <h2 data-i18n="mod_title">منظومة متكاملة تغنيك عن تعدد البرامج</h2>
+      <p data-i18n="mod_sub">كل حركة بيع أو شراء أو مخزون تولّد قيدها المحاسبي وضريبتها تلقائياً دون تدخل يدوي</p>
     </div>
-    <div class="lp-plans" id="lpPlans"></div>
-    <div class="lp-note">💡 التسجيل يبدأ بتجربة مجانية 14 يوم بكل الوحدات، ثم يختار مالك المنصة خطتك. إضافة الموقع الإلكتروني +$5 شهرياً لأي خطة.</div>
+    <div class="modules-grid" id="lpModules"></div>
   </section>
 
-  <section id="compliance" class="lp-section lp-alt">
-    <h2>امتثال ضريبي حسب دولة كل مشترك</h2>
-    <p class="lp-sect-sub">فوترة إلكترونية ورموز QR متوافقة، وإقرار ضريبة مستخرج آلياً من دفتر اليومية المزدوج</p>
+  <!-- Sectors -->
+  <section id="sectors" class="kx-sec">
+    <div class="sec-head">
+      <h2 data-i18n="sec_title">قوالب جاهزة لأكثر من 22 قطاعاً تجارياً وصناعياً</h2>
+      <p data-i18n="sec_sub">اختر نشاطك عند التسجيل ليقوم النظام بتهيئة شجرة الحسابات والتقارير ومؤشرات الأداء فوراً</p>
+    </div>
+    <div class="sectors-wrap" id="lpSectors"></div>
   </section>
 
-  <section id="ai" class="lp-section">
-    <h2>🤖 ذكاء اصطناعي يعمل على جهازك — بدون إنترنت</h2>
-    <div class="lp-grid">
-      <div class="lp-card"><div class="lp-ico">🔮</div><b>توقع المبيعات</b><p>انحدار خطي على تاريخ مبيعاتك يقدّر الشهر القادم واتجاه النمو.</p></div>
-      <div class="lp-card"><div class="lp-ico">🧭</div><b>رؤى ذكية يومية</b><p>عملاء مميزون، أصناف راكدة، ذمم متأخرة، ومدى النقد — بضغطة واحدة.</p></div>
-      <div class="lp-card"><div class="lp-ico">💬</div><b>مساعد عربي</b><p>اسأل بالعربي: "أفضل عملائي؟" ويجيب بالأرقام من قاعدة بياناتك الحية.</p></div>
-      <div class="lp-card"><div class="lp-ico">⚠️</div><b>كشف الشواذ</b><p>ينبهك لارتفاع غير معتاد في المصروفات أو خطر نفاد مخزون قبل حدوثه.</p></div>
+  <!-- Pricing -->
+  <section id="pricing" class="kx-sec">
+    <div class="sec-head">
+      <h2 data-i18n="price_title">خطط اشتراك مرنة تناسب حجم أعمالك</h2>
+      <p data-i18n="price_sub">اختر مدة الاشتراك والعملة المناسبة لبلدك — ابدأ بـ 14 يوم تجربة مجانية شاملة كافة المزايا</p>
+    </div>
+
+    <div class="pricing-controls">
+      <div class="pill-group" id="lpDuration">
+        <button class="pill-btn active" data-dur="m">شهري</button>
+        <button class="pill-btn" data-dur="q">ربع سنوي (-5%)</button>
+        <button class="pill-btn" data-dur="h">نصف سنوي (-10%)</button>
+        <button class="pill-btn" data-dur="y">سنوي (-20%)</button>
+      </div>
+      <div class="pill-group" id="lpCurrency">
+        <button class="pill-btn active" data-curr="USD" data-rate="1" data-sym="$">USD ($)</button>
+        <button class="pill-btn" data-curr="EGP" data-rate="50" data-sym="ج.م ">EGP (ج.م)</button>
+        <button class="pill-btn" data-curr="SAR" data-rate="3.75" data-sym="ر.س ">SAR (ر.س)</button>
+        <button class="pill-btn" data-curr="AED" data-rate="3.67" data-sym="د.إ ">AED (د.إ)</button>
+      </div>
+    </div>
+
+    <div class="plans-grid" id="lpPlans"></div>
+  </section>
+
+  <!-- Tax Compliance -->
+  <section id="compliance" class="kx-sec">
+    <div class="sec-head">
+      <h2 data-i18n="tax_title">امتثال ضريبي وفوترة إلكترونية معتمدة</h2>
+      <p data-i18n="tax_sub">جاهز للربط الضريبي وإصدار فواتير QR Code واستخراج الإقرارات الضريبية بدقة محاسبية</p>
+    </div>
+    <div class="compliance-grid">
+      <div class="comp-box"><h3>🇪🇬 مصر (ETA)</h3><p style="color:var(--kx-muted);font-size:0.9rem;">منظومة الفاتورة الإلكترونية وضريبة القيمة المضافة 14% وضريبة الخصم والتحصيل.</p></div>
+      <div class="comp-box"><h3>🇸🇦 السعودية (ZATCA)</h3><p style="color:var(--kx-muted);font-size:0.9rem;">متوافق مع متطلبات الفوترة الإلكترونية (فاتورة) ورمز الاستجابة السريعة QR وضريبة 15%.</p></div>
+      <div class="comp-box"><h3>🇦🇪 الإمارات والخليج (FTA)</h3><p style="color:var(--kx-muted);font-size:0.9rem;">دعم كامل لضريبة القيمة المضافة 5% والتقارير الضريبية الموحدة لدول الخليج.</p></div>
+      <div class="comp-box"><h3>🌍 المعاملات الدولية</h3><p style="color:var(--kx-muted);font-size:0.9rem;">إصدار فواتير متعددة العملات وحساب فروق تقييم العملة تلقائياً في دفتر الأستاذ.</p></div>
     </div>
   </section>
 
-  <section class="lp-final">
-    <h2>جاهز لتشغيل منشأتك بالكامل؟</h2>
-    <p>أنشئ مساحة عملك الآن — تجربة 14 يوم بكل الوحدات، بدون بطاقة.</p>
-    <a href="login.html" data-mode-signup class="lp-btn lp-lg">✨ ابدأ مجاناً الآن</a>
-  </section>
-
-  <footer class="lp-footer">
-    <img src="assets/logo-full.png" alt="Korvexa" style="height:46px;">
-    <div class="lp-foot-links">
-      <a href="login.html">دخول المشتركين</a>
-      <a href="login.html" data-mode-signup>تسجيل منشأة جديدة</a>
-      <a href="app.html" id="lpAppLink" style="display:none;">النظام</a>
-      <a href="#pricing">الأسعار</a>
-      <a href="#compliance">الامتثال</a>
-    </div>
-    <div style="font-size:.72rem;color:#94a3b8;margin-top:12px;font-weight:600;">
-      Korvexa Cloud Platform v11 — قواعد بيانات مستقلة لكل مشترك • PBKDF2-SHA256 • PWA يعمل Offline
-    </div>
+  <!-- Footer -->
+  <footer class="kx-footer">
+    <img src="assets/logo-full.png" alt="Korvexa" style="height:44px;margin-bottom:14px;">
+    <p style="color:var(--kx-muted);font-size:0.88rem;max-width:600px;margin:0 auto 18px;" data-i18n="footer_desc">
+      Korvexa Cloud ERP — بنية سحابية معزولة لكل منشأة، تشفير بيانات متقدم، وتقارير مالية لحظية.
+    </p>
+    <div style="font-size:0.8rem;color:#64748b;">© 2026 Korvexa Cloud Platform. All Rights Reserved.</div>
   </footer>
 
-  <script src="js/kx-core.js?v=11.1.1"></script>
-  <script src="js/kx-ui.js?v=11.1.1"></script>
-  <script src="js/kx-tax.js?v=11.1.1"></script>
-  <script src="js/kx-saas.js?v=11.1.1"></script>
+  <script src="js/kx-core.js?v=12.0"></script>
+  <script src="js/kx-ui.js?v=12.0"></script>
+  <script src="js/kx-tax.js?v=12.0"></script>
+  <script src="js/kx-saas.js?v=12.0"></script>
   <script>
     (function () {
-      const S = KX.SAAS;
-
-      // modules grid
-      const modules = [
-        ['📒', 'محاسبة كاملة', 'دليل حسابات، قيد مزدوج، قوائم مالية وميزان مراجعة'],
-        ['📦', 'مخازن متعددة', 'WAC، كارت صنف، جرد وتحويلات وتنبيهات'],
-        ['🧾', 'مبيعات ونقاط بيع', 'فواتير، عروض، أوامر، POS حراري بباركود'],
-        ['🚚', 'مشتريات وموردون', 'دورة شراء كاملة ومرتجعات وكشوف حسابات'],
-        ['💰', 'خزينة وبنوك', 'سندات، مصروفات، تحويلات سيولة'],
-        ['👔', 'HR وبصمة ورواتب', 'ملفات، أجهزة بصمة وكشك مدمج، مسيرات بخصم الغياب تلقائياً'],
-        ['🚙', 'أسطول ومركبات', 'مركبات، سائقون، رحلات، وقود وصيانة مربوطة بالمحاسبة'],
-        ['📣', 'تسويق إلكتروني', 'حملات واتساب، أكواد خصم، برنامج ولاء ونقاط'],
-        ['🌐', 'موقع إلكتروني', 'ولّد موقع معرض منتجاتك وانشره مجاناً بضغطة زر'],
-        ['🏛️', 'ضرائب وفوترة إلكترونية', '22 دولة عربية: ETA، فاتورة ZATCA، FTA والإقرارات'],
-        ['🤖', 'ذكاء اصطناعي', 'توقع مبيعات، رؤى، ومساعد عربي — يعمل Offline'],
-        ['🔐', 'أمان وصلاحيات', 'أدوار، سجل تدقيق، نسخ احتياطي، عزل بيانات كامل']
-      ];
-      document.getElementById('lpModules').innerHTML = modules.map(function (m) {
-        return '<div class="lp-card"><div class="lp-ico">' + m[0] + '</div><b>' + m[1] + '</b><p>' + m[2] + '</p></div>';
-      }).join('');
-
-      // sectors
-      document.getElementById('lpSectors').innerHTML = S.SECTORS.map(function (s) {
-        return '<div class="lp-sector" title="مضاعف سعر القطاع: ×' + s.mult.toFixed(2) + '"><span>' + s.icon + '</span>' + s.name + '<b class="lp-mult">×' + s.mult.toFixed(2) + '</b></div>';
-      }).join('');
-
-      // plans — with billing-duration switcher (monthly / quarterly / semi-annual / yearly)
+      let lang = localStorage.getItem('kx_landing_lang') || 'ar';
       let curDur = 'm';
-      function durObj() { return S.DURATIONS.find(function (d) { return d.id === curDur; }) || S.DURATIONS[0]; }
+      let curCurr = { code: 'USD', rate: 1, sym: '$' };
+
+      const I18N = {
+        ar: {
+          dir: 'rtl', btn: 'EN 🌐',
+          nav_modules: 'الوحدات', nav_sectors: 'القطاعات', nav_pricing: 'الباقات والأسعار', nav_tax: 'الامتثال الضريبي',
+          nav_login: 'دخول', nav_start: 'ابدأ مجاناً',
+          hero_badge: '⚡ الجيل السحابي الجديد — متعدد الشركات والعملات واللغات',
+          hero_title: 'أدر أعمالك بدقة مالية مطلقة: <span class="grad">محاسبة، مخازن، مبيعات، وذكاء اصطناعي</span>',
+          hero_desc: 'منصة سحابية متكاملة مصممة لسوق العمل العربي والعالمي. اربط فروعك، أصدر فواتيرك الإلكترونية المتوافقة ضريبياً، وتابع أرباحك بأي عملة في لحظتها.',
+          hero_cta1: '✨ أنشئ منشأتك مجاناً (14 يوم)', hero_cta2: '🏢 دخول مساحة العمل',
+          kpi_tax: 'دولة امتثال ضريبي', kpi_cloud: 'قواعد بيانات معزولة', kpi_curr: 'تعدد عملات ولغات', kpi_sync: 'مزامنة سحابية حية',
+          mock_rev: 'صافي مبيعات اليوم', mock_cash: 'السيولة بالخزينة والبنك', mock_balanced: '✓ ميزان المراجعة متزن',
+          mock_entries: 'أحدث القيود الآلية (قيد مزدوج):',
+          mod_title: 'منظومة متكاملة تغنيك عن تعدد البرامج',
+          mod_sub: 'كل حركة بيع أو شراء أو مخزون تولّد قيدها المحاسبي وضريبتها تلقائياً دون تدخل يدوي',
+          sec_title: 'قوالب جاهزة لأكثر من 22 قطاعاً تجارياً وصناعياً',
+          sec_sub: 'اختر نشاطك عند التسجيل ليقوم النظام بتهيئة شجرة الحسابات والتقارير ومؤشرات الأداء فوراً',
+          price_title: 'خطط اشتراك مرنة تناسب حجم أعمالك',
+          price_sub: 'اختر مدة الاشتراك والعملة المناسبة لبلدك — ابدأ بـ 14 يوم تجربة مجانية شاملة كافة المزايا',
+          tax_title: 'امتثال ضريبي وفوترة إلكترونية معتمدة',
+          tax_sub: 'جاهز للربط الضريبي وإصدار فواتير QR Code واستخراج الإقرارات الضريبية بدقة محاسبية',
+          footer_desc: 'Korvexa Cloud ERP — بنية سحابية معزولة لكل منشأة، تشفير بيانات متقدم، وتقارير مالية لحظية.'
+        },
+        en: {
+          dir: 'ltr', btn: 'عربي 🌐',
+          nav_modules: 'Modules', nav_sectors: 'Industries', nav_pricing: 'Pricing', nav_tax: 'Tax Compliance',
+          nav_login: 'Sign In', nav_start: 'Start Free',
+          hero_badge: '⚡ Next-Gen Cloud ERP — Multi-Tenant, Multi-Currency & Multilingual',
+          hero_title: 'Run Your Business with Financial Precision: <span class="grad">Accounting, Inventory, POS & AI</span>',
+          hero_desc: 'An all-in-one cloud ERP built for Arab and global markets. Connect branches, issue tax-compliant e-invoices, and track real-time profits in any currency.',
+          hero_cta1: '✨ Start 14-Day Free Trial', hero_cta2: '🏢 Workspace Login',
+          kpi_tax: 'Tax Jurisdictions', kpi_cloud: 'Isolated Tenant DBs', kpi_curr: 'Multi-Currency & Lang', kpi_sync: 'Real-Time Cloud Sync',
+          mock_rev: "Today's Net Sales", mock_cash: 'Cash & Bank Liquidity', mock_balanced: '✓ Trial Balance Matched',
+          mock_entries: 'Latest Automated Double-Entries:',
+          mod_title: 'One Unified Platform Instead of Fragmented Tools',
+          mod_sub: 'Every sale, purchase, or stock movement automatically generates its journal entry and tax record.',
+          sec_title: 'Tailored Templates for 22+ Commercial & Industrial Sectors',
+          sec_sub: 'Select your business sector during signup to auto-configure your Chart of Accounts and KPIs.',
+          price_title: 'Flexible Plans Built to Scale With You',
+          price_sub: 'Switch billing cycle and local currency — start with a full-featured 14-day free trial.',
+          tax_title: 'Certified Tax Compliance & E-Invoicing',
+          tax_sub: 'Ready for ETA (Egypt), ZATCA (Saudi Arabia), FTA (UAE) with automated VAT returns.',
+          footer_desc: 'Korvexa Cloud ERP — Strict tenant data isolation, enterprise encryption, and live financial reporting.'
+        }
+      };
+
+      const modulesData = [
+        ['📒', 'محاسبة مالية متكاملة', 'Full Double-Entry Accounting', 'دليل حسابات مرن، قيود يومية آلية، ميزان مراجعة، وقائمة دخل وميزانية لحظية.', 'Flexible COA, automated journal entries, trial balance, P&L, and balance sheet.'],
+        ['📦', 'إدارة المخازن والفروع', 'Multi-Warehouse Inventory', 'تتبع الكميات، متوسط التكلفة المرجح (WAC)، الجرد، والتحويلات بين الفروع.', 'Stock tracking, weighted average cost, stocktakes, and inter-branch transfers.'],
+        ['🧾', 'المبيعات ونقاط البيع POS', 'Sales & Cloud POS', 'فواتير ضريبية، عروض أسعار، وواجهة كاشير سريعة تدعم الباركود والعملات المتعددة.', 'Tax invoices, quotations, and fast barcode POS supporting multiple currencies.'],
+        ['🚚', 'المشتريات والموردين', 'Purchases & Suppliers', 'أوامر شراء، فواتير موردين، مرتجعات، وكشوف حسابات تفصيلية بالعملة المحلية والأجنبية.', 'Purchase orders, vendor bills, returns, and multi-currency statements.'],
+        ['💰', 'الخزينة والبنوك', 'Treasury & Banking', 'إدارة الصناديق والحسابات البنكية، سندات القبض والصرف، وتسوية العهد.', 'Cash boxes, bank accounts, payment vouchers, and custody settlements.'],
+        ['👔', 'الموارد البشرية والرواتب', 'HR, Attendance & Payroll', 'ملفات الموظفين، الحضور والانصراف، ومسيرات الرواتب المربوطة بالقيود المحاسبية.', 'Employee records, attendance tracking, and payroll integrated with accounting.'],
+        ['🚙', 'إدارة الأسطول والمركبات', 'Fleet Management', 'متابعة المركبات، السائقين، استهلاك الوقود، والصيانة الدورية وتكلفتها.', 'Track vehicles, drivers, fuel logs, and maintenance expenses.'],
+        ['🤖', 'مساعد الذكاء الاصطناعي', 'Built-in Financial AI', 'تحليل المبيعات، تنبيهات المخزون الراكد، وتوقعات التدفقات النقدية.', 'Sales forecasting, dead-stock alerts, and cash-flow insights.']
+      ];
+
+      function applyLanguage() {
+        const t = I18N[lang];
+        const root = document.getElementById('htmlRoot');
+        root.lang = lang;
+        root.dir = t.dir;
+        document.getElementById('btnLangToggle').textContent = t.btn;
+
+        document.querySelectorAll('[data-i18n]').forEach(el => {
+          const key = el.getAttribute('data-i18n');
+          if (t[key]) el.innerHTML = t[key];
+        });
+
+        // Render Modules
+        document.getElementById('lpModules').innerHTML = modulesData.map(m => `
+          <div class="mod-card">
+            <div class="mod-ico">${m[0]}</div>
+            <h3>${lang === 'ar' ? m[1] : m[2]}</h3>
+            <p>${lang === 'ar' ? m[3] : m[4]}</p>
+          </div>
+        `).join('');
+
+        // Render Sectors from KX.SAAS if available
+        if (window.KX && KX.SAAS && KX.SAAS.SECTORS) {
+          document.getElementById('lpSectors').innerHTML = KX.SAAS.SECTORS.map(s => `
+            <div class="sec-chip"><span>${s.icon}</span> ${s.name} <b>×${s.mult.toFixed(2)}</b></div>
+          `).join('');
+        }
+
+        renderPlans();
+      }
+
       function renderPlans() {
-        const d = durObj();
-        document.getElementById('lpPlans').innerHTML = S.PLANS.filter(function (p) { return p.id !== 'trial'; }).map(function (p) {
-          const perMonth = Math.round(p.monthlyUSD * (1 - d.disc));
-          const periodTotal = perMonth * d.months;
-          return '<div class="lp-plan' + (p.popular ? ' popular' : '') + '" style="--pc:' + p.color + ';">' +
-            (p.popular ? '<div class="lp-pop">الأكثر اختياراً</div>' : '') +
-            '<h3>' + p.name + '</h3><div class="lp-price">$' + perMonth + '<span>/شهر' + (d.disc > 0 ? ' — تُدفع $' + periodTotal + ' ' + d.label : '') + '</span></div>' +
-            '<div class="lp-pdesc">' + p.desc + '</div>' +
-            '<ul>' + p.features.map(function (f) { return '<li>' + f + '</li>'; }).join('') + '</ul>' +
-            '<div class="lp-plimits">👤 ' + p.users + ' مستخدم &nbsp;•&nbsp; 🏬 ' + p.branches + ' فرع</div>' +
-            '<a href="login.html?mode=signup" class="lp-btn" style="width:100%;justify-content:center;">ابدأ بالتجربة المجانية</a></div>';
+        if (!window.KX || !KX.SAAS) return;
+        const S = KX.SAAS;
+        const d = S.DURATIONS.find(x => x.id === curDur) || S.DURATIONS[0];
+        document.getElementById('lpPlans').innerHTML = S.PLANS.filter(p => p.id !== 'trial').map(p => {
+          const usdMonth = Math.round(p.monthlyUSD * (1 - d.disc));
+          const localMonth = Math.round(usdMonth * curCurr.rate);
+          return `
+            <div class="plan-card ${p.popular ? 'popular' : ''}">
+              ${p.popular ? `<div class="pop-tag">${lang === 'ar' ? 'الأكثر طلباً' : 'Most Popular'}</div>` : ''}
+              <h3 style="margin:0;font-size:1.3rem;">${p.name}</h3>
+              <div class="plan-price">${curCurr.sym}${localMonth.toLocaleString()}<span> / ${lang === 'ar' ? 'شهرياً' : 'mo'}</span></div>
+              <p style="color:var(--kx-muted);font-size:0.88rem;margin:0;">${p.desc}</p>
+              <ul>${p.features.map(f => `<li>${f}</li>`).join('')}</ul>
+              <a href="login.html?mode=signup&plan=${p.id}" class="btn-primary" style="justify-content:center;">
+                ${lang === 'ar' ? 'ابدأ التجربة المجانية' : 'Start Free Trial'}
+              </a>
+            </div>
+          `;
         }).join('');
       }
-      renderPlans();
-      document.querySelectorAll('#lpDuration .lp-dur-btn').forEach(function (b) {
-        b.onclick = function () {
-          document.querySelectorAll('#lpDuration .lp-dur-btn').forEach(function (x) { x.classList.remove('active'); });
-          b.classList.add('active');
-          curDur = b.getAttribute('data-dur');
+
+      // Language Toggle
+      document.getElementById('btnLangToggle').onclick = () => {
+        lang = lang === 'ar' ? 'en' : 'ar';
+        localStorage.setItem('kx_landing_lang', lang);
+        applyLanguage();
+      };
+
+      // Duration Switcher
+      document.querySelectorAll('#lpDuration .pill-btn').forEach(btn => {
+        btn.onclick = () => {
+          document.querySelectorAll('#lpDuration .pill-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          curDur = btn.dataset.dur;
           renderPlans();
         };
       });
 
-      // signup links open the signup tab directly
-      document.querySelectorAll('[data-mode-signup]').forEach(function (a) {
-        a.href = 'login.html?mode=signup';
-      });
-
-      // if already logged in as tenant, show app link
-      try {
-        const raw = JSON.parse(localStorage.getItem(KX.SESSION_KEY) || sessionStorage.getItem(KX.SESSION_KEY) || 'null');
-        if (raw && raw.token) document.getElementById('lpAppLink').style.display = '';
-      } catch (e) { /* noop */ }
-
-      // smooth scroll
-      document.querySelectorAll('a[href^="#"]').forEach(function (a) {
-        a.onclick = function (e) {
-          const id = a.getAttribute('href').slice(1);
-          const el = document.getElementById(id);
-          if (el) { e.preventDefault(); el.scrollIntoView({ behavior: 'smooth' }); }
+      // Currency Switcher
+      document.querySelectorAll('#lpCurrency .pill-btn').forEach(btn => {
+        btn.onclick = () => {
+          document.querySelectorAll('#lpCurrency .pill-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          curCurr = { code: btn.dataset.curr, rate: parseFloat(btn.dataset.rate), sym: btn.dataset.sym };
+          renderPlans();
         };
       });
+
+      // Mockup Interactive Currency Toggle
+      const mockCurrencies = [
+        { code: 'EGP', rev: '148,500 EGP', cash: '620,900 EGP', l1: '+14,250 EGP', l2: '-8,400 EGP' },
+        { code: 'SAR', rev: '11,135 SAR', cash: '46,560 SAR', l1: '+1,068 SAR', l2: '-630 SAR' },
+        { code: 'USD', rev: '$2,970 USD', cash: '$12,418 USD', l1: '+$285 USD', l2: '-$168 USD' }
+      ];
+      let mockIdx = 0;
+      document.getElementById('mockCurrBtn').onclick = () => {
+        mockIdx = (mockIdx + 1) % mockCurrencies.length;
+        const m = mockCurrencies[mockIdx];
+        document.getElementById('mockCurrBtn').textContent = (lang === 'ar' ? 'العملة: ' : 'Currency: ') + m.code + ' ⇄';
+        document.getElementById('mockRevVal').textContent = m.rev;
+        document.getElementById('mockCashVal').textContent = m.cash;
+        document.getElementById('mockLine1').textContent = m.l1;
+        document.getElementById('mockLine2').textContent = m.l2;
+      };
+
+      applyLanguage();
     })();
   </script>
 </body>
