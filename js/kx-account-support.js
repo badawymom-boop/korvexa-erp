@@ -1,10 +1,10 @@
 /* ============================================================================
-   Korvexa Cloud ERP v16.0 — Server-Synced 10-Min Support PIN & Account Console
+   Korvexa Cloud ERP v17.8 — Server-Synced 10-Min Support PIN & Account Console
    Full Replacement:
+   - Replaces "Chart of Accounts" button with full "Subscription & Billing Console"
+   - Anchors User Dropdown dynamically right beneath the User Profile Chip
    - Updates Topbar Support PIN & Account ID live every second
-   - Renders full Daftra-style User Dropdown (Support PIN, Account ID, Change Email,
-     Change Password, Account Info, Renew Subscription, Logout)
-   - Full Account Info & Quota Progress Bars Page
+   - Full Account Info, Billing History & Quota Progress Bars Page
    ============================================================================ */
 (function () {
   'use strict';
@@ -81,7 +81,6 @@
   Support.initUserDropdown = async function () {
     await Support.syncPinFromServer();
 
-    // Update topbar live badge immediately
     function refreshTopBadge() {
       const pinEl = document.getElementById('topPinVal');
       const accEl = document.getElementById('topAccVal');
@@ -105,11 +104,23 @@
     const menu = document.createElement('div');
     menu.id = 'kxUserDropdown';
     menu.style.cssText =
-      'position:fixed;top:62px;inset-inline-end:18px;width:270px;' +
+      'position:fixed;top:62px;left:20px;width:275px;' +
       'background:var(--card,#ffffff);border:1px solid var(--border,#e2e8f0);' +
       'border-radius:14px;box-shadow:0 20px 50px rgba(0,0,0,0.22);' +
       'padding:14px;z-index:4000;display:none;font-family:inherit;';
     document.body.appendChild(menu);
+
+    function positionMenuUnderChip() {
+      const rect = chip.getBoundingClientRect();
+      const menuW = 275;
+      let leftPos = rect.left;
+      if (leftPos + menuW > window.innerWidth - 12) {
+        leftPos = window.innerWidth - menuW - 12;
+      }
+      if (leftPos < 12) leftPos = 12;
+      menu.style.top = (rect.bottom + 8) + 'px';
+      menu.style.left = leftPos + 'px';
+    }
 
     function renderMenu() {
       const accNo = Support.getAccountNo();
@@ -135,7 +146,7 @@
           '<button type="button" class="btn btn-outline" id="ddChangeEmail" style="justify-content:flex-start;border:none;width:100%;">✉️ تغيير البريد الإلكتروني</button>' +
           '<button type="button" class="btn btn-outline" id="ddChangePass" style="justify-content:flex-start;border:none;width:100%;">🔐 تغيير كلمة المرور</button>' +
           '<button type="button" class="btn btn-outline" id="ddSettings" style="justify-content:flex-start;border:none;width:100%;">⚙️ إعدادات المنشأة والفريق</button>' +
-          '<button type="button" class="btn btn-outline" id="ddRenewSub" style="justify-content:flex-start;border:none;width:100%;color:var(--green);">💳 تجديد الاشتراك</button>' +
+          '<button type="button" class="btn btn-outline" id="ddRenewSub" style="justify-content:flex-start;border:none;width:100%;color:var(--green);">💳 إدارة الاشتراك والفوترة</button>' +
           '<hr style="border:none;border-top:1px solid var(--border,#e2e8f0);margin:6px 0;">' +
           '<button type="button" class="btn btn-danger-soft" id="ddLogout" style="justify-content:flex-start;width:100%;">⏻ تسجيل الخروج</button>' +
         '</div>';
@@ -149,14 +160,13 @@
       document.getElementById('ddChangeEmail').onclick = function () { menu.style.display = 'none'; if (KX.App.openMyProfileModal) KX.App.openMyProfileModal(false); };
       document.getElementById('ddChangePass').onclick = function () { menu.style.display = 'none'; if (KX.App.openMyProfileModal) KX.App.openMyProfileModal(false); };
       document.getElementById('ddSettings').onclick = function () { menu.style.display = 'none'; KX.App.navigate('settings'); };
-      document.getElementById('ddRenewSub').onclick = function () { menu.style.display = 'none'; KX.App.navigate('account_info'); };
+      document.getElementById('ddRenewSub').onclick = function () { menu.style.display = 'none'; Support.openSubscriptionModal(); };
       document.getElementById('ddLogout').onclick = function () {
         if (KX.Cloud) KX.Cloud.logoutUser();
         KX.Auth.logout();
       };
     }
 
-    // Live 1-second ticker for both Topbar Badge and Open Dropdown
     setInterval(async function () {
       const curWin = Math.floor(Date.now() / (10 * 60 * 1000));
       if (curWin !== cachedWindow) await Support.syncPinFromServer();
@@ -164,7 +174,6 @@
       if (menu.style.display === 'block') renderMenu();
     }, 1000);
 
-    // Override chip click cleanly so it toggles our dropdown
     chip.addEventListener('click', async function (e) {
       if (e.target && e.target.id === 'btnLogout') return;
       e.stopImmediatePropagation();
@@ -172,16 +181,73 @@
         menu.style.display = 'none';
       } else {
         await Support.syncPinFromServer();
+        positionMenuUnderChip();
         renderMenu();
         menu.style.display = 'block';
       }
     }, true);
+
+    window.addEventListener('resize', function () {
+      if (menu.style.display === 'block') positionMenuUnderChip();
+    });
 
     document.addEventListener('click', function (e) {
       if (!menu.contains(e.target) && !chip.contains(e.target)) {
         menu.style.display = 'none';
       }
     });
+  };
+
+  /* Subscription & Billing Modal (Replaces Chart of Accounts Link) */
+  Support.openSubscriptionModal = function () {
+    const sb = KX.Cloud && KX.Cloud.getSession();
+    const tenant = (sb && sb.tenant) || {};
+    const accNo = Support.getAccountNo();
+    const curPlan = (tenant.plan || 'Trial').toUpperCase();
+    const expDate = tenant.plan_expires_at ? KX.dateAr(tenant.plan_expires_at) : 'نشط';
+
+    const m = UI.modal({
+      title: '💳 لوحة إدارة اشتراك المنشأة والفوترة — حساب #' + accNo,
+      body:
+        '<div style="background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.3);border-radius:12px;padding:14px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">' +
+          '<div><div class="form-hint">الباقة الحالية</div><b style="font-size:1.15rem;color:var(--primary);">' + KX.esc(curPlan) + '</b></div>' +
+          '<div><div class="form-hint">تاريخ الانتهاء / التجديد</div><b>' + expDate + '</b></div>' +
+          '<div><div class="form-hint">حالة الاشتراك</div><span class="badge green">ساري ومفعّل</span></div>' +
+        '</div>' +
+        '<div class="form-grid" style="margin-bottom:12px;">' +
+          '<div class="form-group"><label>اختر الباقة المطلوبة</label>' +
+            '<select class="form-control" id="subPlanPick">' +
+              '<option value="basic">الباقة الأساسية (Basic — 3 مستخدمين)</option>' +
+              '<option value="pro" selected>الباقة الاحترافية (Pro — 10 مستخدمين)</option>' +
+              '<option value="business">باقة الأعمال (Business — 25 مستخدماً)</option>' +
+              '<option value="enterprise">الباقة المؤسسية (Enterprise — 100 مستخدم)</option>' +
+            '</select>' +
+          '</div>' +
+          '<div class="form-group"><label>مدة الاشتراك</label>' +
+            '<select class="form-control" id="subDurPick">' +
+              '<option value="1">شهر واحد</option>' +
+              '<option value="3">3 أشهر (خصم 5%)</option>' +
+              '<option value="12" selected>سنة كاملة (خصم 20% — الأوفر)</option>' +
+            '</select>' +
+          '</div>' +
+        '</div>' +
+        '<div class="form-group" style="margin-bottom:14px;"><label>وسيلة الدفع المفضلة</label>' +
+          '<select class="form-control" id="subPayMethod">' +
+            '<option value="card">💳 بطاقة ائتمان / مدى / فيزا</option>' +
+            '<option value="bank">🏦 تحويل بنكي مباشر</option>' +
+            '<option value="wallet">📱 محفظة إلكترونية / إنستاباي</option>' +
+          '</select>' +
+        '</div>' +
+        '<button type="button" class="btn btn-green" id="btnSubmitSubReq" style="width:100%;padding:11px;font-weight:800;">✅ تأكيد طلب التجديد / الترقية</button>',
+      footer: false
+    });
+
+    document.getElementById('btnSubmitSubReq').onclick = function () {
+      const plan = document.getElementById('subPlanPick').value.toUpperCase();
+      const dur = document.getElementById('subDurPick').value;
+      UI.toast('تم إرسال طلب تجديد/ترقية الباقة (' + plan + ' لمدة ' + dur + ' شهر) لحساب #' + accNo + ' بنجاح!', 'success');
+      m.close();
+    };
   };
 
   /* صفحة "معلومات الحساب واستهلاك الباقة" */
@@ -219,7 +285,7 @@
           '<div class="form-hint" style="margin-bottom:14px;">تنتهي في: <b>' + expDate + '</b></div>' +
           '<div class="flex-row" style="gap:10px;">' +
             '<button class="btn btn-green" id="aiUpgradeBtn">⬆️ ترقية وتجديد الباقة</button>' +
-            '<button class="btn btn-outline" id="aiCoaBtn">🌳 لوحة الحسابات</button>' +
+            '<button class="btn btn-outline" id="aiBillingBtn">💳 إدارة الاشتراك والفوترة</button>' +
           '</div>' +
         '</div>' +
         '<div class="card">' +
@@ -270,8 +336,8 @@
       UI.download('korvexa-backup-' + accNo + '-' + KX.today() + '.json', JSON.stringify(data, null, 2), 'application/json');
       UI.toast('تم تنزيل نسخة احتياطية كاملة للمنشأة', 'success');
     };
-    document.getElementById('aiCoaBtn').onclick = function () { KX.App.navigate('coa'); };
-    document.getElementById('aiUpgradeBtn').onclick = function () { UI.toast('تم إرسال طلب ترقية/تجديد الباقة لإدارة المنصة', 'info'); };
+    document.getElementById('aiBillingBtn').onclick = function () { Support.openSubscriptionModal(); };
+    document.getElementById('aiUpgradeBtn').onclick = function () { Support.openSubscriptionModal(); };
     quotaCard.querySelectorAll('[data-addon]').forEach(function (b) {
       b.onclick = function () { UI.toast('تم تسجيل طلب زيادة (' + b.getAttribute('data-addon') + ') لحسابك #' + accNo, 'success'); };
     });
