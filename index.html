@@ -343,7 +343,7 @@
       </div>
     </div>
   </header>
-  <!-- Core ERP Modules Section -->
+    <!-- Core ERP Modules Section -->
   <section class="kx-sec" id="modules">
     <div class="sec-head">
       <h2 data-i18n="sec_m_t">منظومة برمجية متكاملة تغطي كافة إدارات منشأتك</h2>
@@ -401,13 +401,148 @@
     </div>
   </section>
 
-  <!-- Clean Public Footer (No Admin Portal Link Exposed) -->
-  <footer class="kx-foot">
-    <div>© 2026 <b>Korvexa Cloud ERP</b> — <span data-i18n="ft_rights">جميع الحقوق محفوظة</span></div>
-    <div style="display:flex;gap:18px;">
-      <a href="login.html" data-i18n="nav_login">تسجيل الدخول</a>
-      <a href="login.html?mode=signup" data-i18n="nav_signup">إنشاء حساب جديد</a>
-      <a href="#pricing" data-i18n="nav_price">الأسعار</a>
+  <!-- Enterprise Mega-Footer (Daftra-Style 4-Column Directory) -->
+  <style>
+    .mega-footer {
+      background: #040811;
+      border-top: 1px solid rgba(56, 189, 248, 0.18);
+      padding: 64px 6% 28px;
+      color: #cbd5e1;
+      font-size: 0.86rem;
+    }
+    .mf-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr 1.35fr 1fr;
+      gap: 32px;
+      padding-bottom: 42px;
+      border-bottom: 1px solid var(--border);
+    }
+    .mf-col h4 {
+      color: #ffffff;
+      font-size: 0.98rem;
+      font-weight: 900;
+      margin-bottom: 14px;
+      padding-bottom: 8px;
+      border-bottom: 2px solid rgba(16, 185, 129, 0.35);
+      display: inline-block;
+    }
+    .mf-links {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .mf-links.two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px 14px;
+    }
+    .mf-links a {
+      color: #94a3b8;
+      font-weight: 600;
+      font-size: 0.82rem;
+      transition: color 0.15s, transform 0.15s;
+      display: inline-block;
+    }
+    .mf-links a:hover {
+      color: var(--primary);
+    }
+    .mf-comp-box {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 14px;
+    }
+    .mf-badge {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #e2e8f0;
+    }
+    .mf-badge span { font-size: 1.1rem; }
+    .mf-bottom {
+      padding-top: 22px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      color: #64748b;
+      font-size: 0.82rem;
+    }
+    @media (max-width: 1024px) {
+      .mf-grid { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 640px) {
+      .mf-grid { grid-template-columns: 1fr; }
+      .mf-links.two-col { grid-template-columns: 1fr; }
+    }
+  </style>
+
+  <footer class="mega-footer">
+    <div class="mf-grid">
+      <!-- Column 1: Brand & Regional Tax Compliance Badges -->
+      <div class="mf-col">
+        <a href="index.html" class="kx-brand" style="margin-bottom:12px;">
+          <img src="assets/logo-icon.png" alt="Korvexa">
+          <div>Korvexa <span>Cloud ERP</span></div>
+        </a>
+        <p style="color:#94a3b8;font-size:.83rem;line-height:1.7;" data-i18n="mf_about">
+          منصة سحابية متكاملة لإدارة الأعمال والمحاسبة والمخزون والموارد البشرية في الوطن العربي، مدعومة بالذكاء الاصطناعي وتقارير ذكاء الأعمال.
+        </p>
+        <div class="mf-comp-box">
+          <div class="mf-badge"><span>🇸🇦</span> <span data-i18n="comp_sa">متوافق مع هيئة الزكاة والضريبة (ZATCA)</span></div>
+          <div class="mf-badge"><span>🇪🇬</span> <span data-i18n="comp_eg">متوافق مع الفاتورة الإلكترونية المصرية (ETA)</span></div>
+          <div class="mf-badge"><span>🇦🇪</span> <span data-i18n="comp_ae">متوافق مع الهيئة الاتحادية للضرائب (FTA)</span></div>
+          <div class="mf-badge"><span>🛡️</span> <span data-i18n="comp_sec">تشفير بنكي وعزل بيانات سحابي كامل</span></div>
+        </div>
+      </div>
+
+      <!-- Column 2: Programs & Modules -->
+      <div class="mf-col">
+        <h4 data-i18n="mf_col_prog">البرامج والأنظمة</h4>
+        <ul class="mf-links" id="mfModulesList"></ul>
+      </div>
+
+      <!-- Column 3: All 22 Arab Business Sectors (2-Column Grid) -->
+      <div class="mf-col">
+        <h4 data-i18n="mf_col_sec">مجالات العمل والقطاعات</h4>
+        <ul class="mf-links two-col" id="mfSectorsList"></ul>
+      </div>
+
+      <!-- Column 4: Quick Start, Support & Contact -->
+      <div class="mf-col">
+        <h4 data-i18n="mf_col_help">ابدأ الآن والمساعدة</h4>
+        <ul class="mf-links" style="margin-bottom:18px;">
+          <li><a href="login.html?mode=signup" data-i18n="mf_trial">🚀 إنشاء حساب تجريبي (14 يوماً مجاناً)</a></li>
+          <li><a href="login.html" data-i18n="nav_login">🔐 تسجيل الدخول لمساحة العمل</a></li>
+          <li><a href="#pricing" data-i18n="mf_calc">🧮 حاسبة الباقات بالعملات المحلية</a></li>
+          <li><a href="#addons" data-i18n="nav_addons">🔌 الخدمات والربط البرمجي API</a></li>
+          <li><a href="#modules" data-i18n="mf_rep">📊 مركز الـ 151 تقريراً محورياً</a></li>
+        </ul>
+
+        <h4 data-i18n="mf_col_contact">تواصل معنا</h4>
+        <div style="color:#94a3b8;font-size:.82rem;display:flex;flex-direction:column;gap:6px;">
+          <div>📧 support@korvexa.com</div>
+          <div data-i18n="mf_loc">📍 القاهرة • الرياض • دبي</div>
+          <div style="color:#34d399;font-weight:700;" data-i18n="mf_sup">🟢 دعم فني سحابي على مدار الساعة</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="mf-bottom">
+      <div>© 2026 <b>Korvexa Cloud ERP</b> — <span data-i18n="ft_rights">جميع الحقوق محفوظة</span></div>
+      <div style="display:flex;gap:18px;">
+        <a href="#modules" data-i18n="nav_feat">المزايا</a>
+        <a href="#pricing" data-i18n="nav_price">الأسعار</a>
+        <a href="login.html" data-i18n="nav_login">تسجيل الدخول</a>
+      </div>
     </div>
   </footer>
 
@@ -434,7 +569,7 @@
         { ico: '🤖', arT: 'الفاتورة الإلكترونية والذكاء الاصطناعي', arD: 'امتثال ضريبي للدول العربية (ZATCA / ETA / FTA) مع 151 تقريراً محورياً ومساعد ذكي.', enT: 'E-Invoicing, AI & 151 BI Reports', enD: 'Tax compliance across Arab countries, 151 pivot reports, and AI business assistant.' }
       ];
 
-      // 2. Comprehensive Arab Business Sectors (Used in Navbar Dropdown & Pricing Calculator)
+      // 2. Comprehensive Arab Business Sectors
       const SECTORS = [
         { id: 'retail', emo: '🛒', mult: 1.0, arN: 'التجزئة والسوبر ماركت', arD: 'باركود وكاشير POS متعدد الفروع', enN: 'Retail & Supermarkets', enD: 'Multi-branch barcode POS & fast checkout' },
         { id: 'trading', emo: '📦', mult: 1.0, arN: 'التجارة العامة والجملة', arD: 'إدارة المخازن والبيع بالآجل وحدود الائتمان', enN: 'Wholesale & General Trading', enD: 'Bulk warehouses, credit sales & limits' },
@@ -461,6 +596,7 @@
       ];
 
       function renderDynamicCatalogs() {
+        // Navbar Mega Dropdowns
         document.getElementById('megaModulesHost').innerHTML = MODULES.map(function (m) {
           return '<a href="#modules" class="mega-item"><div class="mega-ico">' + m.ico + '</div><div><b>' +
             (currentLang === 'en' ? m.enT : m.arT) + '</b><small>' +
@@ -473,12 +609,23 @@
             (currentLang === 'en' ? s.enD : s.arD) + '</small></div></a>';
         }).join('');
 
+        // Modules Cards Grid
         document.getElementById('modulesGridHost').innerHTML = MODULES.map(function (m) {
           return '<div class="f-card"><div class="f-ico">' + m.ico + '</div><h3>' +
             (currentLang === 'en' ? m.enT : m.arT) + '</h3><p>' +
             (currentLang === 'en' ? m.enD : m.arD) + '</p></div>';
         }).join('');
 
+        // Mega-Footer Directories
+        document.getElementById('mfModulesList').innerHTML = MODULES.map(function (m) {
+          return '<li><a href="#modules">' + (currentLang === 'en' ? m.enT : m.arT) + '</a></li>';
+        }).join('');
+
+        document.getElementById('mfSectorsList').innerHTML = SECTORS.map(function (s) {
+          return '<li><a href="#pricing" data-pick-sec="' + s.id + '">' + (currentLang === 'en' ? s.enN : s.arN) + '</a></li>';
+        }).join('');
+
+        // Pricing Sector Dropdown
         const secSel = document.getElementById('calcSector');
         const prevVal = secSel.value;
         secSel.innerHTML = SECTORS.map(function (s) {
@@ -612,6 +759,20 @@
           bill_m: 'دفع شهري', bill_y: 'دفع سنوي', save_20: 'وفر 20%',
           sec_a_t: 'خدمات وحلول مؤسسية إضافية عند الطلب',
           sec_a_d: 'نرافقك في التحول الرقمي الكامل من التخصيص البرمجي وحتى ربط الفروع وأجهزة نقاط البيع والبصمة.',
+          mf_about: 'منصة سحابية متكاملة لإدارة الأعمال والمحاسبة والمخزون والموارد البشرية في الوطن العربي، مدعومة بالذكاء الاصطناعي وتقارير ذكاء الأعمال.',
+          comp_sa: 'متوافق مع هيئة الزكاة والضريبة (ZATCA)',
+          comp_eg: 'متوافق مع الفاتورة الإلكترونية المصرية (ETA)',
+          comp_ae: 'متوافق مع الهيئة الاتحادية للضرائب (FTA)',
+          comp_sec: 'تشفير بنكي وعزل بيانات سحابي كامل',
+          mf_col_prog: 'البرامج والأنظمة',
+          mf_col_sec: 'مجالات العمل والقطاعات',
+          mf_col_help: 'ابدأ الآن والمساعدة',
+          mf_trial: '🚀 إنشاء حساب تجريبي (14 يوماً مجاناً)',
+          mf_calc: '🧮 حاسبة الباقات بالعملات المحلية',
+          mf_rep: '📊 مركز الـ 151 تقريراً محورياً',
+          mf_col_contact: 'تواصل معنا',
+          mf_loc: '📍 القاهرة • الرياض • دبي',
+          mf_sup: '🟢 دعم فني سحابي على مدار الساعة',
           ft_rights: 'جميع الحقوق محفوظة'
         },
         en: {
@@ -631,6 +792,20 @@
           bill_m: 'Monthly', bill_y: 'Annual', save_20: 'Save 20%',
           sec_a_t: 'Enterprise Add-On Services on Demand',
           sec_a_d: 'End-to-end digital transformation from custom integrations to multi-branch POS & biometric rollout.',
+          mf_about: 'Unified cloud platform for ERP, accounting, inventory, and HR across the Arab world, powered by AI and Business Intelligence.',
+          comp_sa: 'Compliant with Saudi ZATCA E-Invoicing',
+          comp_eg: 'Compliant with Egyptian ETA E-Invoicing',
+          comp_ae: 'Compliant with UAE FTA Tax Standards',
+          comp_sec: 'Bank-Grade Encryption & Tenant Isolation',
+          mf_col_prog: 'Programs & Modules',
+          mf_col_sec: 'Industries & Sectors',
+          mf_col_help: 'Quick Start & Help',
+          mf_trial: '🚀 Create Free Trial Account (14 Days)',
+          mf_calc: '🧮 Multi-Currency Pricing Calculator',
+          mf_rep: '📊 151 Advanced Pivot Reports Hub',
+          mf_col_contact: 'Contact Us',
+          mf_loc: '📍 Cairo • Riyadh • Dubai',
+          mf_sup: '🟢 24/7 Cloud Technical Support',
           ft_rights: 'All Rights Reserved'
         }
       };
@@ -653,3 +828,4 @@
   </script>
 </body>
 </html>
+
