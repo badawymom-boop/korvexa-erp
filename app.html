@@ -6,29 +6,54 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
-  <title>Korvexa Cloud ERP v17.0 — منصة إدارة الأعمال السحابية</title>
+  <title>Korvexa Cloud ERP v17.1 — منصة إدارة الأعمال السحابية</title>
   <link rel="icon" type="image/png" href="assets/logo-icon.png">
   <link rel="preconnect" href="https://googleapis.com">
   <link rel="preconnect" href="https://gstatic.com" crossorigin>
   <link href="https://googleapis.com" rel="stylesheet">
-  <link rel="stylesheet" href="css/korvexa.css?v=17.0">
+  <link rel="stylesheet" href="css/korvexa.css?v=17.1">
   <style>
     /* ========================================================================
-       Korvexa v17.0 Structural Guardrails (Prevents Layout, Logo & Scroll Bugs)
+       Korvexa v17.1 Full-Width Layout & Structural Guardrails
        ======================================================================== */
     html, body {
       margin: 0;
       padding: 0;
+      width: 100%;
       min-height: 100vh;
+      overflow-x: hidden;
     }
 
-    /* 1. Sidebar Layout & Dedicated Independent Scrollbar */
+    /* Full-Width App Shell (Fixes Right-Shift & Blank Left Space Permanently) */
+    .app-shell {
+      display: flex !important;
+      width: 100% !important;
+      min-height: 100vh !important;
+      margin: 0 !important;
+      padding: 0 !important;
+    }
+
+    /* Sidebar with Dedicated Independent Scrollbar */
     #sidebar.sidebar {
+      width: 260px !important;
+      min-width: 260px !important;
+      max-width: 260px !important;
+      flex-shrink: 0 !important;
       display: flex !important;
       flex-direction: column !important;
       height: 100vh !important;
       max-height: 100vh !important;
+      position: sticky !important;
+      top: 0 !important;
       overflow: hidden !important;
+    }
+
+    @media (max-width: 960px) {
+      #sidebar.sidebar {
+        position: fixed !important;
+        inset-inline-start: 0 !important;
+        z-index: 1200 !important;
+      }
     }
 
     #sidebar .sb-brand {
@@ -40,7 +65,6 @@
       border-bottom: 1px solid rgba(255, 255, 255, 0.08);
     }
 
-    /* Strict Logo Bounding Box (Fixes Oversized Logo Issue Permanently) */
     #sidebar .sb-brand img,
     #brandLogoSm {
       width: 36px !important;
@@ -70,12 +94,29 @@
       background: rgba(148, 163, 184, 0.35);
       border-radius: 99px;
     }
-    #sidebarNav.sb-nav::-webkit-scrollbar-thumb:hover {
-      background: rgba(16, 185, 129, 0.7);
+
+    /* Main Workspace Expands to Fill 100% of Remaining Width */
+    .main-wrap {
+      flex: 1 1 auto !important;
+      min-width: 0 !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      margin: 0 !important;
+      display: flex !important;
+      flex-direction: column !important;
     }
 
-    /* 2. Topbar & Support Badge Alignment */
+    .page-host {
+      flex: 1 1 auto !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      box-sizing: border-box !important;
+    }
+
+    /* Topbar & Support Badge Alignment */
     .topbar {
+      width: 100% !important;
+      box-sizing: border-box !important;
       display: flex !important;
       align-items: center !important;
       justify-content: space-between !important;
@@ -94,40 +135,20 @@
       font-size: 0.78rem;
       cursor: pointer;
       white-space: nowrap;
-      transition: background 0.15s, border-color 0.15s;
-    }
-
-    #topSupportBadge:hover {
-      border-color: var(--primary, #2563eb);
-      background: rgba(37, 99, 235, 0.08);
     }
 
     [data-theme="dark"] #topSupportBadge {
       background: rgba(255, 255, 255, 0.07);
     }
 
-    /* 3. Password Eye Toggle Button Alignment */
-    .pass-wrap {
-      position: relative;
-      display: flex;
-      align-items: center;
-    }
-    .pass-wrap .form-control {
-      padding-inline-end: 40px;
-    }
+    .pass-wrap { position: relative; display: flex; align-items: center; }
+    .pass-wrap .form-control { padding-inline-end: 40px; }
     .pass-eye {
-      position: absolute;
-      inset-inline-end: 8px;
-      background: transparent;
-      border: none;
-      cursor: pointer;
-      font-size: 1rem;
-      padding: 4px;
-      line-height: 1;
+      position: absolute; inset-inline-end: 8px; background: transparent;
+      border: none; cursor: pointer; font-size: 1rem; padding: 4px; line-height: 1;
     }
   </style>
   <script>
-    // Purge any stale service worker or browser caches automatically
     if ('caches' in window) {
       caches.keys().then(function (names) {
         names.forEach(function (n) { caches.delete(n); });
@@ -139,7 +160,7 @@
   <div class="nav-overlay" id="navOverlay"></div>
 
   <div class="app-shell">
-    <!-- Sidebar (Exclusive Accordion + Dedicated Scrollbar) -->
+    <!-- Sidebar -->
     <aside class="sidebar" id="sidebar">
       <div class="sb-brand">
         <img src="assets/logo-icon.png" alt="Korvexa" id="brandLogoSm">
@@ -152,7 +173,7 @@
       <nav class="sb-nav" id="sidebarNav"></nav>
 
       <div class="sb-foot" style="flex-shrink:0;padding:10px 14px;border-top:1px solid rgba(255,255,255,.08);font-size:.75rem;color:#94a3b8;display:flex;justify-content:space-between;align-items:center;">
-        <span>Korvexa Cloud v17.0</span>
+        <span>Korvexa Cloud v17.1</span>
         <span style="color:#34d399;font-weight:800;">● متصل سحابياً</span>
       </div>
     </aside>
@@ -170,7 +191,7 @@
         </div>
 
         <div class="topbar-left" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          <!-- Live Support PIN (10-min TOTP) & Account ID Pill -->
+          <!-- Live Support PIN & Account ID Pill -->
           <div id="topSupportBadge" title="انقر لنسخ رقم الحساب ورمز الدعم الفني المتغير كل 10 دقائق">
             <span>🛡️ الدعم: <b class="mono" id="topPinVal" style="color:var(--primary);">----</b></span>
             <span style="opacity:.4;">|</span>
@@ -195,7 +216,7 @@
           <button type="button" class="top-btn" id="btnPalette" title="لوحة الأوامر السريعة (Ctrl+K)">⌘</button>
           <button type="button" class="top-btn" id="btnTheme" title="الوضع الليلي / النهاري">🌓</button>
 
-          <!-- User Profile Chip (Opens Support PIN & Account Dropdown) -->
+          <!-- User Profile Chip -->
           <div class="user-chip" id="userProfileChip" style="cursor:pointer;position:relative;" title="القائمة الشخصية ورمز الدعم الفني">
             <div class="user-av" id="userAv">م</div>
             <div>
@@ -213,32 +234,32 @@
     </div>
   </div>
 
-  <!-- 1. Core Foundation & Cloud Engine -->
-  <script src="js/kx-core.js?v=17.0"></script>
-  <script src="js/kx-db.js?v=17.0"></script>
-  <script src="js/kx-ui.js?v=17.0"></script>
-  <script src="js/kx-auth.js?v=17.0"></script>
-  <script src="js/kx-tax.js?v=17.0"></script>
-  <script src="js/kx-saas.js?v=17.0"></script>
-  <script src="js/kx-cloud.js?v=17.0"></script>
+  <!-- Core & Cloud Scripts -->
+  <script src="js/kx-core.js?v=17.1"></script>
+  <script src="js/kx-db.js?v=17.1"></script>
+  <script src="js/kx-ui.js?v=17.1"></script>
+  <script src="js/kx-auth.js?v=17.1"></script>
+  <script src="js/kx-tax.js?v=17.1"></script>
+  <script src="js/kx-saas.js?v=17.1"></script>
+  <script src="js/kx-cloud.js?v=17.1"></script>
 
-  <!-- 2. ERP Accounting, Commercial & Operational Modules -->
-  <script src="js/kx-accounting.js?v=17.0"></script>
-  <script src="js/kx-inventory.js?v=17.0"></script>
-  <script src="js/kx-partners.js?v=17.0"></script>
-  <script src="js/kx-sales.js?v=17.0"></script>
-  <script src="js/kx-purchases.js?v=17.0"></script>
-  <script src="js/kx-treasury.js?v=17.0"></script>
-  <script src="js/kx-hr.js?v=17.0"></script>
-  <script src="js/kx-fleet.js?v=17.0"></script>
-  <script src="js/kx-marketing.js?v=17.0"></script>
-  <script src="js/kx-ai.js?v=17.0"></script>
-  <script src="js/kx-reports.js?v=17.0"></script>
-  <script src="js/kx-settings.js?v=17.0"></script>
-  <script src="js/kx-detail.js?v=17.0"></script>
+  <!-- ERP Business Modules -->
+  <script src="js/kx-accounting.js?v=17.1"></script>
+  <script src="js/kx-inventory.js?v=17.1"></script>
+  <script src="js/kx-partners.js?v=17.1"></script>
+  <script src="js/kx-sales.js?v=17.1"></script>
+  <script src="js/kx-purchases.js?v=17.1"></script>
+  <script src="js/kx-treasury.js?v=17.1"></script>
+  <script src="js/kx-hr.js?v=17.1"></script>
+  <script src="js/kx-fleet.js?v=17.1"></script>
+  <script src="js/kx-marketing.js?v=17.1"></script>
+  <script src="js/kx-ai.js?v=17.1"></script>
+  <script src="js/kx-reports.js?v=17.1"></script>
+  <script src="js/kx-settings.js?v=17.1"></script>
+  <script src="js/kx-detail.js?v=17.1"></script>
 
-  <!-- 3. App Shell & Support PIN Dropdown (Strict Load Order) -->
-  <script src="js/kx-app.js?v=17.0"></script>
-  <script src="js/kx-account-support.js?v=17.0"></script>
+  <!-- App Shell & Support PIN Dropdown -->
+  <script src="js/kx-app.js?v=17.1"></script>
+  <script src="js/kx-account-support.js?v=17.1"></script>
 </body>
 </html>
