@@ -255,4 +255,103 @@
     return true;
   };
   Cloud.quietPull = async function () { return false; };
+     /* ---------- Team Management & User Profile Updates ---------- */
+
+  /** 1. جلب بيانات العضو الحالي (صلاحياته + هل يجب عليه تغيير كلمة المرور) */
+  Cloud.fetchMyMemberProfile = async function () {
+    if (!sbSession || !sbSession.user) return null;
+    const rows = await Cloud.table('tenant_users').select(`?select=*&auth_user_id=eq.${sbSession.user.id}&limit=1`);
+    return (rows && rows[0]) || null;
+  };
+
+  /** 2. إضافة مستخدم جديد للمنشأة وتوليد كلمة مرور افتراضية وإرسال دعوة لبريده */
+  Cloud.inviteMember = async function ({ fullName, email, role, permissions }) {
+    const url = Cloud.getUrl(), key = Cloud.getKey();
+    const adminToken = await ensureToken(); // توكن المدير الحالي
+
+    // توليد كلمة مرور افتراضية قوية وسهلة القراءة (مثل: Kx#849201)
+    const tempPassword = 'Kx#' + Math.floor(100000 + Math.random() * 900000);
+
+    // إنشاء حساب للمستخدم في Supabase Auth
+    const res = await fetch(url + '/auth/v1/signup', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'apikey': key },
+      body: JSON.stringify({
+        email: email.trim().toLowerCase(),
+        password: tempPassword,
+        data: { full_name: fullName, invited_by: sbSession.user.email }
+      })
+    });
+    if (!res.ok) throw await parseError(res);
+    const newAuth = await res.json();
+    const newUserId = newAuth.user && newAuth.user.id;
+    if (!newUserId) throw new Error('تعذر إنشاء حساب المستخدم السحابي');
+
+    // ربط المستخدم بمنشأة المدير عبر دالة RPC
+    const rpcRes = await fetch(url + '/rest/v1/rpc/add_tenant_member', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'apikey': key,
+        'Authorization': 'Bearer ' + adminToken
+      },
+      body: JSON.stringify({
+        p_auth_user_id: newUserId,
+        p_full_name: fullName,
+        p_email: email.trim().toLowerCase(),
+        p_role: role || 'cashier',
+        p_permissions: permissions || []
+      })
+    });
+    if (!rpcRes.ok) throw await parseError(rpcRes);
+
+    // إرسال بريد استعادة/تعيين كلمة المرور الرسمي من Supabase كإشعار إضافي لبريده
+    fetch(url + '/auth/v1/recover', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'apikey': key },
+      body: JSON.stringify({ email: email.trim().toLowerCase() })
+    }).catch(() => {});
+
+    return {
+      email: email.trim().toLowerCase(),
+      tempPassword: tempPassword,
+      loginUrl: window.location.origin + window.location.pathname.replace(/[^/]*$/, 'login.html')
+    };
+  };
+
+  /** 3. تغيير المستخدم لكلمة مروره أو بريده الإلكتروني من داخل البرنامج */
+  Cloud.updateMyCredentials = async function ({ newPassword, newEmail, fullName, phone }) {
+    const url = Cloud.getUrl(), key = Cloud.getKey();
+    const token = await ensureToken();
+
+    // أ) تحديث البريد أو كلمة المرور في Supabase Auth
+    const authPatch = {};
+    if (newPassword) authPatch.password = newPassword;
+    if (newEmail && newEmail !== sbSession.user.email) authPatch.email = newEmail.trim().toLowerCase();
+
+    if (Object.keys(authPatch).length > 0) {
+      const res = await fetch(url + '/auth/v1/user', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': key,
+          'Authorization': 'Bearer ' + token
+        },
+        body: JSON.stringify(authPatch)
+      });
+      if (!res.ok) throw await parseError(res);
+      const updatedUser = await res.json();
+      sbSession.user = updatedUser;
+      localStorage.setItem(SESSION_KEY, JSON.stringify(sbSession));
+    }
+
+    // ب) تحديث الاسم والهاتف وإلغاء علامة إجبار تغيير الباسوورد في tenant_users
+    const memberPatch = { must_change_password: false };
+    if (fullName) memberPatch.full_name = fullName;
+    if (phone !== undefined) memberPatch.phone = phone;
+    if (newEmail) memberPatch.email = newEmail.trim().toLowerCase();
+
+    await Cloud.table('tenant_users').update(`?auth_user_id=eq.${sbSession.user.id}`, memberPatch);
+    return true;
+  };
 })();
