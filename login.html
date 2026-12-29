@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://googleapis.com">
   <link rel="preconnect" href="https://gstatic.com" crossorigin>
   <link href="https://googleapis.com" rel="stylesheet">
-  <link rel="stylesheet" href="css/korvexa.css?v=17.5">
+  <link rel="stylesheet" href="css/korvexa.css?v=17.6">
   <style>
     body.login-page {
       margin: 0;
@@ -157,7 +157,7 @@
       background: #f0fdf4;
     }
 
-    /* Custom Real-Flag Country Dial Picker (Works on Windows, Mac & Mobile) */
+    /* Custom Offline-Ready SVG Flag Dial Picker */
     .dial-picker {
       position: relative;
       width: 145px;
@@ -181,20 +181,21 @@
       color: var(--text, #0f172a);
       cursor: pointer;
     }
-    .dial-btn img, .dial-opt img {
-      width: 22px;
-      height: 15px;
-      object-fit: cover;
+    .flag-svg {
+      width: 24px;
+      height: 16px;
       border-radius: 2px;
-      box-shadow: 0 0 2px rgba(0,0,0,0.25);
+      box-shadow: 0 0 2px rgba(0,0,0,0.3);
       flex-shrink: 0;
+      display: inline-block;
+      overflow: hidden;
     }
     .dial-menu {
       position: absolute;
       top: 108%;
       left: 0;
-      width: 235px;
-      max-height: 240px;
+      width: 240px;
+      max-height: 250px;
       overflow-y: auto;
       background: var(--card, #ffffff);
       border: 1px solid var(--border, #cbd5e1);
@@ -259,7 +260,7 @@
           </div>
         </div>
       </div>
-      <div class="lh-foot">Korvexa Cloud Platform v17.5 — Enterprise Multi-Tenant Security</div>
+      <div class="lh-foot">Korvexa Cloud Platform v17.6 — Enterprise Multi-Tenant Security</div>
     </div>
 
     <!-- Left Column: Login & Signup Box -->
@@ -321,12 +322,12 @@
           <div class="form-group" style="margin-top:10px;">
             <label data-i18n="su_phone">رقم الجوال / واتساب (مع مفتاح الدولة)</label>
             <div style="display:flex;gap:8px;direction:ltr;">
-              <!-- Real Flag Image Dropdown -->
+              <!-- Instant Offline-Ready SVG Flag Dropdown -->
               <div class="dial-picker" id="dialPickerBox">
                 <input type="hidden" id="suDialCode" value="+20">
                 <button type="button" class="dial-btn" id="dialBtn">
                   <span style="display:inline-flex;align-items:center;gap:7px;">
-                    <img id="dialFlagImg" src="https://flagcdn.com" alt="EG">
+                    <span id="dialFlagHost" class="flag-svg"></span>
                     <span id="dialCodeTxt">+20</span>
                   </span>
                   <span style="font-size:.7rem;">▾</span>
@@ -405,9 +406,30 @@
     </div>
   </div>
 
-  <!-- Bilingual & Real Country Flag Picker Script -->
+  <!-- Inline Crisp SVG Country Flags + Bilingual Switcher -->
   <script>
     (function () {
+      var FLAGS_SVG = {
+        eg: '<svg viewBox="0 0 3 2"><rect width="3" height="2" fill="#fff"/><rect width="3" height=".67" fill="#ce1126"/><rect y="1.33" width="3" height=".67" fill="#000"/><circle cx="1.5" cy="1" r=".22" fill="#c09300"/></svg>',
+        sa: '<svg viewBox="0 0 3 2"><rect width="3" height="2" fill="#006c35"/><rect x=".7" y=".75" width="1.6" height=".22" rx=".1" fill="#fff"/><rect x=".9" y="1.2" width="1.2" height=".1" fill="#fff"/></svg>',
+        ae: '<svg viewBox="0 0 3 2"><rect width="3" height=".67" fill="#00732f"/><rect y=".67" width="3" height=".67" fill="#fff"/><rect y="1.33" width="3" height=".67" fill="#000"/><rect width=".75" height="2" fill="#ff0000"/></svg>',
+        kw: '<svg viewBox="0 0 3 2"><rect width="3" height=".67" fill="#007a3d"/><rect y=".67" width="3" height=".67" fill="#fff"/><rect y="1.33" width="3" height=".67" fill="#ce1126"/><polygon points="0,0 .8,.67 .8,1.33 0,2" fill="#000"/></svg>',
+        qa: '<svg viewBox="0 0 3 2"><rect width="3" height="2" fill="#8d1b3d"/><polygon points="0,0 .9,0 1.15,.22 .9,.44 1.15,.66 .9,.88 1.15,1.1 .9,1.32 1.15,1.54 .9,1.76 1.15,2 0,2" fill="#fff"/></svg>',
+        bh: '<svg viewBox="0 0 3 2"><rect width="3" height="2" fill="#ce1126"/><polygon points="0,0 .9,0 1.15,.22 .9,.44 1.15,.66 .9,.88 1.15,1.1 .9,1.32 1.15,1.54 .9,1.76 1.15,2 0,2" fill="#fff"/></svg>',
+        om: '<svg viewBox="0 0 3 2"><rect width="3" height=".67" fill="#fff"/><rect y=".67" width="3" height=".67" fill="#db161b"/><rect y="1.33" width="3" height=".67" fill="#008000"/><rect width=".8" height="2" fill="#db161b"/></svg>',
+        jo: '<svg viewBox="0 0 3 2"><rect width="3" height=".67" fill="#000"/><rect y=".67" width="3" height=".67" fill="#fff"/><rect y="1.33" width="3" height=".67" fill="#007a3d"/><polygon points="0,0 1.3,1 0,2" fill="#ce1126"/><circle cx=".42" cy="1" r=".13" fill="#fff"/></svg>',
+        iq: '<svg viewBox="0 0 3 2"><rect width="3" height=".67" fill="#ce1126"/><rect y=".67" width="3" height=".67" fill="#fff"/><rect y="1.33" width="3" height=".67" fill="#000"/><rect x=".8" y=".88" width="1.4" height=".24" rx=".08" fill="#007a3d"/></svg>',
+        lb: '<svg viewBox="0 0 3 2"><rect width="3" height=".5" fill="#ed1c24"/><rect y=".5" width="3" height="1" fill="#fff"/><rect y="1.5" width="3" height=".5" fill="#ed1c24"/><polygon points="1.5,.6 1.15,1.35 1.85,1.35" fill="#00a651"/></svg>',
+        ma: '<svg viewBox="0 0 3 2"><rect width="3" height="2" fill="#c1272d"/><polygon points="1.5,.55 1.75,1.35 1.1,.85 1.9,.85 1.25,1.35" fill="none" stroke="#006233" stroke-width=".12"/></svg>',
+        dz: '<svg viewBox="0 0 3 2"><rect width="1.5" height="2" fill="#006233"/><rect x="1.5" width="1.5" height="2" fill="#fff"/><circle cx="1.55" cy="1" r=".42" fill="#d21034"/><circle cx="1.68" cy="1" r=".34" fill="#fff"/></svg>',
+        tn: '<svg viewBox="0 0 3 2"><rect width="3" height="2" fill="#e70013"/><circle cx="1.5" cy="1" r=".5" fill="#fff"/><circle cx="1.55" cy="1" r=".36" fill="#e70013"/><circle cx="1.65" cy="1" r=".28" fill="#fff"/></svg>',
+        ly: '<svg viewBox="0 0 3 2"><rect width="3" height=".5" fill="#e70013"/><rect y=".5" width="3" height="1" fill="#000"/><rect y="1.5" width="3" height=".5" fill="#239e46"/><circle cx="1.5" cy="1" r=".25" fill="#fff"/></svg>',
+        sd: '<svg viewBox="0 0 3 2"><rect width="3" height=".67" fill="#d21034"/><rect y=".67" width="3" height=".67" fill="#fff"/><rect y="1.33" width="3" height=".67" fill="#000"/><polygon points="0,0 1.1,1 0,2" fill="#007229"/></svg>',
+        ye: '<svg viewBox="0 0 3 2"><rect width="3" height=".67" fill="#ce1126"/><rect y=".67" width="3" height=".67" fill="#fff"/><rect y="1.33" width="3" height=".67" fill="#000"/></svg>',
+        us: '<svg viewBox="0 0 3 2"><rect width="3" height="2" fill="#b22234"/><rect y=".3" width="3" height=".25" fill="#fff"/><rect y=".85" width="3" height=".25" fill="#fff"/><rect y="1.4" width="3" height=".25" fill="#fff"/><rect width="1.3" height="1.1" fill="#3c3b6e"/></svg>',
+        gb: '<svg viewBox="0 0 3 2"><rect width="3" height="2" fill="#012169"/><path d="M0,0 L3,2 M3,0 L0,2" stroke="#fff" stroke-width=".35"/><path d="M1.5,0 V2 M0,1 H3" stroke="#fff" stroke-width=".55"/><path d="M1.5,0 V2 M0,1 H3" stroke="#c8102e" stroke-width=".32"/></svg>'
+      };
+
       var DIAL_COUNTRIES = [
         { code: 'eg', dial: '+20', name: 'مصر / Egypt' },
         { code: 'sa', dial: '+966', name: 'السعودية / KSA' },
@@ -432,12 +454,15 @@
       var dialMenu = document.getElementById('dialMenu');
       var dialBtn = document.getElementById('dialBtn');
       var dialInput = document.getElementById('suDialCode');
-      var dialFlagImg = document.getElementById('dialFlagImg');
+      var dialFlagHost = document.getElementById('dialFlagHost');
       var dialCodeTxt = document.getElementById('dialCodeTxt');
+
+      // Default Egypt SVG flag immediately
+      dialFlagHost.innerHTML = FLAGS_SVG.eg;
 
       dialMenu.innerHTML = DIAL_COUNTRIES.map(function (c) {
         return '<div class="dial-opt" data-code="' + c.code + '" data-dial="' + c.dial + '">' +
-          '<img src="https://flagcdn.com' + c.code + '.png" alt="' + c.code.toUpperCase() + '">' +
+          '<span class="flag-svg">' + (FLAGS_SVG[c.code] || '') + '</span>' +
           '<b>' + c.dial + '</b>' +
           '<span style="color:var(--muted);font-size:.78rem;">' + c.name + '</span>' +
         '</div>';
@@ -453,8 +478,7 @@
           var code = opt.getAttribute('data-code');
           var dial = opt.getAttribute('data-dial');
           dialInput.value = dial;
-          dialFlagImg.src = 'https://flagcdn.com' + code + '.png';
-          dialFlagImg.alt = code.toUpperCase();
+          dialFlagHost.innerHTML = FLAGS_SVG[code] || '';
           dialCodeTxt.textContent = dial;
           dialMenu.classList.remove('open');
         };
@@ -552,13 +576,13 @@
     })();
   </script>
 
-  <script src="js/kx-core.js?v=17.5"></script>
-  <script src="js/kx-db.js?v=17.5"></script>
-  <script src="js/kx-ui.js?v=17.5"></script>
-  <script src="js/kx-auth.js?v=17.5"></script>
-  <script src="js/kx-tax.js?v=17.5"></script>
-  <script src="js/kx-saas.js?v=17.5"></script>
-  <script src="js/kx-cloud.js?v=17.5"></script>
-  <script src="js/kx-login.js?v=17.5"></script>
+  <script src="js/kx-core.js?v=17.6"></script>
+  <script src="js/kx-db.js?v=17.6"></script>
+  <script src="js/kx-ui.js?v=17.6"></script>
+  <script src="js/kx-auth.js?v=17.6"></script>
+  <script src="js/kx-tax.js?v=17.6"></script>
+  <script src="js/kx-saas.js?v=17.6"></script>
+  <script src="js/kx-cloud.js?v=17.6"></script>
+  <script src="js/kx-login.js?v=17.6"></script>
 </body>
 </html>
