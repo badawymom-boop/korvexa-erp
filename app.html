@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" id="appHtmlRoot">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -8,8 +8,8 @@
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="assets/logo-icon-192.png">
   <meta name="theme-color" content="#0b1120">
-  <link rel="stylesheet" href="css/fonts.css?v=11.1.1">
-  <link rel="stylesheet" href="css/korvexa.css?v=11.1.1">
+  <link rel="stylesheet" href="css/fonts.css?v=12.4">
+  <link rel="stylesheet" href="css/korvexa.css?v=12.4">
 </head>
 <body>
   <div class="app-shell">
@@ -20,11 +20,11 @@
         <img src="assets/logo-icon.png" alt="Korvexa" id="brandLogoIcon">
         <div>
           <div class="b-name">Korvexa <span style="color:#38bdf8;">Cloud ERP</span></div>
-          <div class="b-sub">منصة سحابية متعددة المشتركين</div>
+          <div class="b-sub" id="sbTagline">منصة سحابية متعددة المشتركين</div>
         </div>
       </div>
       <nav class="sidebar-nav" id="sidebarNav"></nav>
-      <div class="sidebar-foot">v11 — Cloud Edition 🛰️<br>قواعد بيانات مستقلة لكل مشترك</div>
+      <div class="sidebar-foot">v12 — Cloud Edition 🛰️<br>Supabase + Multi-Currency ERP</div>
     </aside>
 
     <div class="main-area">
@@ -38,11 +38,21 @@
           </div>
         </div>
         <div class="topbar-spacer"></div>
-        <select class="form-control" id="selBranch" style="width:auto;min-width:130px;display:none;padding:7px 10px;font-size:.8rem;" title="الفرع الحالي"></select>
+        <select class="form-control" id="selBranch" style="width:auto;min-width:120px;display:none;padding:6px 10px;font-size:.8rem;" title="الفرع الحالي"></select>
+        <select class="form-control" id="selTopCurrency" style="width:auto;min-width:85px;padding:6px 8px;font-size:.8rem;font-weight:800;" title="العملة المعروضة">
+          <option value="EGP">EGP</option>
+          <option value="SAR">SAR</option>
+          <option value="AED">AED</option>
+          <option value="USD">USD</option>
+          <option value="KWD">KWD</option>
+          <option value="EUR">EUR</option>
+        </select>
+        <button class="icon-btn" id="btnAppLang" title="تبديل اللغة (عربي / English)" style="width:auto;padding:0 10px;font-size:.78rem;font-weight:800;">EN 🌐</button>
+        <button class="icon-btn" id="btnCloudSync" title="مزامنة سحابية فورية">☁️</button>
         <button class="icon-btn" id="btnPalette" title="لوحة الأوامر (Ctrl+K)">⌘</button>
         <button class="icon-btn" id="btnTheme" title="الوضع الليلي">🌓</button>
         <button class="icon-btn" id="btnHome" title="الرئيسية">🏠</button>
-        <div class="user-chip">
+        <div class="user-chip" id="userProfileChip" style="cursor:pointer;" title="الملف الشخصي وتغيير كلمة المرور">
           <div class="avatar" id="userAv">A</div>
           <div>
             <div class="u-name" id="userName">…</div>
@@ -58,29 +68,30 @@
     </div>
   </div>
 
-  <!-- load order matters: core → ui → auth → db → saas engines → modules → shell -->
-  <script src="js/kx-core.js?v=11.1.1"></script>
-  <script src="js/kx-ui.js?v=11.1.1"></script>
-  <script src="js/kx-auth.js?v=11.1.1"></script>
-  <script src="js/kx-db.js?v=11.1.1"></script>
-  <script src="js/kx-tax.js?v=11.1.1"></script>
-  <script src="js/kx-saas.js?v=11.1.1"></script>
-  <script src="js/kx-accounting.js?v=11.1.1"></script>
-  <script src="js/kx-inventory.js?v=11.1.1"></script>
-  <script src="js/kx-partners.js?v=11.1.1"></script>
-  <script src="js/kx-sales.js?v=11.1.1"></script>
-  <script src="js/kx-purchases.js?v=11.1.1"></script>
-  <script src="js/kx-treasury.js?v=11.1.1"></script>
-  <script src="js/kx-fleet.js?v=11.1.1"></script>
-  <script src="js/kx-attendance.js?v=11.1.1"></script>
-  <script src="js/kx-hr.js?v=11.1.1"></script>
-  <script src="js/kx-marketing.js?v=11.1.1"></script>
-  <script src="js/kx-sitebuilder.js?v=11.1.1"></script>
-  <script src="js/kx-ai.js?v=11.1.1"></script>
-  <script src="js/kx-reports.js?v=11.1.1"></script>
-  <script src="js/kx-settings.js?v=11.1.1"></script>
-  <script src="js/kx-detail.js?v=11.1.1"></script>
-  <script src="js/kx-app.js?v=11.1.1"></script>
+  <!-- load order matters: core → ui → auth → db → saas & cloud engines → modules → shell -->
+  <script src="js/kx-core.js?v=12.4"></script>
+  <script src="js/kx-ui.js?v=12.4"></script>
+  <script src="js/kx-auth.js?v=12.4"></script>
+  <script src="js/kx-db.js?v=12.4"></script>
+  <script src="js/kx-tax.js?v=12.4"></script>
+  <script src="js/kx-saas.js?v=12.4"></script>
+  <script src="js/kx-cloud.js?v=12.4"></script>
+  <script src="js/kx-accounting.js?v=12.4"></script>
+  <script src="js/kx-inventory.js?v=12.4"></script>
+  <script src="js/kx-partners.js?v=12.4"></script>
+  <script src="js/kx-sales.js?v=12.4"></script>
+  <script src="js/kx-purchases.js?v=12.4"></script>
+  <script src="js/kx-treasury.js?v=12.4"></script>
+  <script src="js/kx-fleet.js?v=12.4"></script>
+  <script src="js/kx-attendance.js?v=12.4"></script>
+  <script src="js/kx-hr.js?v=12.4"></script>
+  <script src="js/kx-marketing.js?v=12.4"></script>
+  <script src="js/kx-sitebuilder.js?v=12.4"></script>
+  <script src="js/kx-ai.js?v=12.4"></script>
+  <script src="js/kx-reports.js?v=12.4"></script>
+  <script src="js/kx-settings.js?v=12.4"></script>
+  <script src="js/kx-detail.js?v=12.4"></script>
+  <script src="js/kx-app.js?v=12.4"></script>
   <script>
     document.getElementById('btnHome').onclick = function () { window.KX.App.navigate('dashboard'); };
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
