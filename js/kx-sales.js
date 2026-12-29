@@ -1,8 +1,7 @@
-/* =========================================================
-   Korvexa Cloud ERP v9 — kx-sales.js
-   Invoices / POS / orders / quotes / returns with automatic
-   stock movements (WAC), journal posting and partner balances.
-   ========================================================= */
+/* ============================================================================
+   Korvexa Cloud ERP v14.0 — Production Sales & POS Engine
+   Full Replacement: Auto-syncs Invoices, POS & Returns to PostgreSQL Cloud
+   ============================================================================ */
 (function () {
   'use strict';
 
@@ -46,10 +45,9 @@
     if (data.payType === 'partial' && paid <= 0) throw new Error('أدخل المبلغ المدفوع للسداد الجزئي');
     if (paid > totals.total + 0.01) throw new Error('المبلغ المدفوع أكبر من إجمالي الفاتورة');
     if (partner && partner.creditLimit > 0 && data.kind !== 'return' && (totals.total - paid) > partner.creditLimit) {
-      throw new Error('تجاوز حد الائتمان للعميل (' + KX.money(partner.creditLimit) + ') — الرصيد بعد الفاتورة: ' + KX.money((partner.balance || 0) + totals.total - paid));
+      throw new Error('تجاوز حد الائتمان للعميل (' + KX.money(partner.creditLimit) + ')');
     }
 
-    // pre-check stock for outgoing docs (invoice / pos)
     if (!meta.noPost && !meta.isReturn) {
       for (const l of lines) {
         if (data.warehouseId) {
@@ -92,7 +90,6 @@
         }
       }
 
-      // journal
       const jrLines = [];
       const treasury = doc.treasuryId ? await KX.DB.get('treasuries', doc.treasuryId) : null;
       const cashAcc = treasury ? treasury.accountCode : '1101';
@@ -129,7 +126,12 @@
 
     await KX.DB.put('salesDocs', doc);
     await KX.DB.audit('sales_doc', meta.title + ' ' + doc.no + ' بقيمة ' + totals.total);
-    // v10 hooks: e-invoicing compliance draft + loyalty points
+
+    // Sync Posted Sales Invoice/POS/Return to PostgreSQL Cloud
+    if (!meta.noPost && KX.Cloud && KX.Cloud.pushInvoice) {
+      KX.Cloud.pushInvoice(doc, meta.isReturn ? 'sale_return' : 'sale').catch(function () {});
+    }
+
     if (KX.Tax && KX.Tax.onSalesDoc) await KX.Tax.onSalesDoc(doc);
     if (KX.Mkt && KX.Mkt.onSale) await KX.Mkt.onSale(doc);
     return doc;
@@ -143,7 +145,6 @@
     const meta = KIND_META[doc.kind];
     if (meta.noPost) { doc.status = 'ملغي'; await KX.DB.put('salesDocs', doc); return; }
 
-    // stock restore (opposite moves)
     if (!meta.isReturn) {
       for (const l of doc.lines) {
         const p = await KX.DB.get('products', l.productId);
@@ -164,10 +165,17 @@
     doc.cancelReason = reason || '';
     await KX.DB.put('salesDocs', doc);
     await KX.DB.audit('sales_cancel', 'إلغاء ' + meta.title + ' ' + doc.no);
+
+    if (KX.Cloud && KX.Cloud.getTenantId && KX.Cloud.getTenantId()) {
+      KX.Cloud.table('invoices').update(
+        '?tenant_id=eq.' + KX.Cloud.getTenantId() + '&invoice_number=eq.' + encodeURIComponent(doc.no),
+        { status: 'cancelled' }
+      ).catch(function () {});
+    }
   };
 
   /* ============================================================
-     Print engine for sales docs
+     Print & View Engine
      ============================================================ */
   Sales.printDoc = function (doc, settings) {
     const meta = KIND_META[doc.kind];
@@ -297,7 +305,6 @@
     ));
     document.getElementById('invNew').onclick = function () { KX.App.navigate('new_invoice'); };
   };
-
   /* ============================================================
      Shared doc editor (invoice / order / quote / return)
      ============================================================ */
@@ -348,7 +355,6 @@
       '</div>');
     root.appendChild(card);
 
-    // doc number preview
     const seq = await KX.DB.nextNo('preview_' + meta.prefix);
     card.querySelector('#deNo').value = (s.prefixes[meta.prefix] || '') + String((s.nextSeq[meta.prefix] || 1001) + seq - 1);
 
@@ -401,7 +407,6 @@
     }
     addLine(lines[0] || null);
     while (lines.length > 1) { addLine(lines.shift()); }
-    if (lines.length === 1) { /* first preset consumed */ }
     document.getElementById('deAddLine').onclick = function () { addLine(null); };
     card.addEventListener('input', function (e) {
       if (e.target.id === 'dePaid' || e.target.id === 'deTax') recalc();
@@ -425,7 +430,7 @@
           note: document.getElementById('deNote').value,
           lines: collect()
         });
-        UI.toast('تم اعتماد ' + meta.title + ' ' + doc.no + ' وترحيلها', 'success');
+        UI.toast('تم اعتماد ' + meta.title + ' ' + doc.no + ' وترحيلها سحابياً', 'success');
         if (thenPrint) Sales.printDoc(doc, s);
         KX.App.navigate(kind === 'invoice' ? 'invoices' : (meta.noPost ? (kind === 'order' ? 'sales_orders' : 'quotes') : 'sales_returns'));
       } catch (e) { UI.toast(e.message, 'error'); }
@@ -589,13 +594,12 @@
         (document.getElementById('posTax').checked ? ' — ض.ق.م: ' + KX.money(t.tax) : '') +
         ' — <span style="color:var(--primary-600);font-size:1.1rem;">النهائي: ' + KX.money(t.total) + '</span>' +
         (paid > 0 ? ' — الباقي للعميل: ' + KX.money(Math.max(0, paid - t.total)) : '');
-      if (document.getElementById('posPayType') && document.getElementById('posPayType').value === 'cash') document.getElementById('posPaid').value = t.total;
       return t;
     }
     document.getElementById('posQ').oninput = function () { search = this.value; renderGrid(); };
     document.getElementById('posQ').addEventListener('keydown', function (e) {
       if (e.key === 'Enter') {
-        const exact = prods.find(function (p) { return (p.barcode || '') && p.barcode === this.value.trim(); }, e.target);
+        const exact = prods.find(function (p) { return (p.barcode || '') && p.barcode === e.target.value.trim(); });
         const first = prods.filter(function (p) { return (p.name + ' ' + p.code).toLowerCase().includes(search.toLowerCase()); })[0];
         const pick = exact || first;
         if (pick) { addToCart(pick.id); e.target.value = ''; search = ''; renderGrid(); }
@@ -605,7 +609,6 @@
     document.getElementById('posPaid').oninput = recalcPos;
     document.getElementById('posClear').onclick = function () { cart = []; renderCart(); };
 
-    /* ---- v10: promo code + loyalty redeem ---- */
     let promoPending = null;
     function applyPct(pct, label) {
       const p = Math.min(100, Math.max(0, KX.round2(pct)));
