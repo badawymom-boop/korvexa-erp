@@ -8,27 +8,141 @@
   <link rel="preconnect" href="https://googleapis.com">
   <link rel="preconnect" href="https://gstatic.com" crossorigin>
   <link href="https://googleapis.com" rel="stylesheet">
-  <link rel="stylesheet" href="css/korvexa.css?v=17.2">
+  <link rel="stylesheet" href="css/korvexa.css?v=17.3">
   <style>
-    /* Enforce Side-by-Side 2-Column Split Layout on Desktop */
     body.login-page {
       margin: 0;
       padding: 0;
       font-family: 'Cairo', system-ui, sans-serif;
       min-height: 100vh;
     }
+
     .login-split {
       display: grid !important;
-      grid-template-columns: 1.05fr 0.95fr !important;
+      grid-template-columns: 1.08fr 0.92fr !important;
       min-height: 100vh !important;
       width: 100% !important;
     }
+
+    /* Brand Identity Cloud & Data-Grid Backdrop for Right Hero Column */
     .login-hero {
+      position: relative !important;
       display: flex !important;
       flex-direction: column !important;
       justify-content: space-between !important;
       padding: 44px 8% !important;
+      color: #f8fafc !important;
+      overflow: hidden !important;
+      background-color: #060d1f !important;
+      background-image:
+        radial-gradient(circle at 85% 15%, rgba(16, 185, 129, 0.24) 0%, transparent 45%),
+        radial-gradient(circle at 15% 85%, rgba(56, 189, 248, 0.22) 0%, transparent 48%),
+        radial-gradient(circle at 50% 50%, rgba(15, 23, 42, 0.4) 0%, rgba(4, 8, 18, 0.92) 100%),
+        linear-gradient(rgba(56, 189, 248, 0.06) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(56, 189, 248, 0.06) 1px, transparent 1px) !important;
+      background-size: 100% 100%, 100% 100%, 100% 100%, 38px 38px, 38px 38px !important;
     }
+
+    /* Decorative Glowing Orbs */
+    .login-hero::before {
+      content: "";
+      position: absolute;
+      top: -90px;
+      inset-inline-start: -90px;
+      width: 320px;
+      height: 320px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(16, 185, 129, 0.28), transparent 70%);
+      pointer-events: none;
+    }
+
+    .login-hero::after {
+      content: "";
+      position: absolute;
+      bottom: -110px;
+      inset-inline-end: -70px;
+      width: 360px;
+      height: 360px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(56, 189, 248, 0.22), transparent 70%);
+      pointer-events: none;
+    }
+
+    .lh-inner, .lh-foot {
+      position: relative;
+      z-index: 2;
+    }
+
+    .lh-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.38);
+      color: #6ee7b7;
+      padding: 6px 14px;
+      border-radius: 99px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      margin-bottom: 14px;
+    }
+
+    .login-hero h1 {
+      font-size: clamp(1.85rem, 2.8vw, 2.5rem);
+      font-weight: 900;
+      line-height: 1.32;
+      margin: 0 0 22px 0;
+      color: #ffffff;
+    }
+
+    .login-hero h1 span {
+      color: #34d399;
+    }
+
+    .lh-cards {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 10px;
+    }
+
+    .lh-card {
+      background: rgba(15, 23, 42, 0.68) !important;
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(56, 189, 248, 0.22) !important;
+      border-radius: 14px;
+      padding: 14px 16px;
+      transition: transform 0.2s, border-color 0.2s;
+    }
+
+    .lh-card:hover {
+      transform: translateX(-4px);
+      border-color: rgba(16, 185, 129, 0.55) !important;
+    }
+
+    .lh-card b {
+      display: block;
+      font-size: 0.94rem;
+      color: #ffffff;
+      margin-bottom: 3px;
+    }
+
+    .lh-card span {
+      display: block;
+      font-size: 0.81rem;
+      color: #cbd5e1;
+      line-height: 1.5;
+    }
+
+    .lh-foot {
+      font-size: 0.78rem;
+      color: #94a3b8;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      padding-top: 14px;
+      margin-top: 24px;
+    }
+
+    /* Left Panel */
     .login-panel {
       display: flex !important;
       align-items: center !important;
@@ -36,16 +150,19 @@
       padding: 32px 6% !important;
       background: var(--bg, #f8fafc);
     }
+
     .login-box {
       width: 100%;
       max-width: 440px;
     }
+
     .pass-wrap { position: relative; display: flex; align-items: center; }
     .pass-wrap .form-control { padding-inline-end: 40px; }
     .pass-eye {
       position: absolute; inset-inline-end: 8px; background: transparent;
       border: none; cursor: pointer; font-size: 1rem; padding: 4px; line-height: 1;
     }
+
     @media (max-width: 900px) {
       .login-split { grid-template-columns: 1fr !important; }
     }
@@ -53,7 +170,7 @@
 </head>
 <body class="login-page">
   <div class="login-split">
-    <!-- Right Column: Brand & Features -->
+    <!-- Right Column: Brand & Cloud Data-Grid Backdrop -->
     <div class="login-hero">
       <div class="lh-inner">
         <a href="index.html"><img src="assets/logo-full.png" alt="Korvexa Cloud ERP" style="max-width:210px;margin-bottom:16px;"></a>
@@ -65,7 +182,7 @@
           <div class="lh-card"><b>🏛️ امتثال ضرائب الوطن العربي</b><span>22 دولة: ETA مصر، فاتورة ZATCA السعودية، FTA الإمارات — فواتير إلكترونية وQR متوافق</span></div>
         </div>
       </div>
-      <div class="lh-foot">Korvexa Cloud Platform v17.2 — Enterprise Multi-Tenant Security</div>
+      <div class="lh-foot">Korvexa Cloud Platform v17.3 — Enterprise Multi-Tenant Security</div>
     </div>
 
     <!-- Left Column: Login & Signup Box -->
@@ -210,13 +327,13 @@
     </div>
   </div>
 
-  <script src="js/kx-core.js?v=17.2"></script>
-  <script src="js/kx-db.js?v=17.2"></script>
-  <script src="js/kx-ui.js?v=17.2"></script>
-  <script src="js/kx-auth.js?v=17.2"></script>
-  <script src="js/kx-tax.js?v=17.2"></script>
-  <script src="js/kx-saas.js?v=17.2"></script>
-  <script src="js/kx-cloud.js?v=17.2"></script>
-  <script src="js/kx-login.js?v=17.2"></script>
+  <script src="js/kx-core.js?v=17.3"></script>
+  <script src="js/kx-db.js?v=17.3"></script>
+  <script src="js/kx-ui.js?v=17.3"></script>
+  <script src="js/kx-auth.js?v=17.3"></script>
+  <script src="js/kx-tax.js?v=17.3"></script>
+  <script src="js/kx-saas.js?v=17.3"></script>
+  <script src="js/kx-cloud.js?v=17.3"></script>
+  <script src="js/kx-login.js?v=17.3"></script>
 </body>
 </html>
