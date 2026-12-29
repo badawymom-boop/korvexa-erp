@@ -1,11 +1,10 @@
 /* ============================================================================
-   Korvexa Cloud ERP v18.2 — Enterprise Treasury, Banks, Vouchers, Checks & Assets
+   Korvexa Cloud ERP v18.4 — Enterprise Treasury, Banks, Analytics, Vouchers, Checks & Assets
    Full Replacement:
+   - Interactive Analytics Button (📊) in Treasuries, Vouchers, Checks, Expenses & Assets
    - Daftra-style "Treasuries & Bank Accounts" with separate Add Bank / Add Cash buttons
    - Smart Row Action Dropdown (•••) with Statement View, Edit, Default Toggle, Transfer & Safe Delete
    - Standard Collapsible Filter Bar (UI.filterBar) & Numeric-Only Pagination (UI.pagination)
-   - Detailed Treasury/Bank Statement Ledger with Running Balance & Print
-   - Full Checks Lifecycle (Receivable & Payable Checks) + Vouchers, Expenses & Fixed Assets
    ============================================================================ */
 (function () {
   'use strict';
@@ -87,7 +86,7 @@
   }
 
   /* ============================================================
-     PAGE: Treasuries & Bank Accounts (Daftra-Style Grid + ••• Menu)
+     PAGE: Treasuries & Bank Accounts (Daftra-Style Grid + 📊 + •••)
      ============================================================ */
   PAGES.treasuries = async function (root) {
     let trs = await KX.DB.all('treasuries');
@@ -96,6 +95,7 @@
       '<div class="flex-row" style="gap:8px;flex-wrap:wrap;">' +
         '<button type="button" class="btn btn-green" id="trAddBank">➕ أضف حساب بنكي</button>' +
         '<button type="button" class="btn btn-primary" id="trAddCash">➕ أضف خزينة / محفظة</button>' +
+        UI.analyticsBtnHtml('trAnalyticsBtn') +
       '</div>';
 
     root.appendChild(UI.pageHeader('خزائن وحسابات بنكية', '🏦', 'إدارة الصناديق النقدية والحسابات البنكية والمحافظ الإلكترونية وأرصدتها لحظياً', actionsHtml));
@@ -113,6 +113,106 @@
         UI.stat('أرصدة الحسابات البنكية', KX.money(totBank), 'c-blue', bankList.length + ' حساب بنكي') +
       '</div>'
     ));
+
+    // Bind BI Analytics Dashboard Button (📊)
+    document.getElementById('trAnalyticsBtn').onclick = async function () {
+      const journals = await KX.DB.all('journals');
+      const accToTr = {};
+      trs.forEach(function (t) { accToTr[t.accountCode] = t; });
+
+      UI.openAnalytics({
+        title: 'الخزائن والحسابات البنكية',
+        getDataset: function (days) {
+          const now = Date.now();
+          const curStart = new Date(now - days * 86400000).toISOString().slice(0, 10);
+          const prevStart = new Date(now - days * 2 * 86400000).toISOString().slice(0, 10);
+
+          let curIn = 0, curOut = 0, prevIn = 0, prevOut = 0, openBal = 0;
+          const byDay = {};
+          const byTrCur = {}, byTrPrev = {};
+          const bySource = {};
+
+          const srcLabels = {
+            sale: 'مبيعات / فواتير',
+            pos: 'نقاط البيع POS',
+            receipt: 'سندات قبض',
+            payment: 'سندات صرف',
+            expense: 'مصروفات',
+            purchase: 'مشتريات',
+            transfer: 'تحويلات خزينة',
+            opening: 'أرصدة افتتاحية',
+            check: 'تحصيل/صرف شيكات'
+          };
+
+          journals.forEach(function (j) {
+            (j.lines || []).forEach(function (ln) {
+              const tr = accToTr[ln.code];
+              if (!tr) return;
+              const d = Number(ln.debit || 0);
+              const c = Number(ln.credit || 0);
+
+              if (j.source === 'opening' || j.date < curStart) {
+                openBal += (d - c);
+              }
+
+              if (j.date >= curStart) {
+                curIn += d;
+                curOut += c;
+                const dayKey = j.date.slice(5);
+                if (!byDay[dayKey]) byDay[dayKey] = { inVal: 0, outVal: 0 };
+                byDay[dayKey].inVal += d;
+                byDay[dayKey].outVal += c;
+
+                byTrCur[tr.name] = (byTrCur[tr.name] || 0) + (d - c);
+                const sName = srcLabels[j.source] || j.source || 'قيود أخرى';
+                bySource[sName] = (bySource[sName] || 0) + (d + c);
+              } else if (j.date >= prevStart && j.date < curStart) {
+                prevIn += d;
+                prevOut += c;
+                byTrPrev[tr.name] = (byTrPrev[tr.name] || 0) + (d - c);
+              }
+            });
+          });
+
+          const dayKeys = Object.keys(byDay).sort().slice(-12);
+          const topTrs = trs.slice(0, 8).map(function (t) {
+            return {
+              label: t.name,
+              val: Number(t.balance || 0),
+              prev: Number(t.balance || 0) - (byTrCur[t.name] || 0)
+            };
+          });
+
+          const srcItems = Object.keys(bySource).map(function (k) {
+            return { label: k, val: bySource[k] };
+          }).sort(function (a, b) { return b.val - a.val; }).slice(0, 7);
+
+          return {
+            kpis: [
+              { label: 'الرصيد الفعلي الحالي', val: totAll, prev: openBal, color: 'c-cyan' },
+              { label: 'الرصيد الافتتاحي / أول الفترة', val: openBal, prev: openBal - (prevIn - prevOut), color: 'c-blue' },
+              { label: 'المقبوضات (الوارد)', val: curIn, prev: prevIn, color: 'c-green' },
+              { label: 'المدفوعات (الصادر)', val: curOut, prev: prevOut, color: 'c-red' }
+            ],
+            trendTitle: 'المقبوضات مقابل المدفوعات (يومي)',
+            trendLabels: dayKeys.length ? dayKeys : [KX.today().slice(5)],
+            trendSeries: [
+              { label: 'المقبوضات (+)', color: '#10b981', data: dayKeys.length ? dayKeys.map(function (k) { return byDay[k].inVal; }) : [curIn] },
+              { label: 'المدفوعات (-)', color: '#ef4444', data: dayKeys.length ? dayKeys.map(function (k) { return byDay[k].outVal; }) : [curOut] }
+            ],
+            breakdownTitle: 'الرصيد حسب الخزينة والحساب البنكي',
+            breakdownItems: topTrs,
+            sourceTitle: 'المقبوضات والمدفوعات حسب المصدر',
+            sourceItems: srcItems.length ? srcItems : [{ label: 'لا توجد حركات', val: 0 }],
+            donutTitle: 'توزيع السيولة (خزائن نقدية مقابل بنوك)',
+            donutItems: [
+              { label: 'الخزائن النقدية والمحافظ', value: Math.max(0, totCash), color: '#10b981' },
+              { label: 'الحسابات البنكية', value: Math.max(0, totBank), color: '#2563eb' }
+            ]
+          };
+        }
+      });
+    };
 
     let curPage = 1;
     const pageSize = 20;
@@ -354,7 +454,7 @@
   };
 
   /* ============================================================
-     Vouchers (Receipt / Payment) with Filter Bar, Pagination & •••
+     Vouchers (Receipt / Payment) with Analytics 📊 + Filter Bar + •••
      ============================================================ */
   async function voucherPage(root, kind) {
     const isRec = kind === 'receipt';
@@ -368,8 +468,53 @@
       isRec ? 'سندات القبض' : 'سندات الصرف',
       isRec ? '📥' : '📤',
       isRec ? 'تحصيل نقدية أو شيكات من العملاء وأطراف أخرى' : 'صرف نقدية للعملاء والموردين والمصروفات',
-      '<button class="btn ' + (isRec ? 'btn-green' : 'btn-primary') + '" id="vNew">➕ سند ' + (isRec ? 'قبض' : 'صرف') + ' جديد</button>'
+      '<div class="flex-row" style="gap:8px;">' +
+        '<button class="btn ' + (isRec ? 'btn-green' : 'btn-primary') + '" id="vNew">➕ سند ' + (isRec ? 'قبض' : 'صرف') + ' جديد</button>' +
+        UI.analyticsBtnHtml('vAnalyticsBtn') +
+      '</div>'
     ));
+
+    document.getElementById('vAnalyticsBtn').onclick = function () {
+      UI.openAnalytics({
+        title: isRec ? 'سندات القبض' : 'سندات الصرف',
+        getDataset: function (days) {
+          const now = Date.now();
+          const curStart = new Date(now - days * 86400000).toISOString().slice(0, 10);
+          const prevStart = new Date(now - days * 2 * 86400000).toISOString().slice(0, 10);
+          let curSum = 0, prevSum = 0;
+          const byTr = {}, byPartner = {}, byDay = {};
+
+          vouchers.forEach(function (v) {
+            if (v.date >= curStart) {
+              curSum += Number(v.amount || 0);
+              byTr[v.treasuryName || 'أخرى'] = (byTr[v.treasuryName || 'أخرى'] || 0) + Number(v.amount || 0);
+              byPartner[v.partnerName || 'طرف عام'] = (byPartner[v.partnerName || 'طرف عام'] || 0) + Number(v.amount || 0);
+              const dk = v.date.slice(5);
+              byDay[dk] = (byDay[dk] || 0) + Number(v.amount || 0);
+            } else if (v.date >= prevStart) {
+              prevSum += Number(v.amount || 0);
+            }
+          });
+
+          const dKeys = Object.keys(byDay).sort().slice(-10);
+          return {
+            kpis: [
+              { label: isRec ? 'إجمالي المقبوضات بالفترة' : 'إجمالي المدفوعات بالفترة', val: curSum, prev: prevSum, color: isRec ? 'c-green' : 'c-red' },
+              { label: 'متوسط قيمة السند', val: vouchers.length ? curSum / Math.max(1, vouchers.filter(function (x) { return x.date >= curStart; }).length) : 0, prev: 0, color: 'c-cyan' }
+            ],
+            trendTitle: 'حركة السندات اليومية',
+            trendLabels: dKeys.length ? dKeys : [KX.today().slice(5)],
+            trendSeries: [{ label: 'المبلغ', color: isRec ? '#10b981' : '#ef4444', data: dKeys.length ? dKeys.map(function (k) { return byDay[k]; }) : [curSum] }],
+            breakdownTitle: 'التوزيع حسب الخزينة / البنك',
+            breakdownItems: Object.keys(byTr).map(function (k) { return { label: k, val: byTr[k] }; }),
+            sourceTitle: 'أعلى الأطراف (عملاء / موردون)',
+            sourceItems: Object.keys(byPartner).map(function (k) { return { label: k, val: byPartner[k] }; }).slice(0, 6),
+            donutTitle: 'نسبة الخزائن المستلمة/الدافعة',
+            donutItems: Object.keys(byTr).map(function (k, idx) { return { label: k, value: byTr[k], color: UI.chart.PALETTE[idx % UI.chart.PALETTE.length] }; })
+          };
+        }
+      });
+    };
 
     let curPage = 1;
     const pageSize = 20;
@@ -543,12 +688,46 @@
       'دورة الشيكات',
       '📑',
       'إدارة ومتابعة الشيكات الواردة من العملاء والصادرة للموردين وتحصيلها محاسبياً',
-      '<button class="btn btn-primary" id="chkNew">➕ تسجيل شيك جديد</button>'
+      '<div class="flex-row" style="gap:8px;">' +
+        '<button class="btn btn-primary" id="chkNew">➕ تسجيل شيك جديد</button>' +
+        UI.analyticsBtnHtml('chkAnalyticsBtn') +
+      '</div>'
     ));
 
     const pendingIn = KX.sum(checks.filter(function (c) { return c.kind === 'in' && c.status === 'pending'; }).map(function (c) { return c.amount; }));
     const pendingOut = KX.sum(checks.filter(function (c) { return c.kind === 'out' && c.status === 'pending'; }).map(function (c) { return c.amount; }));
     const clearedTot = KX.sum(checks.filter(function (c) { return c.status === 'cleared'; }).map(function (c) { return c.amount; }));
+
+    document.getElementById('chkAnalyticsBtn').onclick = function () {
+      UI.openAnalytics({
+        title: 'دورة الشيكات',
+        getDataset: function () {
+          return {
+            kpis: [
+              { label: 'شيكات واردة تحت التحصيل', val: pendingIn, prev: 0, color: 'c-amber' },
+              { label: 'شيكات صادرة مستحقة', val: pendingOut, prev: 0, color: 'c-red' },
+              { label: 'شيكات محصّلة / مسددة', val: clearedTot, prev: 0, color: 'c-green' }
+            ],
+            trendTitle: 'توزيع الشيكات حسب النوع',
+            trendLabels: ['شيكات واردة', 'شيكات صادرة'],
+            trendSeries: [{ label: 'المبلغ', color: '#2563eb', data: [pendingIn, pendingOut] }],
+            breakdownTitle: 'حالات الشيكات',
+            breakdownItems: [
+              { label: 'تحت التحصيل', val: pendingIn + pendingOut },
+              { label: 'محصّل / مسدد', val: clearedTot }
+            ],
+            sourceTitle: 'الشيكات حسب البنك',
+            sourceItems: [{ label: 'إجمالي المحفظة', val: pendingIn + pendingOut + clearedTot }],
+            donutTitle: 'توزيع حالات الشيكات',
+            donutItems: [
+              { label: 'وارد تحت التحصيل', value: pendingIn, color: '#f59e0b' },
+              { label: 'صادر تحت الصرف', value: pendingOut, color: '#ef4444' },
+              { label: 'محصّل / مسدد', value: clearedTot, color: '#10b981' }
+            ]
+          };
+        }
+      });
+    };
 
     root.appendChild(UI.el(
       '<div class="kpi-row">' +
@@ -659,14 +838,64 @@
   };
 
   /* ============================================================
-     Expenses
+     Expenses with Analytics 📊
      ============================================================ */
   PAGES.expenses = async function (root) {
     const trs = (await KX.DB.all('treasuries')).filter(function (t) { return t.active !== false; });
     const accounts = (await KX.DB.all('accounts')).filter(function (a) { return a.type === 'مصروفات'; });
     const rows = (await KX.DB.all('expenses')).sort(function (a, b) { return (b.date + b.createdAt).localeCompare(a.date + a.createdAt); });
 
-    root.appendChild(UI.pageHeader('المصروفات', '💸', 'تسجيل المصروفات التشغيلية مع قيد صرف تلقائي', '<button class="btn btn-primary" id="exNew">➕ مصروف جديد</button>'));
+    root.appendChild(UI.pageHeader(
+      'المصروفات',
+      '💸',
+      'تسجيل المصروفات التشغيلية مع قيد صرف تلقائي',
+      '<div class="flex-row" style="gap:8px;">' +
+        '<button class="btn btn-primary" id="exNew">➕ مصروف جديد</button>' +
+        UI.analyticsBtnHtml('exAnalyticsBtn') +
+      '</div>'
+    ));
+
+    document.getElementById('exAnalyticsBtn').onclick = function () {
+      UI.openAnalytics({
+        title: 'المصروفات التشغيلية',
+        getDataset: function (days) {
+          const now = Date.now();
+          const curStart = new Date(now - days * 86400000).toISOString().slice(0, 10);
+          const prevStart = new Date(now - days * 2 * 86400000).toISOString().slice(0, 10);
+          let curSum = 0, prevSum = 0;
+          const byCat = {}, byDay = {};
+
+          rows.forEach(function (r) {
+            if (r.date >= curStart) {
+              curSum += Number(r.amount || 0);
+              byCat[r.accName || 'مصروفات عامة'] = (byCat[r.accName || 'مصروفات عامة'] || 0) + Number(r.amount || 0);
+              const dk = r.date.slice(5);
+              byDay[dk] = (byDay[dk] || 0) + Number(r.amount || 0);
+            } else if (r.date >= prevStart) {
+              prevSum += Number(r.amount || 0);
+            }
+          });
+
+          const dKeys = Object.keys(byDay).sort().slice(-10);
+          return {
+            kpis: [
+              { label: 'إجمالي المصروفات بالفترة', val: curSum, prev: prevSum, color: 'c-red' },
+              { label: 'إجمالي المصروفات التراكمي', val: KX.sum(rows.map(function (x) { return x.amount; })), prev: 0, color: 'c-amber' }
+            ],
+            trendTitle: 'المصروفات اليومية',
+            trendLabels: dKeys.length ? dKeys : [KX.today().slice(5)],
+            trendSeries: [{ label: 'المصروف', color: '#ef4444', data: dKeys.length ? dKeys.map(function (k) { return byDay[k]; }) : [curSum] }],
+            breakdownTitle: 'المصروفات حسب البند المحاسبي',
+            breakdownItems: Object.keys(byCat).map(function (k) { return { label: k, val: byCat[k] }; }),
+            sourceTitle: 'أعلى بنود الصرف',
+            sourceItems: Object.keys(byCat).map(function (k) { return { label: k, val: byCat[k] }; }).slice(0, 6),
+            donutTitle: 'توزيع المصروفات',
+            donutItems: Object.keys(byCat).map(function (k, idx) { return { label: k, value: byCat[k], color: UI.chart.PALETTE[idx % UI.chart.PALETTE.length] }; })
+          };
+        }
+      });
+    };
+
     root.appendChild(UI.el('<div class="kpi-row">' + UI.stat('إجمالي المصروفات', KX.money(KX.sum(rows.map(function (r) { return r.amount; }))), 'c-red', rows.length + ' عملية') + '</div>'));
 
     let curPage = 1;
@@ -803,103 +1032,135 @@
   };
 
   /* ============================================================
-     Fixed Assets + Depreciation
-     ============================================================ */
-  PAGES.assets = async function (root) {
-    const s = await KX.DB.getSettings();
-    const rows = (await KX.DB.all('assets')).sort(function (a, b) { return (b.date + b.createdAt).localeCompare(a.date + a.createdAt); });
-    const trs = (await KX.DB.all('treasuries')).filter(function (t) { return t.active !== false; });
-
-    root.appendChild(UI.pageHeader('الأصول الثابتة والإهلاك', '🏗️', 'سجل الأصول مع الإهلاك الشهري بالقسط الثابت وترحيله محاسبياً', '<button class="btn btn-primary" id="asNew">➕ إضافة أصل</button>'));
-
-    const totCost = KX.sum(rows.map(function (r) { return r.cost; }));
-    const totDep = KX.sum(rows.map(function (r) { return r.accDep; }));
-    root.appendChild(UI.el('<div class="kpi-row">' +
-      UI.stat('عدد الأصول', KX.num(rows.length)) +
-      UI.stat('تكلفة الشراء', KX.money(totCost), 'c-cyan') +
-      UI.stat('مجمع الإهلاك', KX.money(totDep), 'c-amber') +
-      UI.stat('القيمة الدفترية', KX.money(KX.round2(totCost - totDep)), 'c-green') +
-      '</div>'));
-
-    const card = UI.el('<div class="card"><div id="asTable"></div><div class="flex-row" style="margin-top:12px;"><button class="btn btn-primary" id="asDep">⚙️ ترحيل إهلاك الشهر الحالي</button></div></div>');
-    root.appendChild(card);
-
-    function render() {
-      document.getElementById('asTable').innerHTML = UI.table({
-        columns: [
-          { label: 'الكود', key: 'code', fmt: function (v) { return '<b class="mono">' + KX.esc(v) + '</b>'; } },
-          { label: 'الأصل', key: 'name', fmt: function (v, r) { return '<b>' + KX.esc(v) + '</b><div class="form-hint">' + KX.dateAr(r.date) + '</div>'; } },
-          { label: 'التكلفة', key: 'cost', fmt: function (v) { return KX.money(v); }, cls: 'num' },
-          { label: 'العمر (شهر)', key: 'lifeMonths', fmt: function (v) { return KX.num(v); }, cls: 'num' },
-          { label: 'الإهلاك الشهري', key: 'monthlyDep', fmt: function (v) { return KX.money(v); }, cls: 'num' },
-          { label: 'مجمع الإهلاك', key: 'accDep', fmt: function (v) { return KX.money(v); }, cls: 'num' },
-          { label: 'القيمة الدفترية', fmt: function (v, r) { return '<b>' + KX.money(KX.round2(r.cost - r.accDep)) + '</b>'; }, cls: 'num' },
-          { label: 'الحالة', fmt: function (v, r) { return r.accDep >= r.cost ? UI.badge('مستهلِك بالكامل', 'gray') : UI.badge('قيد الاستخدام', 'green'); } }
-        ],
-        rows: rows,
-        emptyMsg: 'لا توجد أصول مسجلة'
-      });
-    }
-    render();
-
-    document.getElementById('asNew').onclick = async function () {
-      await UI.formModal({
-        title: 'إضافة أصل ثابت',
-        fields: [
-          { name: 'name', label: 'اسم الأصل', type: 'text', required: true },
-          { name: 'cost', label: 'تكلفة الشراء', type: 'number', required: true, min: 0.01, step: 0.01 },
-          { name: 'lifeMonths', label: 'العمر الإنتاجي (بالأشهر)', type: 'number', required: true, min: 1 },
-          { name: 'date', label: 'تاريخ الشراء', type: 'date', value: KX.today(), required: true },
-          { name: 'pay', label: 'طريقة الشراء', type: 'select', options: [{ value: 'bank', label: 'من البنك (قيد آلي)' }, { value: 'cash', label: 'نقدية (قيد آلي)' }, { value: 'credit', label: 'آجل على المورد (بدون قيد نقدية)' }] },
-          { name: 'treasuryId', label: 'الخزينة (للنقدي/البنك)', type: 'select', options: trs.map(function (t) { return { value: t.id, label: t.name }; }) }
-        ],
-        submitLabel: 'حفظ الأصل',
-        onSubmit: async function (v) {
-          const seq = await KX.DB.nextNo('asset');
-          const code = (s.prefixes.asset || 'AST-') + String((s.nextSeq.asset || 1) + seq - 1);
-          const rec = {
-            id: KX.uid('as'), code: code, name: v.name, cost: v.cost, lifeMonths: v.lifeMonths,
-            monthlyDep: KX.round2(v.cost / v.lifeMonths), accDep: 0, date: v.date,
-            createdAt: KX.now(), createdBy: (KX.session && KX.session.username) || 'نظام'
-          };
-          let payLines;
-          if (v.pay === 'credit') {
-            payLines = [{ code: '1201', debit: v.cost, credit: 0 }, { code: '2101', debit: 0, credit: v.cost }];
-          } else {
-            const tr = await KX.DB.get('treasuries', v.treasuryId);
-            if (!tr) throw new Error('اختر الخزينة');
-            payLines = [{ code: '1201', debit: v.cost, credit: 0 }, { code: tr.accountCode, debit: 0, credit: v.cost }];
-            await KX.Acc.adjustTreasury(tr.id, -v.cost);
-          }
-          const entry = await KX.Acc.post({ date: v.date, ref: code, memo: 'شراء أصل ثابت: ' + v.name, source: 'asset', lines: payLines });
-          rec.journalId = entry.id;
-          await KX.DB.put('assets', rec);
-          await KX.DB.audit('asset_create', code + ' — ' + v.name);
-          UI.toast('تم تسجيل الأصل وترحيل قيد الشراء', 'success');
-          KX.App.refresh();
-        }
-      });
-    };
-
-    document.getElementById('asDep').onclick = async function () {
-      const month = KX.monthOf(KX.today());
-      const active = rows.filter(function (r) { return r.accDep < r.cost - 0.01 && (!r.lastDepMonth || r.lastDepMonth < month); });
-      if (!active.length) return UI.toast('لا توجد أصول مستحقة للإهلاك هذا الشهر', 'info');
-      const total = KX.sum(active.map(function (r) { return Math.min(r.monthlyDep, r.cost - r.accDep); }));
-      const ok = await UI.confirm('سيتم ترحيل إهلاك ' + active.length + ' أصل بإجمالي ' + KX.money(total) + ' (قيد: 5105 مدين / 1202 دائن). متابعة؟');
-      if (!ok) return;
-      await KX.Acc.post({
-        date: KX.today(), ref: 'DEP-' + month, memo: 'إهلاك شهري لعدد ' + active.length + ' أصل — شهر ' + month, source: 'depreciation',
-        lines: [{ code: '5105', debit: total, credit: 0 }, { code: '1202', debit: 0, credit: total }]
-      });
-      for (const r of active) {
-        r.accDep = KX.round2(r.accDep + Math.min(r.monthlyDep, r.cost - r.accDep));
-        r.lastDepMonth = month;
-        await KX.DB.put('assets', r);
-      }
-      await KX.DB.audit('depreciation', 'إهلاك شهر ' + month + ' بمبلغ ' + total);
-      UI.toast('تم ترحيل الإهلاك الشهري', 'success');
-      KX.App.refresh();
-    };
-  };
+     
+Fixed Assets + Depreciation + Analytics 📊
+============================================================ */
+PAGES.assets = async function (root) {
+const s = await KX.DB.getSettings();
+const rows = (await KX.DB.all('assets')).sort(function (a, b) { return (b.date + b.createdAt).localeCompare(a.date + a.createdAt); });
+const trs = (await KX.DB.all('treasuries')).filter(function (t) { return t.active !== false; });
+root.appendChild(UI.pageHeader(
+'الأصول الثابتة والإهلاك',
+'🏗️',
+'سجل الأصول مع الإهلاك الشهري بالقسط الثابت وترحيله محاسبياً',
+'' +
+'➕ إضافة أصل' +
+UI.analyticsBtnHtml('asAnalyticsBtn') +
+''
+));
+const totCost = KX.sum(rows.map(function (r) { return r.cost; }));
+const totDep = KX.sum(rows.map(function (r) { return r.accDep; }));
+const netBook = KX.round2(totCost - totDep);
+document.getElementById('asAnalyticsBtn').onclick = function () {
+UI.openAnalytics({
+title: 'الأصول الثابتة والإهلاك',
+getDataset: function () {
+return {
+kpis: [
+{ label: 'إجمالي تكلفة الأصول', val: totCost, prev: 0, color: 'c-cyan' },
+{ label: 'مجمع الإهلاك', val: totDep, prev: 0, color: 'c-amber' },
+{ label: 'صافي القيمة الدفترية', val: netBook, prev: totCost, color: 'c-green' }
+],
+trendTitle: 'قيمة الأصول حسب الأصل',
+trendLabels: rows.slice(0, 8).map(function (r) { return r.name; }),
+trendSeries: [
+{ label: 'التكلفة', color: '#2563eb', data: rows.slice(0, 8).map(function (r) { return r.cost; }) },
+{ label: 'مجمع الإهلاك', color: '#f59e0b', data: rows.slice(0, 8).map(function (r) { return r.accDep; }) }
+],
+breakdownTitle: 'مقارنة التكلفة والقيمة الدفترية',
+breakdownItems: rows.slice(0, 8).map(function (r) { return { label: r.name, val: KX.round2(r.cost - r.accDep), prev: r.cost }; }),
+sourceTitle: 'الإهلاك الشهري لكل أصل',
+sourceItems: rows.slice(0, 8).map(function (r) { return { label: r.name, val: r.monthlyDep }; }),
+donutTitle: 'نسبة القيمة الدفترية إلى الإهلاك',
+donutItems: [
+{ label: 'صافي القيمة الدفترية', value: Math.max(0, netBook), color: '#10b981' },
+{ label: 'مجمع الإهلاك', value: Math.max(0, totDep), color: '#f59e0b' }
+]
+};
+}
+});
+};
+root.appendChild(UI.el('' +
+UI.stat('عدد الأصول', KX.num(rows.length)) +
+UI.stat('تكلفة الشراء', KX.money(totCost), 'c-cyan') +
+UI.stat('مجمع الإهلاك', KX.money(totDep), 'c-amber') +
+UI.stat('القيمة الدفترية', KX.money(netBook), 'c-green') +
+''));
+const card = UI.el('⚙️ ترحيل إهلاك الشهر الحالي');
+root.appendChild(card);
+function render() {
+document.getElementById('asTable').innerHTML = UI.table({
+columns: [
+{ label: 'الكود', key: 'code', fmt: function (v) { return '' + KX.esc(v) + ''; } },
+{ label: 'الأصل', key: 'name', fmt: function (v, r) { return '' + KX.esc(v) + '' + KX.dateAr(r.date) + ''; } },
+{ label: 'التكلفة', key: 'cost', fmt: function (v) { return KX.money(v); }, cls: 'num' },
+{ label: 'العمر (شهر)', key: 'lifeMonths', fmt: function (v) { return KX.num(v); }, cls: 'num' },
+{ label: 'الإهلاك الشهري', key: 'monthlyDep', fmt: function (v) { return KX.money(v); }, cls: 'num' },
+{ label: 'مجمع الإهلاك', key: 'accDep', fmt: function (v) { return KX.money(v); }, cls: 'num' },
+{ label: 'القيمة الدفترية', fmt: function (v, r) { return '' + KX.money(KX.round2(r.cost - r.accDep)) + ''; }, cls: 'num' },
+{ label: 'الحالة', fmt: function (v, r) { return r.accDep >= r.cost ? UI.badge('مستهلِك بالكامل', 'gray') : UI.badge('قيد الاستخدام', 'green'); } }
+],
+rows: rows,
+emptyMsg: 'لا توجد أصول مسجلة'
+});
+}
+render();
+document.getElementById('asNew').onclick = async function () {
+await UI.formModal({
+title: 'إضافة أصل ثابت',
+fields: [
+{ name: 'name', label: 'اسم الأصل', type: 'text', required: true },
+{ name: 'cost', label: 'تكلفة الشراء', type: 'number', required: true, min: 0.01, step: 0.01 },
+{ name: 'lifeMonths', label: 'العمر الإنتاجي (بالأشهر)', type: 'number', required: true, min: 1 },
+{ name: 'date', label: 'تاريخ الشراء', type: 'date', value: KX.today(), required: true },
+{ name: 'pay', label: 'طريقة الشراء', type: 'select', options: [{ value: 'bank', label: 'من البنك (قيد آلي)' }, { value: 'cash', label: 'نقدية (قيد آلي)' }, { value: 'credit', label: 'آجل على المورد (بدون قيد نقدية)' }] },
+{ name: 'treasuryId', label: 'الخزينة (للنقدي/البنك)', type: 'select', options: trs.map(function (t) { return { value: t.id, label: t.name }; }) }
+],
+submitLabel: 'حفظ الأصل',
+onSubmit: async function (v) {
+const seq = await KX.DB.nextNo('asset');
+const code = (s.prefixes.asset || 'AST-') + String((s.nextSeq.asset || 1) + seq - 1);
+const rec = {
+id: KX.uid('as'), code: code, name: v.name, cost: v.cost, lifeMonths: v.lifeMonths,
+monthlyDep: KX.round2(v.cost / v.lifeMonths), accDep: 0, date: v.date,
+createdAt: KX.now(), createdBy: (KX.session && KX.session.username) || 'نظام'
+};
+let payLines;
+if (v.pay === 'credit') {
+payLines = [{ code: '1201', debit: v.cost, credit: 0 }, { code: '2101', debit: 0, credit: v.cost }];
+} else {
+const tr = await KX.DB.get('treasuries', v.treasuryId);
+if (!tr) throw new Error('اختر الخزينة');
+payLines = [{ code: '1201', debit: v.cost, credit: 0 }, { code: tr.accountCode, debit: 0, credit: v.cost }];
+await KX.Acc.adjustTreasury(tr.id, -v.cost);
+}
+const entry = await KX.Acc.post({ date: v.date, ref: code, memo: 'شراء أصل ثابت: ' + v.name, source: 'asset', lines: payLines });
+rec.journalId = entry.id;
+await KX.DB.put('assets', rec);
+await KX.DB.audit('asset_create', code + ' — ' + v.name);
+UI.toast('تم تسجيل الأصل وترحيل قيد الشراء', 'success');
+KX.App.refresh();
+}
+});
+};
+document.getElementById('asDep').onclick = async function () {
+const month = KX.monthOf(KX.today());
+const active = rows.filter(function (r) { return r.accDep < r.cost - 0.01 && (!r.lastDepMonth || r.lastDepMonth < month); });
+if (!active.length) return UI.toast('لا توجد أصول مستحقة للإهلاك هذا الشهر', 'info');
+const total = KX.sum(active.map(function (r) { return Math.min(r.monthlyDep, r.cost - r.accDep); }));
+const ok = await UI.confirm('سيتم ترحيل إهلاك ' + active.length + ' أصل بإجمالي ' + KX.money(total) + ' (قيد: 5105 مدين / 1202 دائن). متابعة؟');
+if (!ok) return;
+await KX.Acc.post({
+date: KX.today(), ref: 'DEP-' + month, memo: 'إهلاك شهري لعدد ' + active.length + ' أصل — شهر ' + month, source: 'depreciation',
+lines: [{ code: '5105', debit: total, credit: 0 }, { code: '1202', debit: 0, credit: total }]
+});
+for (const r of active) {
+r.accDep = KX.round2(r.accDep + Math.min(r.monthlyDep, r.cost - r.accDep));
+r.lastDepMonth = month;
+await KX.DB.put('assets', r);
+}
+await KX.DB.audit('depreciation', 'إهلاك شهر ' + month + ' بمبلغ ' + total);
+UI.toast('تم ترحيل الإهلاك الشهري', 'success');
+KX.App.refresh();
+};};
 })();
