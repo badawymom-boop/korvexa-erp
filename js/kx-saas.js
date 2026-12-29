@@ -1,10 +1,10 @@
 /* ============================================================================
-   Korvexa Cloud ERP v19.5 — Enterprise SaaS Platform Owner Console
+   Korvexa Cloud ERP v19.6 — Enterprise SaaS Platform Owner Console
    Full Replacement (Part 1 of 2):
    - Tracks Paid, Partial-Paid, Trial, Grace Period & Expired Tenants
    - Visual Time-Consumption Progress Bar (Days Used / Total & Days Left)
    - Issue Official Subscription Invoices & Price Quotes (Print / PDF)
-   - Support Impersonation (PIN Verification) + Safe Delete Only for Expired Tenants
+   - Direct Support Impersonation by Account No + 10-Min PIN
    ============================================================================ */
 (function () {
   'use strict';
@@ -299,7 +299,10 @@
     root.appendChild(UI.el(
       '<div class="page-header"><div><h2 class="page-title"><span class="t-ico">🛰️</span>لوحة تحكم مالك المنصة</h2>' +
       '<div class="page-desc">متابعة المشتركين (التجريبي / المدفوع / المدفوع جزئياً)، استهلاك المدة، إصدار الفواتير وعروض الأسعار، وتمديد أيام السماح</div></div>' +
-      '<div class="page-actions"><button class="btn btn-outline" id="ptLogout">خروج ⏻</button></div></div>'));
+      '<div class="page-actions" style="display:flex;gap:8px;flex-wrap:wrap;">' +
+        '<button class="btn btn-primary" id="ptDirectSupport">🛡️ جلسة دعم برقم الحساب</button>' +
+        '<button class="btn btn-outline" id="ptLogout">خروج ⏻</button>' +
+      '</div></div>'));
 
     const tabs = UI.el('<div><div class="tabs">' +
       '<button class="tab-btn active" data-t="cloud_tenants">☁️ المشتركون والاشتراكات</button>' +
@@ -321,6 +324,102 @@
     document.getElementById('ptLogout').onclick = function () {
       if (KX.Cloud) KX.Cloud.logoutUser();
       KX.Auth.logout();
+    };
+
+    /* Helper: Start Direct Support Impersonation Session */
+    function launchSupportSession(prefillAccNo, prefillName) {
+      const sbSess = KX.Cloud && KX.Cloud.getSession();
+      if (!sbSess || !sbSess.access_token) return UI.toast('اربط جلسة السحابة أولاً', 'warn');
+
+      const m = UI.modal({
+        title: '🛡️ بدء جلسة دعم فني آمنة' + (prefillName ? ' — ' + prefillName : ''),
+        body:
+          '<p class="form-hint" style="margin-bottom:12px;">أدخل <b>رقم حساب العميل</b> و<b>رمز الدعم الفني المؤقت (4 أرقام)</b> الظاهر أعلى شاشته الآن (يتغير كل 10 دقائق):</p>' +
+          '<div class="form-group" style="margin-bottom:12px;">' +
+            '<label>رقم حساب العميل (Account ID) *</label>' +
+            '<input type="text" class="form-control mono" id="supAccInput" value="' + KX.esc(prefillAccNo || '') + '" placeholder="مثال: KX-258003" style="font-size:1.15rem;text-align:center;text-transform:uppercase;">' +
+          '</div>' +
+          '<div class="form-group" style="margin-bottom:14px;">' +
+            '<label>رمز الدعم الفني المؤقت (4 أرقام) *</label>' +
+            '<input type="text" class="form-control mono" id="supPinInput" maxlength="4" placeholder="مثال: 2872" style="font-size:1.35rem;letter-spacing:4px;text-align:center;">' +
+          '</div>' +
+          '<button type="button" class="btn btn-primary" id="btnVerifySupportPin" style="width:100%;padding:11px;font-weight:800;">🔓 التحقق والدخول لحساب العميل</button>',
+        footer: false
+      });
+
+      document.getElementById('btnVerifySupportPin').onclick = async function () {
+        const accNo = (document.getElementById('supAccInput').value || '').trim().replace('#', '').toUpperCase();
+        const pinVal = (document.getElementById('supPinInput').value || '').trim();
+        if (!accNo) return UI.toast('أدخل رقم حساب العميل', 'warn');
+        if (pinVal.length !== 4) return UI.toast('أدخل رمز الدعم المكون من 4 أرقام', 'warn');
+
+        this.disabled = true;
+        this.textContent = '⏳ جارٍ التحقق من رقم الحساب والرمز…';
+        try {
+          const vRes = await fetch(KX.Cloud.getUrl() + '/rest/v1/rpc/verify_support_pin', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'apikey': KX.Cloud.getKey(),
+              'Authorization': 'Bearer ' + sbSess.access_token
+            },
+            body: JSON.stringify({ p_account_no: accNo, p_pin: pinVal })
+          });
+          const vData = await vRes.json().catch(function () { return null; });
+          if (!vRes.ok || !vData || vData.valid === false) {
+            throw new Error((vData && vData.msg) || 'رقم الحساب أو رمز الدعم غير صحيح');
+          }
+
+          const r = vData.tenant;
+          const curPlatSess = localStorage.getItem(KX.SESSION_KEY);
+          if (curPlatSess) localStorage.setItem('kx_platform_sess_backup', curPlatSess);
+
+          const dbName = 'kx_cloud_' + r.id.slice(0, 8);
+          await KX.DB.use(dbName);
+          await KX.DB.seed();
+
+          const users = await KX.DB.all('users');
+          const adminU = users[0];
+          const sessToken = KX.uid('sup_sess');
+          await KX.DB.put('sessions', { token: sessToken, userId: adminU.id, createdAt: KX.now() });
+
+          localStorage.setItem('kx_support_session', JSON.stringify({
+            tenantId: r.id,
+            tenantName: r.name_ar,
+            accountNo: r.account_no || accNo,
+            startedAt: KX.now()
+          }));
+
+          localStorage.setItem(KX.SESSION_KEY, JSON.stringify({
+            token: sessToken,
+            userId: adminU.id,
+            username: 'support_admin',
+            fullName: 'الدعم الفني (' + r.name_ar + ')',
+            role: 'admin',
+            scope: 'tenant',
+            tenantId: r.id,
+            tenantCode: r.account_no || accNo,
+            dbName: dbName
+          }));
+
+          const sbCur = KX.Cloud.getSession();
+          if (sbCur) {
+            sbCur.tenant = r;
+            localStorage.setItem('kx_sb_session', JSON.stringify(sbCur));
+          }
+
+          UI.toast('✅ تم التحقق — جارٍ فتح حساب "' + r.name_ar + '"…', 'success');
+          setTimeout(function () { window.location.href = 'app.html'; }, 500);
+        } catch (err) {
+          UI.toast(err.message, 'error');
+          this.disabled = false;
+          this.textContent = '🔓 التحقق والدخول لحساب العميل';
+        }
+      };
+    }
+
+    document.getElementById('ptDirectSupport').onclick = function () {
+      launchSupportSession('', '');
     };
 
     async function loadTab(t) {
@@ -467,7 +566,6 @@
           if (!upRes.ok) throw new Error('تعذر تحديث بيانات المنشأة على الخادم');
         }
 
-        /* Modal 1: Issue Invoice or Price Quote */
         function openDocModal(t, defaultKind) {
           const isQuote = defaultKind === 'quote';
           const m = UI.modal({
@@ -570,7 +668,6 @@
           };
         }
 
-        /* Modal 2: Extend Days / Free Grace Period */
         function openGraceModal(t) {
           const m = UI.modal({
             title: '⏳ تمديد أيام أو شهر سماح: ' + t.name_ar,
@@ -608,89 +705,6 @@
               tabCloudTenants(pane);
             } catch (e) {
               UI.toast(e.message, 'error');
-            }
-          };
-        }
-
-        /* Modal 3: Direct Support Impersonation via 10-Min PIN */
-        function openSupportSessionModal(r) {
-          const accNo = r.account_no || r.id.slice(0, 6).toUpperCase();
-          const m = UI.modal({
-            title: '🛡️ بدء جلسة دعم فني آمنة — ' + r.name_ar + ' (#' + accNo + ')',
-            body:
-              '<p class="form-hint" style="margin-bottom:12px;">اطلب من العميل <b>رمز الدعم الفني المؤقت (4 أرقام)</b> الظاهر أعلى شاشته الآن (يتغير كل 10 دقائق):</p>' +
-              '<div class="form-group" style="margin-bottom:14px;">' +
-                '<label>رمز الدعم الفني المؤقت (4 أرقام) *</label>' +
-                '<input type="text" class="form-control mono" id="supPinInput" maxlength="4" placeholder="مثال: 4829" style="font-size:1.3rem;letter-spacing:4px;text-align:center;">' +
-              '</div>' +
-              '<button type="button" class="btn btn-primary" id="btnVerifySupportPin" style="width:100%;padding:11px;font-weight:800;">🔓 التحقق والدخول لحساب العميل</button>',
-            footer: false
-          });
-
-          document.getElementById('btnVerifySupportPin').onclick = async function () {
-            const pinVal = (document.getElementById('supPinInput').value || '').trim();
-            if (pinVal.length !== 4) return UI.toast('أدخل رمز الدعم المكون من 4 أرقام', 'warn');
-
-            this.disabled = true;
-            this.textContent = '⏳ جارٍ التحقق من الرمز…';
-            try {
-              const vRes = await fetch(KX.Cloud.getUrl() + '/rest/v1/rpc/verify_support_pin', {
-                method: 'POST',
-                headers: {
-                  'Content-Type': 'application/json',
-                  'apikey': KX.Cloud.getKey(),
-                  'Authorization': 'Bearer ' + sbSess.access_token
-                },
-                body: JSON.stringify({ p_account_no: accNo, p_pin: pinVal })
-              });
-              const vData = await vRes.json().catch(function () { return null; });
-              if (!vRes.ok || !vData || vData.valid === false) {
-                throw new Error((vData && vData.msg) || 'رمز الدعم غير صحيح أو انتهت صلاحيته (10 دقائق)');
-              }
-
-              const curPlatSess = localStorage.getItem(KX.SESSION_KEY);
-              if (curPlatSess) localStorage.setItem('kx_platform_sess_backup', curPlatSess);
-
-              const dbName = 'kx_cloud_' + r.id.slice(0, 8);
-              await KX.DB.use(dbName);
-              await KX.DB.seed();
-
-              const users = await KX.DB.all('users');
-              const adminU = users[0];
-              const sessToken = KX.uid('sup_sess');
-              await KX.DB.put('sessions', { token: sessToken, userId: adminU.id, createdAt: KX.now() });
-
-              localStorage.setItem('kx_support_session', JSON.stringify({
-                tenantId: r.id,
-                tenantName: r.name_ar,
-                accountNo: accNo,
-                startedAt: KX.now()
-              }));
-
-              localStorage.setItem(KX.SESSION_KEY, JSON.stringify({
-                token: sessToken,
-                userId: adminU.id,
-                username: 'support_admin',
-                fullName: 'الدعم الفني (' + r.name_ar + ')',
-                role: 'admin',
-                scope: 'tenant',
-                tenantId: r.id,
-                tenantCode: accNo,
-                dbName: dbName
-              }));
-
-              const sbCur = KX.Cloud.getSession();
-              if (sbCur) {
-                sbCur.tenant = r;
-                localStorage.setItem('kx_sb_session', JSON.stringify(sbCur));
-              }
-
-              UI.toast('✅ تم التحقق من الرمز — جارٍ فتح حساب العميل…', 'success');
-              setTimeout(function () { window.location.href = 'app.html'; }, 500);
-            } catch (err) {
-              UI.toast(err.message, 'error');
-              this.disabled = false;
-              this.textContent = '🔓 التحقق والدخول لحساب العميل';
             }
           };
         }
@@ -767,9 +781,9 @@
                 label: 'الإجراءات',
                 cls: 'num',
                 actions: function (r) {
-                  const isExpired = r._stats.daysLeft <= 0;
+                  const acc = r.account_no || r.id.slice(0, 6).toUpperCase();
                   return [
-                    { icon: '🛡️', label: 'دخول جلسة دعم فني (PIN)', onClick: function () { openSupportSessionModal(r); } },
+                    { icon: '🛡️', label: 'دخول جلسة دعم فني (PIN)', onClick: function () { launchSupportSession(acc, r.name_ar); } },
                     { icon: '🧾', label: 'إصدار فاتورة (كاملة / جزئية)', onClick: function () { openDocModal(r, 'invoice'); } },
                     { icon: '📋', label: 'إصدار عرض سعر (Quote)', onClick: function () { openDocModal(r, 'quote'); } },
                     { icon: '⏳', label: 'تمديد أيام أو شهر سماح', onClick: function () { openGraceModal(r); } },
@@ -783,7 +797,7 @@
                         tabCloudTenants(pane);
                       }
                     },
-                    (isExpired ? {
+                    {
                       icon: '🗑️',
                       label: 'حذف المنشأة المنتهية نهائياً',
                       danger: true,
@@ -817,7 +831,7 @@
                           UI.toast(e.message, 'error');
                         }
                       }
-                    } : null)
+                    }
                   ];
                 }
               }
