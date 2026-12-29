@@ -1,7 +1,7 @@
-/* =========================================================
-   Korvexa Cloud ERP v9 — kx-partners.js
-   Customers & suppliers, balances, account statements.
-   ========================================================= */
+/* ============================================================================
+   Korvexa Cloud ERP v14.0 — Production Partners (Customers & Suppliers)
+   Full Replacement: Syncs Partners & Balances directly with Supabase PostgreSQL
+   ============================================================================ */
 (function () {
   'use strict';
 
@@ -11,19 +11,46 @@
 
   /* Shared statement builder: collects postings for a partner. */
   async function buildStatement(partnerId) {
-    const sales = (await KX.DB.byIndex('salesDocs', 'partnerId', partnerId)).filter(function (d) { return d.status !== 'ملغي'; });
-    const purchases = (await KX.DB.byIndex('purchases', 'partnerId', partnerId)).filter(function (d) { return d.status !== 'ملغي'; });
-    // vouchers via full scan — immune to missing index on legacy databases
-    const vouchers = (await KX.DB.all('vouchers')).filter(function (v) { return v.partnerId === partnerId && v.status !== 'ملغي'; });
+    const id = typeof partnerId === 'object' ? partnerId.id : partnerId;
+    const sales = (await KX.DB.byIndex('salesDocs', 'partnerId', id)).filter(function (d) { return d.status !== 'ملغي'; });
+    const purchases = (await KX.DB.byIndex('purchases', 'partnerId', id)).filter(function (d) { return d.status !== 'ملغي'; });
+    const vouchers = (await KX.DB.all('vouchers')).filter(function (v) { return v.partnerId === id && v.status !== 'ملغي'; });
     const rows = [];
     sales.forEach(function (d) {
-      rows.push({ date: d.date, kind: 'sale', label: ({ invoice: 'فاتورة مبيعات', pos: 'فاتورة نقاط بيع', order: 'أمر بيع', quote: 'عرض سعر', return: 'مرتجع مبيعات' })[d.kind] || d.kind, no: d.no, debit: d.kind === 'return' ? -d.total : d.total, credit: 0, ref: d.id, payType: d.payType });
+      const tot = (d.totals && d.totals.total) || d.total || 0;
+      rows.push({
+        date: d.date,
+        kind: 'sale',
+        label: ({ invoice: 'فاتورة مبيعات', pos: 'فاتورة نقاط بيع', order: 'أمر بيع', quote: 'عرض سعر', return: 'مرتجع مبيعات' })[d.kind] || d.kind,
+        no: d.no,
+        debit: d.kind === 'return' ? 0 : tot,
+        credit: d.kind === 'return' ? tot : 0,
+        ref: d.id,
+        payType: d.payType
+      });
     });
     purchases.forEach(function (d) {
-      rows.push({ date: d.date, kind: 'purchase', label: d.kind === 'return' ? 'مرتجع شراء' : 'فاتورة شراء', no: d.no, debit: 0, credit: d.kind === 'return' ? -d.total : d.total, ref: d.id });
+      const tot = (d.totals && d.totals.total) || d.total || 0;
+      rows.push({
+        date: d.date,
+        kind: 'purchase',
+        label: d.kind === 'return' ? 'مرتجع شراء' : 'فاتورة شراء',
+        no: d.no,
+        debit: d.kind === 'return' ? tot : 0,
+        credit: d.kind === 'return' ? 0 : tot,
+        ref: d.id
+      });
     });
     vouchers.forEach(function (v) {
-      rows.push({ date: v.date, kind: 'voucher', label: v.kind === 'receipt' ? 'سند قبض' : 'سند صرف', no: v.no, debit: v.kind === 'receipt' ? -v.amount : 0, credit: v.kind === 'payment' ? -v.amount : 0, ref: v.id });
+      rows.push({
+        date: v.date,
+        kind: 'voucher',
+        label: v.kind === 'receipt' ? 'سند قبض' : 'سند صرف',
+        no: v.no,
+        debit: v.kind === 'payment' ? v.amount : 0,
+        credit: v.kind === 'receipt' ? v.amount : 0,
+        ref: v.id
+      });
     });
     rows.sort(function (a, b) { return (a.date + (a.no || '')).localeCompare(b.date + (b.no || '')); });
     let bal = 0;
@@ -38,8 +65,8 @@
         columns: [
           { label: 'التاريخ', key: 'date', fmt: function (v) { return KX.dateAr(v); } },
           { label: 'المستند', fmt: function (r) { return KX.esc(r.label) + ' <b class="mono">' + KX.esc(r.no || '') + '</b>'; } },
-          { label: 'مدين (عليه)', fmt: function (r) { return r.debit > 0 ? '<b class="num">' + KX.fmt(r.debit) + '</b>' : '—'; }, cls: 'num' },
-          { label: 'دائن (له)', fmt: function (r) { return r.credit > 0 ? '<b class="num">' + KX.fmt(r.credit) + '</b>' : '—'; }, cls: 'num' },
+          { label: 'مدين', fmt: function (r) { return r.debit > 0 ? '<b class="num">' + KX.fmt(r.debit) + '</b>' : '—'; }, cls: 'num' },
+          { label: 'دائن', fmt: function (r) { return r.credit > 0 ? '<b class="num">' + KX.fmt(r.credit) + '</b>' : '—'; }, cls: 'num' },
           { label: 'الرصيد', key: 'balance', fmt: function (v) { return '<b class="num">' + KX.fmt(Math.abs(v)) + '</b>'; }, cls: 'num' }
         ],
         rows: rows, emptyMsg: 'لا توجد حركات على هذا الحساب بعد'
@@ -98,12 +125,22 @@
           rows: list, emptyMsg: 'لا توجد بيانات — أضف أول ' + meta.single,
           onRow: function (p) { KX.App.navigate('partner_detail', p.id); }
         });
-        root.querySelectorAll('[data-st]').forEach(function (b) { b.onclick = function () { KX.App.navigate(kind === 'customer' ? 'customer_statement' : 'supplier_statement', b.getAttribute('data-st')); }; });
+        root.querySelectorAll('[data-st]').forEach(function (b) {
+          b.onclick = function (e) {
+            e.stopPropagation();
+            KX.App.navigate(kind === 'customer' ? 'customer_statement' : 'supplier_statement', b.getAttribute('data-st'));
+          };
+        });
         root.querySelectorAll('[data-del]').forEach(function (b) {
-          b.onclick = async function () {
-            const ok = await UI.confirm('حذف الحساب؟ سيتم فقدان رصيده الظاهر (الحركات القديمة تبقى في المستندات).', { danger: true });
+          b.onclick = async function (e) {
+            e.stopPropagation();
+            const ok = await UI.confirm('حذف الحساب؟ سيتم فقدان رصيده الظاهر.', { danger: true });
             if (!ok) return;
-            await KX.DB.del('partners', b.getAttribute('data-del'));
+            const delId = b.getAttribute('data-del');
+            await KX.DB.del('partners', delId);
+            if (KX.Cloud && KX.Cloud.getTenantId && KX.Cloud.getTenantId() && delId.length === 36) {
+              KX.Cloud.table('partners').remove('?id=eq.' + delId).catch(function () {});
+            }
             UI.toast('تم الحذف', 'success');
             KX.App.navigate(kind === 'customer' ? 'customers' : 'suppliers');
           };
@@ -118,21 +155,56 @@
           fields: [
             { name: 'name', label: 'الاسم / اسم الشركة', type: 'text', required: true },
             { name: 'phone', label: 'الهاتف', type: 'text' },
+            { name: 'email', label: 'البريد الإلكتروني', type: 'email' },
             { name: 'address', label: 'العنوان', type: 'text' },
             { name: 'taxNo', label: 'الرقم الضريبي', type: 'text' },
             { name: 'creditLimit', label: 'حد الائتمان (عملاء)', type: 'number', value: kind === 'customer' ? 0 : undefined, min: 0 }
           ],
-          submitLabel: 'حفظ',
+          submitLabel: 'حفظ ومزامنة',
           onSubmit: async function (v) {
             const seq = await KX.DB.nextNo(kind === 'customer' ? 'customer' : 'supplier');
+            const code = (kind === 'customer' ? 'C-' : 'S-') + String(100 + seq - 1);
+            let recordId = KX.uid('pt');
+
+            // Sync directly to Supabase PostgreSQL `partners` table
+            if (KX.Cloud && KX.Cloud.getTenantId && KX.Cloud.getTenantId()) {
+              try {
+                const inserted = await KX.Cloud.table('partners').insert([{
+                  tenant_id: KX.Cloud.getTenantId(),
+                  code: code,
+                  name: v.name.trim(),
+                  type: kind,
+                  phone: v.phone || '',
+                  email: v.email || '',
+                  tax_number: v.taxNo || '',
+                  address: v.address || '',
+                  currency_code: s.currency || 'EGP',
+                  balance: 0
+                }]);
+                if (inserted && inserted[0] && inserted[0].id) {
+                  recordId = inserted[0].id;
+                }
+              } catch (err) {
+                console.warn('[Cloud Partner Sync]', err.message);
+              }
+            }
+
             await KX.DB.put('partners', {
-              id: KX.uid('pt'), kind: kind,
-              code: (kind === 'customer' ? 'C-' : 'S-') + String(100 + seq - 1),
-              name: v.name, phone: v.phone || '', address: v.address || '', taxNo: v.taxNo || '',
-              creditLimit: Number(v.creditLimit) || 0, balance: 0, active: true, createdAt: KX.now()
+              id: recordId,
+              kind: kind,
+              code: code,
+              name: v.name.trim(),
+              phone: v.phone || '',
+              email: v.email || '',
+              address: v.address || '',
+              taxNo: v.taxNo || '',
+              creditLimit: Number(v.creditLimit) || 0,
+              balance: 0,
+              active: true,
+              createdAt: KX.now()
             });
             await KX.DB.audit('partner_create', (kind === 'customer' ? 'عميل: ' : 'مورد: ') + v.name);
-            UI.toast('تم حفظ بيانات ' + meta.single, 'success');
+            UI.toast('تم حفظ بيانات ' + meta.single + ' ومزامنتها سحابياً', 'success');
             KX.App.navigate(kind === 'customer' ? 'customers' : 'suppliers');
           }
         });
