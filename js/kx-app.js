@@ -1,7 +1,9 @@
 /* ============================================================================
-   Korvexa Cloud ERP v12.4 — Production Application Shell
-   Supports: Multilingual (AR/EN), Multi-Currency Switcher, Cloud Sync,
-   and First-Time Forced Password Change & Profile Management
+   Korvexa Cloud ERP v15.0 — Production Application Shell
+   Full Replacement:
+   - Exclusive Accordion Sidebar (Auto-collapses sibling modules when one opens)
+   - Dedicated Independent Sidebar Scrollbar separate from Main Workspace
+   - Multilingual (AR/EN), Multi-Currency, Cloud Sync & Dynamic Support PIN
    ============================================================================ */
 (function () {
   'use strict';
@@ -12,7 +14,7 @@
 
   const NAV = [
     { id: 'dashboard', title: 'لوحة التحكم', titleEn: 'Dashboard', icon: '🏠', perm: null },
-    { group: 'البيع', groupEn: 'Sales & POS', icon: '🧾', items: [
+    { group: 'المبيعات', groupEn: 'Sales & POS', icon: '🧾', items: [
       { id: 'new_invoice', title: 'فاتورة مبيعات جديدة', titleEn: 'New Sales Invoice', icon: '➕' },
       { id: 'invoices', title: 'إدارة الفواتير', titleEn: 'Sales Invoices', icon: '🧾' },
       { id: 'pos', title: 'نقاط البيع POS', titleEn: 'Point of Sale (POS)', icon: '🛒' },
@@ -31,22 +33,22 @@
       { id: 'purchases', title: 'سجل المشتريات', titleEn: 'Purchase Bills', icon: '🚚' },
       { id: 'purchase_returns', title: 'مرتجعات المشتريات', titleEn: 'Purchase Returns', icon: '↩️' }
     ] },
-    { group: 'المخازن', groupEn: 'Inventory', icon: '📦', items: [
-      { id: 'products', title: 'الأصناف', titleEn: 'Products & Items', icon: '📦' },
+    { group: 'المخزون', groupEn: 'Inventory', icon: '📦', items: [
+      { id: 'products', title: 'الأصناف والمنتجات', titleEn: 'Products & Items', icon: '📦' },
       { id: 'stock_levels', title: 'أرصدة المخزون', titleEn: 'Stock Levels', icon: '📊' },
-      { id: 'warehouses', title: 'المخازن', titleEn: 'Warehouses', icon: '🏭' },
+      { id: 'warehouses', title: 'المخازن والمستودعات', titleEn: 'Warehouses', icon: '🏭' },
       { id: 'stock_card', title: 'كارت الصنف', titleEn: 'Stock Card', icon: '🧾' },
       { id: 'stock_transfers', title: 'تحويلات المخازن', titleEn: 'Stock Transfers', icon: '🔁' },
       { id: 'stock_adjustments', title: 'جرد وتسويات', titleEn: 'Stock Adjustments', icon: '🧮' },
-      { id: 'stock_vouchers', title: 'الأذون المخزنية (تلقائية)', titleEn: 'Stock Vouchers', icon: '📑' }
+      { id: 'stock_vouchers', title: 'الأذون المخزنية', titleEn: 'Stock Vouchers', icon: '📑' }
     ] },
-    { group: 'الخزينة', groupEn: 'Treasury & Cash', icon: '💰', items: [
+    { group: 'المالية والخزينة', groupEn: 'Treasury & Cash', icon: '💰', items: [
       { id: 'treasuries', title: 'الخزائن والبنوك', titleEn: 'Treasuries & Banks', icon: '🏦' },
       { id: 'vouchers', title: 'سندات القبض والصرف', titleEn: 'Payment Vouchers', icon: '🧾' },
       { id: 'expenses', title: 'المصروفات', titleEn: 'Expenses', icon: '💸' },
       { id: 'treasury_transfers', title: 'تحويلات السيولة', titleEn: 'Fund Transfers', icon: '💱' }
     ] },
-    { group: 'الحسابات', groupEn: 'Accounting', icon: '📒', items: [
+    { group: 'الحسابات العامة', groupEn: 'Accounting', icon: '📒', items: [
       { id: 'coa', title: 'دليل الحسابات', titleEn: 'Chart of Accounts', icon: '🌳' },
       { id: 'journal', title: 'دفتر اليومية', titleEn: 'Journal Entries', icon: '📒' },
       { id: 'new_journal', title: 'قيد يومية جديد', titleEn: 'New Journal Entry', icon: '✍️' },
@@ -55,14 +57,14 @@
       { id: 'balance_sheet', title: 'الميزانية العمومية', titleEn: 'Balance Sheet', icon: '🏦' },
       { id: 'assets', title: 'الأصول الثابتة', titleEn: 'Fixed Assets', icon: '🏗️' }
     ] },
-    { group: 'الموارد البشرية', groupEn: 'HR & Payroll', icon: '👔', items: [
-      { id: 'employees', title: 'الموظفون', titleEn: 'Employees', icon: '👔' },
+    { group: 'الموظفون والمرتبات', groupEn: 'HR & Payroll', icon: '👔', items: [
+      { id: 'employees', title: 'سجل الموظفين', titleEn: 'Employees', icon: '👔' },
       { id: 'bfp_devices', title: 'أجهزة البصمة', titleEn: 'Biometric Devices', icon: '📟' },
       { id: 'bfp_punch', title: 'كشك البصمة', titleEn: 'Attendance Kiosk', icon: '🖐️' },
       { id: 'bfp_sheet', title: 'كشف البصمة الشهري', titleEn: 'Monthly Attendance', icon: '📋' },
       { id: 'attendance', title: 'سجل الحضور', titleEn: 'Attendance Log', icon: '🕒' },
       { id: 'leaves', title: 'الإجازات', titleEn: 'Leaves', icon: '🌴' },
-      { id: 'payroll', title: 'المرتبات والأجور', titleEn: 'Payroll', icon: '💵' }
+      { id: 'payroll', title: 'مسيرات الرواتب', titleEn: 'Payroll', icon: '💵' }
     ] },
     { group: 'الأسطول والمركبات', groupEn: 'Fleet', icon: '🚙', items: [
       { id: 'fleet_dash', title: 'لوحة الأسطول', titleEn: 'Fleet Dashboard', icon: '🛣️' },
@@ -78,15 +80,116 @@
       { id: 'mkt_loyalty', title: 'برنامج الولاء', titleEn: 'Loyalty Program', icon: '💎' },
       { id: 'site_builder', title: 'منشئ الموقع الإلكتروني', titleEn: 'Website Builder', icon: '🌐' }
     ] },
-    { group: 'الضرائب والامتثال', groupEn: 'Tax & Compliance', icon: '🏛️', items: [
-      { id: 'tax_center', title: 'مركز الضرائب والفوترة الإلكترونية', titleEn: 'E-Invoicing & Tax Center', icon: '🏛️' }
-    ] },
-    { group: 'الذكاء الاصطناعي', groupEn: 'Korvexa AI', icon: '🤖', items: [
+    { group: 'الضرائب والذكاء الاصطناعي', groupEn: 'Tax & AI', icon: '🏛️', items: [
+      { id: 'tax_center', title: 'مركز الضرائب والفوترة', titleEn: 'E-Invoicing & Tax Center', icon: '🏛️' },
       { id: 'ai_assistant', title: 'المساعد الذكي Korvexa AI', titleEn: 'AI Business Assistant', icon: '🤖' }
     ] },
-    { id: 'reports', title: 'التقارير الذكية', titleEn: 'Smart Reports', icon: '📊', perm: null },
-    { id: 'settings', title: 'الإعدادات والفريق', titleEn: 'Settings & Team', icon: '⚙️', perm: null }
+    { group: 'التقارير (151 تقرير)', groupEn: 'BI Reports (151)', icon: '📊', items: [
+      { id: 'reports', title: 'مكتبة التقارير الشاملة (151)', titleEn: 'All 151 BI Reports', icon: '📚' },
+      { id: 'sales_analysis', title: 'تقارير المبيعات', titleEn: 'Sales Reports', icon: '🧾' },
+      { id: 'top_products', title: 'تقارير مبيعات الأصناف', titleEn: 'Product Sales', icon: '🏅' },
+      { id: 'stock_valuation', title: 'تقارير تقييم المخزون', titleEn: 'Stock Valuation', icon: '📦' },
+      { id: 'aging', title: 'تقارير أعمار الذمم', titleEn: 'Receivables Aging', icon: '⏳' },
+      { id: 'cash_flow', title: 'تقارير التدفقات النقدية', titleEn: 'Cash Flow Reports', icon: '💵' },
+      { id: 'payroll_report', title: 'تقارير المرتبات', titleEn: 'Payroll Reports', icon: '👔' }
+    ] },
+    { group: 'الإعدادات والحساب', groupEn: 'Settings & Account', icon: '⚙️', items: [
+      { id: 'settings', title: 'إعدادات المنشأة والفريق', titleEn: 'Company & Team Settings', icon: '⚙️' },
+      { id: 'account_info', title: 'معلومات الحساب والباقة', titleEn: 'Account & Quota Info', icon: '🏢' }
+    ] }
   ];
+
+  function injectAccordionStyles() {
+    if (document.getElementById('kxAccordionCss')) return;
+    const st = document.createElement('style');
+    st.id = 'kxAccordionCss';
+    st.textContent = `
+      /* Independent Sidebar Container & Scrollbar */
+      #sidebar {
+        display: flex !important;
+        flex-direction: column !important;
+        height: 100vh !important;
+        overflow: hidden !important;
+      }
+      #sidebarNav {
+        flex: 1 1 auto !important;
+        overflow-y: auto !important;
+        overflow-x: hidden !important;
+        padding-bottom: 24px !important;
+        scrollbar-width: thin;
+        scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
+      }
+      #sidebarNav::-webkit-scrollbar { width: 5px; }
+      #sidebarNav::-webkit-scrollbar-track { background: transparent; }
+      #sidebarNav::-webkit-scrollbar-thumb {
+        background: rgba(148, 163, 184, 0.35);
+        border-radius: 99px;
+      }
+      #sidebarNav::-webkit-scrollbar-thumb:hover {
+        background: rgba(16, 185, 129, 0.65);
+      }
+
+      /* Accordion Module Header & Collapsible Body */
+      .sb-acc-group {
+        margin: 3px 8px;
+        border-radius: 10px;
+        overflow: hidden;
+      }
+      .sb-acc-head {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 12px;
+        background: transparent;
+        border: none;
+        color: #cbd5e1;
+        font-family: inherit;
+        font-weight: 800;
+        font-size: 0.88rem;
+        cursor: pointer;
+        border-radius: 10px;
+        transition: background 0.18s, color 0.18s;
+      }
+      .sb-acc-head:hover {
+        background: rgba(255, 255, 255, 0.06);
+        color: #ffffff;
+      }
+      .sb-acc-group.open > .sb-acc-head {
+        background: rgba(16, 185, 129, 0.14);
+        color: #34d399;
+      }
+      .sb-acc-head .acc-left {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+      }
+      .sb-acc-head .acc-chev {
+        font-size: 0.72rem;
+        transition: transform 0.22s ease;
+        opacity: 0.8;
+      }
+      .sb-acc-group.open > .sb-acc-head .acc-chev {
+        transform: rotate(180deg);
+      }
+      .sb-acc-body {
+        display: none;
+        padding: 4px 0 6px 0;
+        background: rgba(0, 0, 0, 0.18);
+        border-inline-start: 2px solid rgba(16, 185, 129, 0.35);
+        margin-inline-start: 14px;
+      }
+      .sb-acc-group.open > .sb-acc-body {
+        display: block;
+      }
+      .sb-acc-body .sb-item {
+        padding: 8px 12px !important;
+        font-size: 0.83rem !important;
+        margin: 2px 6px !important;
+      }
+    `;
+    document.head.appendChild(st);
+  }
 
   function getAppLang() {
     return localStorage.getItem('kx_app_lang') || 'ar';
@@ -103,12 +206,12 @@
     const sub = document.getElementById('sbTagline');
     if (sub) sub.textContent = lang === 'en' ? 'Multi-Tenant Cloud ERP' : 'منصة سحابية متعددة المشتركين';
   }
-
   /* ============================================================
      Boot
      ============================================================ */
   App.boot = async function () {
     try {
+      injectAccordionStyles();
       const sess = await KX.Auth.loadSession();
       if (!sess) { window.location.href = 'login.html'; return; }
       await KX.DB.seed();
@@ -128,7 +231,7 @@
       KX.currentBranch = localStorage.getItem('kx_branch') || 'br_main';
 
       document.getElementById('topCompany').textContent = s.companyName;
-      document.getElementById('topSub').textContent = 'Korvexa v12 Cloud • ' + (s.currency || 'EGP');
+      document.getElementById('topSub').textContent = 'Korvexa v15 Cloud • ' + (s.currency || 'EGP');
       document.getElementById('userName').textContent = sess.fullName || sess.username;
       document.getElementById('userRole').textContent = KX.ROLES[sess.role] || sess.role;
       document.getElementById('userAv').textContent = (sess.fullName || sess.username).trim().charAt(0);
@@ -150,7 +253,6 @@
         document.getElementById('navOverlay').classList.remove('show');
       };
 
-      // Topbar Language Toggle
       document.getElementById('btnAppLang').onclick = function () {
         const next = getAppLang() === 'ar' ? 'en' : 'ar';
         localStorage.setItem('kx_app_lang', next);
@@ -159,19 +261,17 @@
         App.refresh();
       };
 
-      // Topbar Currency Switcher
       const selCurr = document.getElementById('selTopCurrency');
       if (selCurr) {
         if (Array.from(selCurr.options).some(o => o.value === s.currency)) selCurr.value = s.currency;
         selCurr.onchange = async function () {
           await KX.DB.saveSettings({ currency: selCurr.value });
-          document.getElementById('topSub').textContent = 'Korvexa v12 Cloud • ' + selCurr.value;
+          document.getElementById('topSub').textContent = 'Korvexa v15 Cloud • ' + selCurr.value;
           UI.toast('تم تغيير العملة المعروضة إلى: ' + selCurr.value, 'info');
           App.refresh();
         };
       }
 
-      // Topbar Cloud Sync Button
       const btnSync = document.getElementById('btnCloudSync');
       if (btnSync) {
         btnSync.onclick = async function () {
@@ -191,11 +291,6 @@
         };
       }
 
-      // Open Profile & Password Modal when clicking User Chip
-      document.getElementById('userProfileChip').onclick = function () {
-        App.openMyProfileModal(false);
-      };
-
       setupTheme();
       setupPalette();
       setupBranches();
@@ -204,7 +299,6 @@
       window.addEventListener('hashchange', routeFromHash);
       await routeFromHash();
 
-      // Check if invited user must change temporary password on first login
       const rawSess = JSON.parse(localStorage.getItem(KX.SESSION_KEY) || 'null');
       if ((rawSess && rawSess.mustChangePassword) || sess.mustChange) {
         App.openMyProfileModal(true);
@@ -223,33 +317,15 @@
 
     const m = UI.modal({
       title: forced ? '🔐 تفعيل الحساب وتعيين كلمة مرور خاصة' : '👤 الملف الشخصي وإعدادات الدخول',
-      body: `
-        ${forced ? '<div class="alert-box warn-box" style="display:block;margin-bottom:14px;">مرحباً بك في Korvexa! لأنك دخلت بكلمة مرور افتراضية، يرجى تعيين كلمة مرور خاصة بك وتأكيد بيانات الاتصال للمتابعة.</div>' : ''}
-        <div class="form-group" style="margin-bottom:12px;">
-          <label>الاسم الكامل</label>
-          <input class="form-control" id="profFullName" value="${KX.esc(currentName)}">
-        </div>
-        <div class="form-group" style="margin-bottom:12px;">
-          <label>البريد الإلكتروني للدخول</label>
-          <input class="form-control" id="profEmail" type="email" value="${KX.esc(currentEmail)}">
-        </div>
-        <div class="form-group" style="margin-bottom:12px;">
-          <label>رقم الهاتف / واتساب</label>
-          <input class="form-control" id="profPhone" type="tel" placeholder="+201001234567">
-        </div>
-        <div class="form-group" style="margin-bottom:12px;">
-          <label>${forced ? 'كلمة المرور الجديدة (مطلوبة — 6 أحرف على الأقل)' : 'كلمة مرور جديدة (اتركها فارغة إذا لم ترد تغييرها)'}</label>
-          <div class="pass-wrap">
-            <input class="form-control" id="profNewPass" type="password" placeholder="••••••••">
-            <button type="button" class="pass-eye" id="profPassEye">👁️</button>
-          </div>
-        </div>
-        <div class="form-group" style="margin-bottom:16px;">
-          <label>تأكيد كلمة المرور الجديدة</label>
-          <input class="form-control" id="profNewPass2" type="password" placeholder="••••••••">
-        </div>
-        <button class="btn btn-green" id="btnSaveProfile" style="width:100%;padding:11px;">💾 حفظ التعديلات وتأمين الحساب</button>
-      `,
+      body:
+        (forced ? '<div class="alert-box warn-box" style="display:block;margin-bottom:14px;">مرحباً بك في Korvexa! لأنك دخلت بكلمة مرور افتراضية، يرجى تعيين كلمة مرور خاصة بك وتأكيد بيانات الاتصال للمتابعة.</div>' : '') +
+        '<div class="form-group" style="margin-bottom:12px;"><label>الاسم الكامل</label><input class="form-control" id="profFullName" value="' + KX.esc(currentName) + '"></div>' +
+        '<div class="form-group" style="margin-bottom:12px;"><label>البريد الإلكتروني للدخول</label><input class="form-control" id="profEmail" type="email" value="' + KX.esc(currentEmail) + '"></div>' +
+        '<div class="form-group" style="margin-bottom:12px;"><label>رقم الهاتف / واتساب</label><input class="form-control" id="profPhone" type="tel" placeholder="+201001234567"></div>' +
+        '<div class="form-group" style="margin-bottom:12px;"><label>' + (forced ? 'كلمة المرور الجديدة (مطلوبة — 6 أحرف على الأقل)' : 'كلمة مرور جديدة (اتركها فارغة لعدم التغيير)') + '</label>' +
+          '<div class="pass-wrap"><input class="form-control" id="profNewPass" type="password" placeholder="••••••••"><button type="button" class="pass-eye" id="profPassEye">👁️</button></div></div>' +
+        '<div class="form-group" style="margin-bottom:16px;"><label>تأكيد كلمة المرور الجديدة</label><input class="form-control" id="profNewPass2" type="password" placeholder="••••••••"></div>' +
+        '<button class="btn btn-green" id="btnSaveProfile" style="width:100%;padding:11px;">💾 حفظ التعديلات وتأمين الحساب</button>',
       footer: false
     });
 
@@ -284,7 +360,6 @@
             phone: phone
           });
         }
-        // Update local session & user
         const rawSess = JSON.parse(localStorage.getItem(KX.SESSION_KEY) || 'null');
         if (rawSess) {
           rawSess.mustChangePassword = false;
@@ -300,7 +375,7 @@
       }
     };
   };
-  /* ---------- v12 Topbar Features ---------- */
+
   function setupTheme() {
     if (localStorage.getItem('kx_theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
     const btn = document.getElementById('btnTheme');
@@ -378,29 +453,56 @@
   }
 
   /* ============================================================
-     Sidebar
+     Exclusive Accordion Sidebar Builder
      ============================================================ */
   function buildSidebar() {
     const lang = getAppLang();
     const nav = document.getElementById('sidebarNav');
     nav.innerHTML = '';
+
     NAV.forEach(function (node) {
       if (node.id) {
         if (!KX.canFull(node.id)) return;
-        nav.appendChild(item(node.id, lang === 'en' ? (node.titleEn || node.title) : node.title, node.icon));
+        const singleBtn = createNavItem(node.id, lang === 'en' ? (node.titleEn || node.title) : node.title, node.icon);
+        singleBtn.style.margin = '4px 8px';
+        nav.appendChild(singleBtn);
         return;
       }
+
       const visible = node.items.filter(function (it) { return KX.canFull(it.id); });
       if (!visible.length) return;
+
       const grpLabel = lang === 'en' ? (node.groupEn || node.group) : node.group;
-      const wrap = UI.el('<div class="sb-group"><div class="sb-group-title">' + KX.esc(grpLabel) + '</div></div>');
+      const groupEl = UI.el('<div class="sb-acc-group"></div>');
+      const headBtn = UI.el(
+        '<button type="button" class="sb-acc-head">' +
+          '<span class="acc-left"><span>' + (node.icon || '📁') + '</span><span>' + KX.esc(grpLabel) + '</span></span>' +
+          '<span class="acc-chev">▾</span>' +
+        '</button>'
+      );
+      const bodyEl = UI.el('<div class="sb-acc-body"></div>');
+
       visible.forEach(function (it) {
-        wrap.appendChild(item(it.id, lang === 'en' ? (it.titleEn || it.title) : it.title, it.icon));
+        bodyEl.appendChild(createNavItem(it.id, lang === 'en' ? (it.titleEn || it.title) : it.title, it.icon));
       });
-      nav.appendChild(wrap);
+
+      // Exclusive Accordion Toggle: Opens clicked group & closes all others
+      headBtn.onclick = function () {
+        const wasOpen = groupEl.classList.contains('open');
+        nav.querySelectorAll('.sb-acc-group.open').forEach(function (other) {
+          other.classList.remove('open');
+        });
+        if (!wasOpen) {
+          groupEl.classList.add('open');
+        }
+      };
+
+      groupEl.appendChild(headBtn);
+      groupEl.appendChild(bodyEl);
+      nav.appendChild(groupEl);
     });
 
-    function item(id, title, icon) {
+    function createNavItem(id, title, icon) {
       const b = UI.el('<button type="button" class="sb-item" data-route="' + id + '"><span class="sb-ico">' + (icon || '•') + '</span><span>' + KX.esc(title) + '</span></button>');
       b.onclick = function () {
         App.navigate(id);
@@ -441,9 +543,25 @@
     }
     App._current = route;
     App._param = param;
-    document.querySelectorAll('.sb-item').forEach(function (b) {
-      b.classList.toggle('active', b.getAttribute('data-route') === route);
-    });
+
+    // Highlight active item & auto-open its parent accordion module exclusively
+    const nav = document.getElementById('sidebarNav');
+    if (nav) {
+      nav.querySelectorAll('.sb-item').forEach(function (b) {
+        const isMatch = b.getAttribute('data-route') === route;
+        b.classList.toggle('active', isMatch);
+        if (isMatch) {
+          const parentGroup = b.closest('.sb-acc-group');
+          if (parentGroup) {
+            nav.querySelectorAll('.sb-acc-group.open').forEach(function (g) {
+              if (g !== parentGroup) g.classList.remove('open');
+            });
+            parentGroup.classList.add('open');
+          }
+        }
+      });
+    }
+
     const host = document.getElementById('pageHost');
     host.innerHTML = '<div style="text-align:center;padding:80px;color:var(--muted);font-weight:700;">⏳ …</div>';
     try {
@@ -517,7 +635,7 @@
       ['vouchers', '🧾', lang === 'en' ? 'Vouchers' : 'سندات قبض/صرف', '#0ea5e9'],
       ['journal', '📒', lang === 'en' ? 'Journal' : 'دفتر اليومية', '#1e40af'],
       ['payroll', '💵', lang === 'en' ? 'Payroll' : 'المرتبات', '#7c3aed'],
-      ['reports', '📊', lang === 'en' ? 'Reports' : 'التقارير', '#d97706'],
+      ['reports', '📊', lang === 'en' ? 'BI Reports' : 'التقارير (151)', '#d97706'],
       ['settings', '⚙️', lang === 'en' ? 'Settings' : 'الإعدادات', '#64748b']
     ];
     const qt = grid.querySelector('#quickTiles');
