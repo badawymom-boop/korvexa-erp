@@ -206,7 +206,7 @@
     const sub = document.getElementById('sbTagline');
     if (sub) sub.textContent = lang === 'en' ? 'Multi-Tenant Cloud ERP' : 'منصة سحابية متعددة المشتركين';
   }
-  /* ============================================================
+    /* ============================================================
      Boot
      ============================================================ */
   App.boot = async function () {
@@ -299,8 +299,16 @@
       window.addEventListener('hashchange', routeFromHash);
       await routeFromHash();
 
-      const rawSess = JSON.parse(localStorage.getItem(KX.SESSION_KEY) || 'null');
-      if ((rawSess && rawSess.mustChangePassword) || sess.mustChange) {
+      // Only force password change if explicitly flagged in cloud session (invited users on 1st login)
+      const rawSess = JSON.parse(localStorage.getItem(KX.SESSION_KEY) || sessionStorage.getItem(KX.SESSION_KEY) || 'null');
+      const isCloudSession = !!(KX.Cloud && KX.Cloud.getSession());
+      if (isCloudSession && (!rawSess || !rawSess.mustChangePassword)) {
+        // Clear legacy local mustChange flag permanently so it never pops up on refresh
+        const users = await KX.DB.all('users');
+        for (const u of users) {
+          if (u.mustChange) { u.mustChange = false; await KX.DB.put('users', u); }
+        }
+      } else if ((rawSess && rawSess.mustChangePassword) || (!isCloudSession && sess.mustChange)) {
         App.openMyProfileModal(true);
       }
     } catch (e) {
@@ -360,14 +368,22 @@
             phone: phone
           });
         }
+        // Clear mustChange in both localStorage & IndexedDB permanently
         const rawSess = JSON.parse(localStorage.getItem(KX.SESSION_KEY) || 'null');
         if (rawSess) {
           rawSess.mustChangePassword = false;
           rawSess.fullName = fullName || rawSess.fullName;
           localStorage.setItem(KX.SESSION_KEY, JSON.stringify(rawSess));
         }
+        const users = await KX.DB.all('users');
+        for (const u of users) {
+          u.mustChange = false;
+          if (fullName && u.username === 'admin') u.fullName = fullName;
+          await KX.DB.put('users', u);
+        }
+
         if (fullName) document.getElementById('userName').textContent = fullName;
-        UI.toast('✅ تم تحديث بياناتك وكلمة المرور بنجاح', 'ok');
+        UI.toast('✅ تم تحديث بياناتك وتأمين الحساب بنجاح', 'ok');
         m.close();
       } catch (err) {
         UI.toast(err.message || 'تعذر تحديث البيانات', 'error');
@@ -486,7 +502,6 @@
         bodyEl.appendChild(createNavItem(it.id, lang === 'en' ? (it.titleEn || it.title) : it.title, it.icon));
       });
 
-      // Exclusive Accordion Toggle: Opens clicked group & closes all others
       headBtn.onclick = function () {
         const wasOpen = groupEl.classList.contains('open');
         nav.querySelectorAll('.sb-acc-group.open').forEach(function (other) {
@@ -544,7 +559,6 @@
     App._current = route;
     App._param = param;
 
-    // Highlight active item & auto-open its parent accordion module exclusively
     const nav = document.getElementById('sidebarNav');
     if (nav) {
       nav.querySelectorAll('.sb-item').forEach(function (b) {
@@ -665,3 +679,4 @@
 
   document.addEventListener('DOMContentLoaded', function () { App.boot(); });
 })();
+
