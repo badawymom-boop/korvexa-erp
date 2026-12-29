@@ -1,10 +1,11 @@
 /* ============================================================================
-   Korvexa Cloud ERP v18.1 — Unified Enterprise UI Toolkit
+   Korvexa Cloud ERP v18.3 — Unified Enterprise UI & BI Analytics Engine
    Full Replacement:
-   - Smart Row Action Dropdown Menu (...) built into UI.table & UI.rowMenu
+   - Universal "Analytics" Icon Button (📊) & Interactive BI Dashboard for ANY Module
+   - Period Comparison (Last 7d, 28d, Month, Year) with Growth % Badges
+   - Smart Row Action Dropdown Menu (•••) built into UI.table
    - Collapsible Standard Search, Filter & Sort Bar (UI.filterBar)
    - Numeric-Only Pagination & Counter Bar (UI.pagination -> e.g. 1–20 / 150)
-   - Preserves 100% compatibility with modals, forms, charts, print & CSV
    ============================================================================ */
 (function () {
   'use strict';
@@ -77,7 +78,7 @@
     });
   };
 
-  /* ---------- Form modal (schema-driven) ---------- */
+  /* ---------- Form modal ---------- */
   function fieldEl(f) {
     const wrap = UI.el('<div class="form-group"><label>' + KX.esc(f.label) + (f.required ? ' *' : '') + '</label></div>');
     let input;
@@ -180,8 +181,99 @@
   };
 
   /* ==========================================================================
-     NEW 1: Smart Row Action Dropdown Menu (...)
-     Floating portal menu positioned cleanly under the clicked "..." button
+     NEW: Universal Analytics Icon Button & BI Dashboard (Daftra-Style)
+     Can be attached to ANY module's header
+     ========================================================================== */
+  UI.analyticsBtnHtml = function (id) {
+    return '<button type="button" class="btn btn-outline" id="' + (id || 'btnModuleAnalytics') + '" title="التحليلات والرسوم البيانية" style="padding:7px 11px;font-size:1.05rem;">📊</button>';
+  };
+
+  UI.openAnalytics = function (opts) {
+    // opts: { title, subtitle, getDataset(days) -> { kpis:[{label, val, prev, color}], trendLabels, trendSeries, breakdownTitle, breakdownItems, sourceTitle, sourceItems, donutTitle, donutItems } }
+    let days = 28;
+
+    const m = UI.modal({
+      title: '📊 تحليلات ' + (opts.title || 'القسم'),
+      wide: true,
+      body: '<div id="biDashHost"></div>',
+      footer: true
+    });
+
+    const closeBtn = UI.el('<button type="button" class="btn btn-primary">← رجوع للقائمة</button>');
+    closeBtn.onclick = m.close;
+    m.foot.appendChild(closeBtn);
+
+    function pctBadge(cur, prev) {
+      if (!prev || prev === 0) return '<span style="color:var(--green);font-weight:800;font-size:.78rem;">▲ 100%</span>';
+      const diff = ((cur - prev) / Math.abs(prev)) * 100;
+      const up = diff >= 0;
+      return '<span style="color:' + (up ? 'var(--green)' : 'var(--red)') + ';font-weight:800;font-size:.78rem;">' +
+        (up ? '▲ +' : '▼ ') + diff.toFixed(1) + '%</span>';
+    }
+
+    function renderDash() {
+      const host = document.getElementById('biDashHost');
+      if (!host) return;
+      const ds = opts.getDataset(days);
+
+      const endD = new Date();
+      const startD = new Date(Date.now() - days * 86400000);
+      const fmtD = function (d) { return d.toISOString().slice(0, 10); };
+
+      const kpiHtml = (ds.kpis || []).map(function (k) {
+        return '<div class="stat-card ' + (k.color || 'c-cyan') + '" style="text-align:center;">' +
+          '<div class="s-label">' + KX.esc(k.label) + '</div>' +
+          '<div class="s-value" style="font-size:1.35rem;">' + KX.money(k.val) + '</div>' +
+          '<div class="s-hint">' + pctBadge(k.val, k.prev) + ' <span style="opacity:.75;">مقارنة بـ ' + KX.money(k.prev) + '</span></div>' +
+        '</div>';
+      }).join('');
+
+      host.innerHTML =
+        '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;background:rgba(15,23,42,0.04);padding:10px 14px;border-radius:10px;margin-bottom:14px;">' +
+          '<div style="font-size:.83rem;font-weight:700;">📅 الفترة الزمنية: <b>آخر ' + days + ' يوماً</b> (' + fmtD(startD) + ' → ' + fmtD(endD) + ') مقارنةً بالـ ' + days + ' يوماً السابقة</div>' +
+          '<div style="display:flex;gap:6px;">' +
+            '<button type="button" class="btn btn-sm ' + (days === 7 ? 'btn-primary' : 'btn-outline') + '" data-bi-days="7">7 أيام</button>' +
+            '<button type="button" class="btn btn-sm ' + (days === 28 ? 'btn-primary' : 'btn-outline') + '" data-bi-days="28">28 يوماً</button>' +
+            '<button type="button" class="btn btn-sm ' + (days === 90 ? 'btn-primary' : 'btn-outline') + '" data-bi-days="90">90 يوماً</button>' +
+            '<button type="button" class="btn btn-sm ' + (days === 365 ? 'btn-primary' : 'btn-outline') + '" data-bi-days="365">سنة كاملة</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="kpi-row" style="margin-bottom:16px;">' + kpiHtml + '</div>' +
+        '<div class="grid-2" style="margin-bottom:16px;">' +
+          '<div class="card"><div class="card-title">' + KX.esc(ds.trendTitle || 'المقبوضات مقابل المدفوعات') + '</div>' +
+            UI.chart.bar(ds.trendLabels || [], ds.trendSeries || []) +
+          '</div>' +
+          '<div class="card"><div class="card-title">' + KX.esc(ds.breakdownTitle || 'التوزيع التفصيلي') + '</div>' +
+            UI.chart.bar((ds.breakdownItems || []).map(function (x) { return x.label; }), [
+              { label: 'الفترة الحالية', color: '#2563eb', data: (ds.breakdownItems || []).map(function (x) { return x.val; }) },
+              { label: 'الفترة السابقة', color: '#06b6d4', data: (ds.breakdownItems || []).map(function (x) { return x.prev || 0; }) }
+            ]) +
+          '</div>' +
+        '</div>' +
+        '<div class="grid-2">' +
+          '<div class="card"><div class="card-title">' + KX.esc(ds.sourceTitle || 'التحليل حسب التصنيف / المصدر') + '</div>' +
+            UI.chart.bar((ds.sourceItems || []).map(function (x) { return x.label; }), [
+              { label: 'القيمة', color: '#10b981', data: (ds.sourceItems || []).map(function (x) { return x.val; }) }
+            ]) +
+          '</div>' +
+          '<div class="card"><div class="card-title">' + KX.esc(ds.donutTitle || 'التوزيع النسبي') + '</div>' +
+            UI.chart.donut(ds.donutItems || []) +
+          '</div>' +
+        '</div>';
+
+      host.querySelectorAll('[data-bi-days]').forEach(function (b) {
+        b.onclick = function () {
+          days = Number(b.getAttribute('data-bi-days'));
+          renderDash();
+        };
+      });
+    }
+
+    renderDash();
+  };
+
+  /* ==========================================================================
+     Smart Row Action Dropdown Menu (•••)
      ========================================================================== */
   let activeRowMenu = null;
   function closeActiveRowMenu() {
@@ -247,7 +339,7 @@
   };
 
   /* ==========================================================================
-     NEW 2: Collapsible Standard Search, Filter & Sort Bar (UI.filterBar)
+     Collapsible Standard Search, Filter & Sort Bar (UI.filterBar)
      ========================================================================== */
   UI.filterBar = function (opts) {
     opts = opts || {};
@@ -358,8 +450,7 @@
   };
 
   /* ==========================================================================
-     NEW 3: Numeric-Only Pagination & Counter Bar (UI.pagination)
-     Strictly numbers & symbols only (e.g. "1–20 / 150" and "« ‹ 1 2 3 › »")
+     Numeric-Only Pagination & Counter Bar (UI.pagination)
      ========================================================================== */
   UI.pagination = function (opts) {
     const total = Number(opts.total || 0);
@@ -406,7 +497,7 @@
     return bar;
   };
 
-  /* ---------- Table renderer (Supports Smart "..." Row Actions) ---------- */
+  /* ---------- Table renderer ---------- */
   let TBL_SEQ = 0;
   const TBL_HANDLERS = {};
   document.addEventListener('click', function (e) {
@@ -481,7 +572,7 @@
     const maxV = Math.max.apply(null, allVals.concat([1])) * 1.15;
     const n = labels.length || 1;
     const groupW = (W - padL - 14) / n;
-    const barW = Math.min(26, (groupW - 10) / series.length);
+    const barW = Math.min(26, (groupW - 10) / Math.max(1, series.length));
     let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;direction:ltr;">';
     const steps = 4;
     for (let g = 0; g <= steps; g++) {
@@ -499,7 +590,7 @@
         svg += '<rect x="' + x + '" y="' + y + '" width="' + barW + '" height="' + Math.max(h, 1) + '" rx="4" fill="' + s.color + '">' +
           '<title>' + KX.esc(lb) + ' — ' + KX.esc(s.label) + ': ' + KX.fmt(v) + '</title></rect>';
       });
-      svg += '<text x="' + (padL + groupW * i + groupW / 2) + '" y="' + (H - padB + 16) + '" font-size="10.5" fill="#475569" text-anchor="middle">' + KX.esc(lb) + '</text>';
+      svg += '<text x="' + (padL + groupW * i + groupW / 2) + '" y="' + (H - padB + 16) + '" font-size="10.5" fill="#475569" text-anchor="middle">' + KX.esc(String(lb).slice(0, 12)) + '</text>';
     });
     svg += '</svg>';
     const legend = '<div class="legend-line">' + series.map(function (s) {
