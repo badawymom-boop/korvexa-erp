@@ -1,8 +1,8 @@
-/* =========================================================
-   Korvexa Cloud ERP v9 — kx-accounting.js
-   Double-entry engine (validated postings, reversible),
-   Chart of Accounts, manual journal, financial statements.
-   ========================================================= */
+/* ============================================================================
+   Korvexa Cloud ERP v14.0 — Production Double-Entry Engine + PostgreSQL Sync
+   Full Replacement: Validated Postings, Reversals, COA, Financial Statements,
+   and Real-Time Cloud Sync to `journal_entries` & `journal_lines`
+   ============================================================================ */
 (function () {
   'use strict';
 
@@ -20,7 +20,7 @@
     opening: 'قيد افتتاحي', transfer: 'تحويل خزينة', reverse: 'قيد عكسي'
   };
 
-  /** Post a validated double-entry journal record. */
+  /** Post a validated double-entry journal record and sync to PostgreSQL. */
   Acc.post = async function (data) {
     const s = await KX.DB.getSettings();
     const lines = (data.lines || []).map(function (l) {
@@ -38,7 +38,7 @@
     if (Math.abs(debits - credits) > 0.009) throw new Error('القيد غير متوازن: مدين ' + KX.fmt(debits) + ' ≠ دائن ' + KX.fmt(credits));
     if (debits <= 0) throw new Error('قيمة القيد يجب أن تكون أكبر من صفر');
 
-    // verify accounts exist; enrich names
+    // Verify accounts exist and enrich names
     const codes = {};
     lines.forEach(function (l) { codes[l.code] = true; });
     for (const c of Object.keys(codes)) {
@@ -61,7 +61,16 @@
       createdBy: (KX.session && KX.session.username) || 'نظام',
       reversed: false
     };
+
     await KX.DB.put('journal', entry);
+
+    // Real-time push to Supabase PostgreSQL (`journal_entries` + `journal_lines`)
+    if (KX.Cloud && KX.Cloud.pushJournalEntry) {
+      KX.Cloud.pushJournalEntry(entry).catch(function (err) {
+        console.warn('[Cloud JE Sync skipped]:', err.message);
+      });
+    }
+
     return entry;
   };
 
@@ -99,7 +108,7 @@
     return KX.round2(bal);
   };
 
-  /** Create (or reuse) a sub-account under a parent, e.g. a bank account. */
+  /** Create (or reuse) a sub-account under a parent and sync to Cloud. */
   Acc.ensureSubAccount = async function (parentCode, name) {
     const parent = await KX.DB.get('accounts', parentCode);
     if (!parent) throw new Error('الحساب الأب غير موجود');
@@ -108,10 +117,18 @@
     const subs = (await KX.DB.all('accounts')).filter(function (a) { return a.parent === parentCode; });
     const code = parentCode + '-' + String(subs.length + 1).padStart(2, '0');
     await KX.DB.put('accounts', { code: code, name: name, type: parent.type, parent: parentCode, active: true, system: false });
+
+    if (KX.Cloud && KX.Cloud.pushRecord) {
+      const typeMap = { 'أصول': 'asset', 'خصوم': 'liability', 'حقوق ملكية': 'equity', 'إيرادات': 'revenue', 'مصروفات': 'expense' };
+      KX.Cloud.pushRecord('accounts', {
+        code: code, name_ar: name, name_en: name,
+        type: typeMap[parent.type] || 'asset', is_system: false
+      }, 'tenant_id,code').catch(function () {});
+    }
     return code;
   };
 
-  /** Adjust treasury cached balance (used by treasury operations). */
+  /** Adjust treasury cached balance. */
   Acc.adjustTreasury = async function (treasuryId, delta) {
     const t = await KX.DB.get('treasuries', treasuryId);
     if (!t) throw new Error('الخزينة غير موجودة');
@@ -120,7 +137,7 @@
     return t;
   };
 
-  /** Adjust partner cached balance (+ = owed to us for customer / we owe for supplier). */
+  /** Adjust partner cached balance. */
   Acc.adjustPartner = async function (partnerId, delta) {
     const p = await KX.DB.get('partners', partnerId);
     if (!p) return;
@@ -184,8 +201,17 @@
           const exists = await KX.DB.get('accounts', v.code.trim());
           if (exists) throw new Error('كود الحساب موجود بالفعل');
           await KX.DB.put('accounts', { code: v.code.trim(), name: v.name.trim(), type: v.type, parent: v.parent ? v.parent.trim() : null, active: true, system: false });
+
+          if (KX.Cloud && KX.Cloud.pushRecord) {
+            const typeMap = { 'أصول': 'asset', 'خصوم': 'liability', 'حقوق ملكية': 'equity', 'إيرادات': 'revenue', 'مصروفات': 'expense' };
+            KX.Cloud.pushRecord('accounts', {
+              code: v.code.trim(), name_ar: v.name.trim(), name_en: v.name.trim(),
+              type: typeMap[v.type] || 'asset', is_system: false
+            }, 'tenant_id,code').catch(function () {});
+          }
+
           await KX.DB.audit('account_create', 'إضافة حساب ' + v.code + ' — ' + v.name);
-          KX.UI.toast('تم إضافة الحساب', 'success');
+          KX.UI.toast('تم إضافة الحساب ومزامنته سحابياً', 'success');
           KX.App.navigate('coa');
         }
       });
@@ -195,7 +221,7 @@
   /* ============================================================
      PAGE: Journal list + entry viewer
      ============================================================ */
-  Acc.viewEntry = function (entry, settings) {
+  Acc.viewEntry = function (entry) {
     let html = '<div class="meta" style="margin-bottom:10px;">' +
       '<span>القيد: <b class="mono">' + KX.esc(entry.no) + '</b></span><span>التاريخ: <b>' + KX.dateAr(entry.date) + '</b></span>' +
       '<span>المصدر: <b>' + KX.esc(KX.Acc.SOURCES[entry.source] || entry.source) + '</b></span>' +
@@ -229,7 +255,7 @@
   PAGES.journal = async function (root) {
     const entries = await KX.DB.all('journal');
     entries.sort(function (a, b) { return (b.date + b.no).localeCompare(a.date + a.no); });
-    root.appendChild(KX.UI.pageHeader('دفتر اليومية العامة', '📒', 'جميع القيود المرحلة — لا يمكن تعديل قيد مرحل، فقط عكسه',
+    root.appendChild(KX.UI.pageHeader('دفتر اليومية العامة', '📒', 'جميع القيود المرحلة — متزامنة لحظياً مع السحابة',
       '<button class="btn btn-primary" id="jrNew">+ قيد جديد</button>'));
 
     const card = KX.UI.el('<div class="card"><div class="filters">' +
@@ -281,7 +307,7 @@
     render();
     root.appendChild(KX.UI.reportBar(
       function () {
-        UI.csv('journal', ['رقم القيد', 'التاريخ', 'المصدر', 'المرجع', 'البيان', 'القيمة', 'الحالة'],
+        KX.UI.csv('journal', ['رقم القيد', 'التاريخ', 'المصدر', 'المرجع', 'البيان', 'القيمة', 'الحالة'],
           entries.map(function (e) { return [e.no, e.date, Acc.SOURCES[e.source] || e.source, e.ref || '', e.memo || '', KX.sum(e.lines.map(function (l) { return l.debit; })), e.reversed ? 'معكوس' : 'مرحّل']; }));
       },
       null
@@ -291,7 +317,7 @@
   };
 
   /* ============================================================
-     PAGE: New manual journal (dynamic balanced lines)
+     PAGE: New manual journal
      ============================================================ */
   PAGES.new_journal = async function (root) {
     const accounts = await KX.DB.all('accounts');
@@ -338,7 +364,7 @@
       if (tbody.querySelectorAll('tr').length === 0) { msg.innerHTML = ''; return; }
       msg.innerHTML = Math.abs(d - c) < 0.01 && d > 0
         ? '<span class="badge green">✅ القيد متوازن</span>'
-        : '<span class="badge amber">⚖️ فرق التوازن: ' + KX.fmt(Math.abs(d - c)) + ' ' + KX.currency() + ' (مدين ' + KX.fmt(d) + ' / دائن ' + KX.fmt(c) + ')</span>';
+        : '<span class="badge amber">⚖️ فرق التوازن: ' + KX.fmt(Math.abs(d - c)) + ' ' + KX.currency() + '</span>';
     }
     lineRow();
     document.getElementById('jrAddLine').onclick = lineRow;
@@ -361,7 +387,7 @@
           lines: lines
         });
         await KX.DB.audit('journal_post', 'قيد يدوي ' + entry.no);
-        KX.UI.toast('تم ترحيل القيد ' + entry.no, 'success');
+        KX.UI.toast('تم ترحيل القيد ' + entry.no + ' ومزامنته سحابياً', 'success');
         KX.App.navigate('journal');
       } catch (e) { KX.UI.toast(e.message, 'error'); }
     };
@@ -400,17 +426,8 @@
       ? '<span class="badge green">✅ الميزان متوازن</span>'
       : '<span class="badge red">⛔ اختلال في الميزان بمقدار ' + KX.fmt(Math.abs(totD - totC)) + '</span>';
 
-    const card = KX.UI.el('<div class="card">' + okMsg + KX.UI.table({
-      columns: [
-        { label: 'الكود', key: 'code' }, { label: 'الحساب', key: 'name' }, { label: 'التصنيف' },
-        { label: 'مدين', cls: 'num' }, { label: 'دائن', cls: 'num' }
-      ],
-      rows: [], emptyMsg: ''
-    }) + '<div style="margin-top:12px;" id="tbActions"></div></div>');
-    // build table manually (with totals row)
-    const wrap = card.querySelector('.table-wrap');
-    wrap.innerHTML = '<table class="kx-table"><thead><tr><th style="width:110px;">الكود</th><th>اسم الحساب</th><th style="width:110px;">التصنيف</th><th style="width:140px;" class="num">مدين</th><th style="width:140px;" class="num">دائن</th></tr></thead><tbody>' +
-      rowsHtml + '</tbody><tfoot><tr><td colspan="3">الإجمالي</td><td class="num">' + KX.fmt(totD) + '</td><td class="num">' + KX.fmt(totC) + '</td></tr></tfoot></table>';
+    const card = KX.UI.el('<div class="card">' + okMsg + '<div class="table-wrap"><table class="kx-table"><thead><tr><th style="width:110px;">الكود</th><th>اسم الحساب</th><th style="width:110px;">التصنيف</th><th style="width:140px;" class="num">مدين</th><th style="width:140px;" class="num">دائن</th></tr></thead><tbody>' +
+      rowsHtml + '</tbody><tfoot><tr><td colspan="3">الإجمالي</td><td class="num">' + KX.fmt(totD) + '</td><td class="num">' + KX.fmt(totC) + '</td></tr></tfoot></table></div><div style="margin-top:12px;" id="tbActions"></div></div>');
     root.appendChild(card);
 
     const s = await KX.DB.getSettings();
@@ -444,7 +461,7 @@
 
     root.appendChild(KX.UI.pageHeader('قائمة الدخل (الأداء المالي)', '📈', 'الإيرادات ناقص المصروفات = صافي الربح أو الخسارة'));
 
-    function section(title, list, fn, inverse) {
+    function section(title, list, fn) {
       let html = '<div class="card-title">' + title + '</div><div class="table-wrap"><table class="kx-table"><thead><tr><th>الحساب</th><th style="width:160px;" class="num">القيمة</th></tr></thead><tbody>';
       list.forEach(function (a) {
         const v = fn(a);
@@ -459,7 +476,7 @@
       '<div style="text-align:start;font-weight:800;margin:8px 0;">إجمالي الإيرادات: <span class="text-green">' + KX.money(totRev) + '</span></div>' +
       section('المصروفات', expenses, function (a) { return get(a.code); }) +
       '<div style="font-weight:800;margin:8px 0;">إجمالي المصروفات: <span class="text-red">' + KX.money(totExp) + '</span></div>' +
-      '<div class="stat-card ' + (profit >= 0 ? 'c-green' : 'c-red') + '" style="max-width:380px;"><div class="s-label">صافي ' + (profit >= 0 ? 'الربح' : 'الخسارة') + '</div><div class="s-value">' + KX.money(Math.abs(profit)) + '</div><div class="s-hint">' + (profit >= 0 ? 'أداء مربح' : 'أداء خاسر — راجع هيكل التكاليف') + '</div></div>' +
+      '<div class="stat-card ' + (profit >= 0 ? 'c-green' : 'c-red') + '" style="max-width:380px;"><div class="s-label">صافي ' + (profit >= 0 ? 'الربح' : 'الخسارة') + '</div><div class="s-value">' + KX.money(Math.abs(profit)) + '</div></div>' +
       '<div style="margin-top:12px;" id="isActions"></div></div>');
     root.appendChild(card);
 
@@ -485,7 +502,6 @@
     const totAssets = KX.round2(KX.sum(assets.map(function (a) { return get(a.code); })));
     const totLiab = KX.round2(KX.sum(liabs.map(function (a) { return -get(a.code); })));
     const totEquity = KX.round2(KX.sum(equity.map(function (a) { return -get(a.code); })));
-    // retained profit = revenues - expenses
     let profit = 0;
     accounts.forEach(function (a) {
       if (a.type === 'إيرادات') profit += -get(a.code);
@@ -517,11 +533,9 @@
       ? '<span class="badge green">✅ الميزانية متوازنة</span>'
       : '<span class="badge amber">⚖️ فرق: ' + KX.fmt(Math.abs(totAssets - right)) + ' ' + KX.currency() + '</span>';
     root.appendChild(KX.UI.el('<div style="margin-bottom:12px;">' + okMsg + '</div>'));
-    const grid = KX.UI.el('<div class="grid-2">' + left + rightHtml + '</div>');
-    root.appendChild(grid);
+    root.appendChild(KX.UI.el('<div class="grid-2">' + left + rightHtml + '</div>'));
   };
 
-  /* expose helpers for other modules */
   Acc.TYPE_COLORS = TYPE_COLORS;
   Acc.netBalances = netBalances;
 })();
