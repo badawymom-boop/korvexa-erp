@@ -18,7 +18,7 @@
      ============================================================ */
   async function openTreasuryStatement(tr) {
     const s = await KX.DB.getSettings();
-    const journals = await KX.DB.all('journals');
+    const journals = await KX.DB.all('journal');
     const moves = [];
 
     journals.forEach(function (j) {
@@ -116,7 +116,7 @@
 
     // Bind BI Analytics Dashboard Button (📊)
     document.getElementById('trAnalyticsBtn').onclick = async function () {
-      const journals = await KX.DB.all('journals');
+      const journals = await KX.DB.all('journal');
       const accToTr = {};
       trs.forEach(function (t) { accToTr[t.accountCode] = t; });
 
