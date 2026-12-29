@@ -175,23 +175,6 @@
     .f-card h3 { font-size: 1.06rem; font-weight: 800; margin-bottom: 8px; }
     .f-card p { font-size: 0.86rem; color: var(--muted); }
 
-    /* Sectors Interactive Grid */
-    .sectors-grid {
-      display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px;
-    }
-    .sec-pill-card {
-      background: var(--bg-card); border: 1px solid var(--border);
-      border-radius: 14px; padding: 14px 16px;
-      display: flex; align-items: center; gap: 12px; cursor: pointer;
-      transition: all 0.2s;
-    }
-    .sec-pill-card:hover, .sec-pill-card.active {
-      border-color: var(--primary); background: rgba(16, 185, 129, 0.08); transform: translateY(-2px);
-    }
-    .sec-pill-card .s-emo { font-size: 1.5rem; flex-shrink: 0; }
-    .sec-pill-card b { display: block; font-size: 0.9rem; color: #fff; }
-    .sec-pill-card small { display: block; font-size: 0.74rem; color: var(--muted); }
-
     /* Interactive Pricing Controls & Animated Switch */
     .price-bar {
       display: flex; flex-wrap: wrap; justify-content: center; gap: 14px;
@@ -276,7 +259,7 @@
 </head>
 <body>
 
-  <!-- Clean Single-Level Navigation Bar (No Duplicates, Clean Labels) -->
+  <!-- Clean Single-Level Navigation Bar -->
   <nav class="kx-nav">
     <a href="index.html" class="kx-brand">
       <img src="assets/logo-icon.png" alt="Korvexa">
@@ -369,17 +352,8 @@
     <div class="grid-3" id="modulesGridHost"></div>
   </section>
 
-  <!-- Arab Business Sectors Section -->
-  <section class="kx-sec" id="sectors" style="background: rgba(15, 23, 42, 0.35);">
-    <div class="sec-head">
-      <h2 data-i18n="sec_s_t">مصمم خصيصاً لكافة القطاعات ومجالات العمل في الوطن العربي</h2>
-      <p data-i18n="sec_s_d">اختر مجالك التجاري، الطبي، التعليمي، الصناعي، أو الخدمي — ليقوم النظام بضبط شجرة الحسابات والتصنيفات والتقارير فوراً.</p>
-    </div>
-    <div class="sectors-grid" id="sectorsGridHost"></div>
-  </section>
-
   <!-- Interactive Multi-Currency Pricing Calculator with Animated 20% Toggle Switch -->
-  <section class="kx-sec" id="pricing" style="background: rgba(15, 23, 42, 0.6);">
+  <section class="kx-sec" id="pricing" style="background: rgba(15, 23, 42, 0.55);">
     <div class="sec-head">
       <h2 data-i18n="sec_p_t">باقات مرنة تناسب حجم ونشاط منشأتك</h2>
       <p data-i18n="sec_p_d">اختر عملتك المحلية ومجال عملك وفعّل مفتاح الخصم السنوي 20% لحساب السعر الفوري — ابدأ بـ 14 يوماً مجاناً.</p>
@@ -427,13 +401,13 @@
     </div>
   </section>
 
-  <!-- Footer -->
+  <!-- Clean Public Footer (No Admin Portal Link Exposed) -->
   <footer class="kx-foot">
     <div>© 2026 <b>Korvexa Cloud ERP</b> — <span data-i18n="ft_rights">جميع الحقوق محفوظة</span></div>
     <div style="display:flex;gap:18px;">
       <a href="login.html" data-i18n="nav_login">تسجيل الدخول</a>
       <a href="login.html?mode=signup" data-i18n="nav_signup">إنشاء حساب جديد</a>
-      <a href="login.html?mode=platform" data-i18n="ft_admin">بوابة إدارة المنصة</a>
+      <a href="#pricing" data-i18n="nav_price">الأسعار</a>
     </div>
   </footer>
 
@@ -457,10 +431,10 @@
         { ico: '🎓', arT: 'إدارة المدارس والرسوم الدراسية', arD: 'إدارة ملفات الطلاب وأولياء الأمور، جدولة الأقساط والرسوم الدراسية، الباصات، والزي المدرسي.', enT: 'Schools & Tuition Management', enD: 'Student & parent records, tuition fee installments, school buses, and uniform inventory.' },
         { ico: '🩺', arT: 'إدارة العيادات والمراكز الطبية', arD: 'حجوزات المرضى، فواتير الكشوفات والخدمات الطبية، مستهلكات العيادة، ونسب الأطباء.', enT: 'Clinics & Medical Centers', enD: 'Patient appointments, medical service billing, clinic consumables, and doctor commissions.' },
         { ico: '🚙', arT: 'إدارة الأسطول والمركبات والرحلات', arD: 'متابعة المركبات، رخص السائقين، خطوط السير، ومصروفات الوقود والصيانة الدورية.', enT: 'Fleet, Vehicles & Trips', enD: 'Vehicle tracking, driver licenses, trip logs, fuel consumption, and preventive maintenance.' },
-        { ico: '🤖', arT: 'الفاتورة الإلكترونية والذكاء الاصطناعي', arD: 'امتثال ضريبي لـ 22 دولة عربية (ZATCA / ETA / FTA) مع 151 تقريراً محورياً ومساعد ذكي.', enT: 'E-Invoicing, AI & 151 BI Reports', enD: 'Tax compliance for 22 Arab countries, 151 pivot reports, and AI business assistant.' }
+        { ico: '🤖', arT: 'الفاتورة الإلكترونية والذكاء الاصطناعي', arD: 'امتثال ضريبي للدول العربية (ZATCA / ETA / FTA) مع 151 تقريراً محورياً ومساعد ذكي.', enT: 'E-Invoicing, AI & 151 BI Reports', enD: 'Tax compliance across Arab countries, 151 pivot reports, and AI business assistant.' }
       ];
 
-      // 2. 22 Comprehensive Arab Business Sectors
+      // 2. Comprehensive Arab Business Sectors (Used in Navbar Dropdown & Pricing Calculator)
       const SECTORS = [
         { id: 'retail', emo: '🛒', mult: 1.0, arN: 'التجزئة والسوبر ماركت', arD: 'باركود وكاشير POS متعدد الفروع', enN: 'Retail & Supermarkets', enD: 'Multi-branch barcode POS & fast checkout' },
         { id: 'trading', emo: '📦', mult: 1.0, arN: 'التجارة العامة والجملة', arD: 'إدارة المخازن والبيع بالآجل وحدود الائتمان', enN: 'Wholesale & General Trading', enD: 'Bulk warehouses, credit sales & limits' },
@@ -505,13 +479,6 @@
             (currentLang === 'en' ? m.enD : m.arD) + '</p></div>';
         }).join('');
 
-        document.getElementById('sectorsGridHost').innerHTML = SECTORS.map(function (s) {
-          return '<div class="sec-pill-card" data-pick-sec="' + s.id + '">' +
-            '<div class="s-emo">' + s.emo + '</div>' +
-            '<div><b>' + (currentLang === 'en' ? s.enN : s.arN) + '</b><small>' + (currentLang === 'en' ? s.enD : s.arD) + '</small></div>' +
-          '</div>';
-        }).join('');
-
         const secSel = document.getElementById('calcSector');
         const prevVal = secSel.value;
         secSel.innerHTML = SECTORS.map(function (s) {
@@ -525,6 +492,7 @@
             const sid = el.getAttribute('data-pick-sec');
             secSel.value = sid;
             renderPricing();
+            document.querySelectorAll('.nav-drop.open').forEach(function (d) { d.classList.remove('open'); });
             document.getElementById('pricing').scrollIntoView({ behavior: 'smooth' });
           };
         });
@@ -639,14 +607,12 @@
           hc_curr_lbl: 'العملة:', hc_k1: 'صافي مبيعات اليوم', hc_k2: 'السيولة بالخزينة والبنك', hc_k2s: '✓ ميزان المراجعة متزن', hc_feed_t: 'أحدث القيود الآلية (قيد مزدوج):',
           sec_m_t: 'منظومة برمجية متكاملة تغطي كافة إدارات منشأتك',
           sec_m_d: 'ترابط محاسبي لحظي بين جميع الإدارات — كل فاتورة، حركة مخزنية، مسير رواتب، أو مستخلص مشروع يُنشئ قيده المحاسبي تلقائياً.',
-          sec_s_t: 'مصمم خصيصاً لكافة القطاعات ومجالات العمل في الوطن العربي',
-          sec_s_d: 'اختر مجالك التجاري، الطبي، التعليمي، الصناعي، أو الخدمي — ليقوم النظام بضبط شجرة الحسابات والتصنيفات والتقارير فوراً.',
           sec_p_t: 'باقات مرنة تناسب حجم ونشاط منشأتك',
           sec_p_d: 'اختر عملتك المحلية ومجال عملك وفعّل مفتاح الخصم السنوي 20% لحساب السعر الفوري — ابدأ بـ 14 يوماً مجاناً.',
           bill_m: 'دفع شهري', bill_y: 'دفع سنوي', save_20: 'وفر 20%',
           sec_a_t: 'خدمات وحلول مؤسسية إضافية عند الطلب',
           sec_a_d: 'نرافقك في التحول الرقمي الكامل من التخصيص البرمجي وحتى ربط الفروع وأجهزة نقاط البيع والبصمة.',
-          ft_rights: 'جميع الحقوق محفوظة', ft_admin: 'بوابة إدارة المنصة'
+          ft_rights: 'جميع الحقوق محفوظة'
         },
         en: {
           nav_prog: 'Modules ▾', nav_sec: 'Industries ▾', nav_feat: 'Features', nav_price: 'Pricing', nav_addons: 'Add-ons',
@@ -660,14 +626,12 @@
           hc_curr_lbl: 'Currency:', hc_k1: "Today's Net Sales", hc_k2: 'Cash & Bank Liquidity', hc_k2s: '✓ Trial Balance Matched', hc_feed_t: 'Latest Automated Double-Entry Journals:',
           sec_m_t: 'Integrated Modules Covering Every Department',
           sec_m_d: 'Real-time accounting integration — every invoice, stock move, payroll run, or project certificate posts automatically.',
-          sec_s_t: 'Tailored for Business Sectors Across the Arab World',
-          sec_s_d: 'Pick your commercial, medical, educational, industrial, or service sector to configure your COA and reports instantly.',
           sec_p_t: 'Flexible Plans Tailored to Your Industry',
           sec_p_d: 'Select your local currency, business sector, and toggle the 20% annual discount switch.',
           bill_m: 'Monthly', bill_y: 'Annual', save_20: 'Save 20%',
           sec_a_t: 'Enterprise Add-On Services on Demand',
           sec_a_d: 'End-to-end digital transformation from custom integrations to multi-branch POS & biometric rollout.',
-          ft_rights: 'All Rights Reserved', ft_admin: 'Platform Owner Console'
+          ft_rights: 'All Rights Reserved'
         }
       };
 
