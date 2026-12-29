@@ -1,8 +1,11 @@
-/* =========================================================
-   Korvexa Cloud ERP v9 — kx-ui.js
-   Shared UI toolkit: modals, forms, tables, toasts, badges,
-   SVG charts, print engine, CSV export.
-   ========================================================= */
+/* ============================================================================
+   Korvexa Cloud ERP v18.1 — Unified Enterprise UI Toolkit
+   Full Replacement:
+   - Smart Row Action Dropdown Menu (...) built into UI.table & UI.rowMenu
+   - Collapsible Standard Search, Filter & Sort Bar (UI.filterBar)
+   - Numeric-Only Pagination & Counter Bar (UI.pagination -> e.g. 1–20 / 150)
+   - Preserves 100% compatibility with modals, forms, charts, print & CSV
+   ============================================================================ */
 (function () {
   'use strict';
 
@@ -71,13 +74,12 @@
       yes.onclick = function () { m.close(); resolve(true); };
       no.onclick = function () { m.close(); resolve(false); };
       m.foot.appendChild(yes); m.foot.appendChild(no);
-      if (opts.danger) m.foot.appendChild(no); // RTL: cancel last visually anyway
     });
   };
 
   /* ---------- Form modal (schema-driven) ---------- */
   function fieldEl(f) {
-    const wrap = UI.el('<div class="form-group' + (f.required ? '' : '') + '"><label>' + KX.esc(f.label) + (f.required ? ' *' : '') + '</label></div>');
+    const wrap = UI.el('<div class="form-group"><label>' + KX.esc(f.label) + (f.required ? ' *' : '') + '</label></div>');
     let input;
     if (f.type === 'select') {
       input = UI.el('<select class="form-control"></select>');
@@ -177,16 +179,257 @@
       (actionHTML ? '<div style="margin-top:12px;">' + actionHTML + '</div>' : '') + '</div>';
   };
 
-  /* ---------- Table renderer ---------- */
+  /* ==========================================================================
+     NEW 1: Smart Row Action Dropdown Menu (...)
+     Floating portal menu positioned cleanly under the clicked "..." button
+     ========================================================================== */
+  let activeRowMenu = null;
+  function closeActiveRowMenu() {
+    if (activeRowMenu) {
+      activeRowMenu.remove();
+      activeRowMenu = null;
+    }
+  }
+  document.addEventListener('click', function (e) {
+    if (activeRowMenu && !activeRowMenu.contains(e.target) && !e.target.closest('.kx-dots-btn')) {
+      closeActiveRowMenu();
+    }
+  });
+  window.addEventListener('scroll', closeActiveRowMenu, true);
+
+  UI.openRowMenu = function (triggerBtn, items) {
+    closeActiveRowMenu();
+    const visibleItems = (items || []).filter(Boolean);
+    if (!visibleItems.length) return;
+
+    const menu = document.createElement('div');
+    menu.className = 'kx-row-dropdown';
+    menu.style.cssText =
+      'position:fixed;min-width:185px;background:var(--card,#ffffff);' +
+      'border:1px solid var(--border,#cbd5e1);border-radius:12px;' +
+      'box-shadow:0 16px 40px rgba(0,0,0,0.22);padding:6px;z-index:5000;';
+
+    visibleItems.forEach(function (it) {
+      if (it.divider) {
+        menu.appendChild(UI.el('<hr style="border:none;border-top:1px solid var(--border,#e2e8f0);margin:4px 0;">'));
+        return;
+      }
+      const btn = UI.el(
+        '<button type="button" class="btn btn-sm ' + (it.danger ? 'btn-danger-soft' : 'btn-outline') + '" ' +
+        'style="width:100%;justify-content:flex-start;border:none;margin-bottom:2px;font-weight:700;font-size:.82rem;">' +
+        (it.icon ? '<span style="margin-inline-end:6px;">' + it.icon + '</span>' : '') +
+        KX.esc(it.label) +
+        '</button>'
+      );
+      btn.onclick = function (ev) {
+        ev.stopPropagation();
+        closeActiveRowMenu();
+        if (it.onClick) it.onClick();
+      };
+      menu.appendChild(btn);
+    });
+
+    document.body.appendChild(menu);
+    const rect = triggerBtn.getBoundingClientRect();
+    const mRect = menu.getBoundingClientRect();
+    let top = rect.bottom + 5;
+    let left = rect.left;
+    if (top + mRect.height > window.innerHeight - 10) {
+      top = Math.max(10, rect.top - mRect.height - 5);
+    }
+    if (left + mRect.width > window.innerWidth - 10) {
+      left = window.innerWidth - mRect.width - 10;
+    }
+    if (left < 10) left = 10;
+    menu.style.top = top + 'px';
+    menu.style.left = left + 'px';
+    activeRowMenu = menu;
+  };
+
+  /* ==========================================================================
+     NEW 2: Collapsible Standard Search, Filter & Sort Bar (UI.filterBar)
+     ========================================================================== */
+  UI.filterBar = function (opts) {
+    opts = opts || {};
+    const filters = opts.filters || [];
+    const sortOptions = opts.sortOptions || [];
+    let isExpanded = opts.expanded !== false;
+
+    const wrap = UI.el(
+      '<div class="card" style="margin-bottom:14px;padding:14px 16px;">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">' +
+          '<div style="display:flex;align-items:center;gap:8px;flex:1;min-width:240px;">' +
+            '<input type="search" class="form-control" data-fb-q placeholder="' + KX.esc(opts.searchPlaceholder || 'بحث بالاسم أو الكود أو المرجع…') + '" style="max-width:340px;">' +
+            '<button type="button" class="btn btn-primary btn-sm" data-fb-apply>🔍 بحث</button>' +
+            '<button type="button" class="btn btn-outline btn-sm" data-fb-reset>↺ إعادة تعيين</button>' +
+          '</div>' +
+          '<div style="display:flex;align-items:center;gap:8px;">' +
+            (sortOptions.length
+              ? '<select class="form-control" data-fb-sort style="width:auto;padding:5px 10px;font-size:.82rem;font-weight:700;">' +
+                  sortOptions.map(function (s) { return '<option value="' + KX.esc(s.value) + '">⇅ ' + KX.esc(s.label) + '</option>'; }).join('') +
+                '</select>'
+              : '') +
+            (filters.length
+              ? '<button type="button" class="btn btn-outline btn-sm" data-fb-toggle>' + (isExpanded ? '▲ إخفاء الفلاتر' : '▼ فلاتر متقدمة') + '</button>'
+              : '') +
+          '</div>' +
+        '</div>' +
+        (filters.length
+          ? '<div data-fb-grid style="display:' + (isExpanded ? 'grid' : 'none') + ';grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:12px;padding-top:12px;border-top:1px dashed var(--border);"></div>'
+          : '') +
+      '</div>'
+    );
+
+    const grid = wrap.querySelector('[data-fb-grid]');
+    const fieldEls = {};
+
+    if (grid) {
+      filters.forEach(function (f) {
+        const fg = UI.el('<div class="form-group" style="margin:0;"><label style="font-size:.78rem;">' + KX.esc(f.label) + '</label></div>');
+        let inp;
+        if (f.type === 'select') {
+          inp = UI.el('<select class="form-control" style="padding:6px 10px;font-size:.84rem;"></select>');
+          (f.options || []).forEach(function (o) {
+            const val = typeof o === 'object' ? o.value : o;
+            const lbl = typeof o === 'object' ? o.label : o;
+            const op = document.createElement('option');
+            op.value = val; op.textContent = lbl;
+            inp.appendChild(op);
+          });
+          if (f.value != null) inp.value = f.value;
+        } else {
+          inp = UI.el('<input class="form-control" type="' + (f.type || 'text') + '" style="padding:6px 10px;font-size:.84rem;">');
+          if (f.value != null) inp.value = f.value;
+          if (f.placeholder) inp.placeholder = f.placeholder;
+        }
+        fg.appendChild(inp);
+        grid.appendChild(fg);
+        fieldEls[f.name] = inp;
+      });
+    }
+
+    const qInput = wrap.querySelector('[data-fb-q]');
+    const sortSel = wrap.querySelector('[data-fb-sort]');
+    const toggleBtn = wrap.querySelector('[data-fb-toggle]');
+
+    if (toggleBtn && grid) {
+      toggleBtn.onclick = function () {
+        isExpanded = !isExpanded;
+        grid.style.display = isExpanded ? 'grid' : 'none';
+        toggleBtn.textContent = isExpanded ? '▲ إخفاء الفلاتر' : '▼ فلاتر متقدمة';
+      };
+    }
+
+    function getState() {
+      const state = {
+        q: (qInput.value || '').trim().toLowerCase(),
+        sort: sortSel ? sortSel.value : ''
+      };
+      Object.keys(fieldEls).forEach(function (k) {
+        state[k] = fieldEls[k].value;
+      });
+      return state;
+    }
+
+    function trigger() {
+      if (opts.onFilter) opts.onFilter(getState());
+    }
+
+    wrap.querySelector('[data-fb-apply]').onclick = trigger;
+    qInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') trigger(); });
+    if (sortSel) sortSel.onchange = trigger;
+    Object.keys(fieldEls).forEach(function (k) {
+      fieldEls[k].onchange = trigger;
+    });
+
+    wrap.querySelector('[data-fb-reset]').onclick = function () {
+      qInput.value = '';
+      if (sortSel && sortSel.options.length) sortSel.selectedIndex = 0;
+      Object.keys(fieldEls).forEach(function (k) {
+        const el = fieldEls[k];
+        if (el.tagName === 'SELECT') el.selectedIndex = 0;
+        else el.value = '';
+      });
+      if (opts.onReset) opts.onReset(getState());
+      else trigger();
+    };
+
+    return { el: wrap, getState: getState };
+  };
+
+  /* ==========================================================================
+     NEW 3: Numeric-Only Pagination & Counter Bar (UI.pagination)
+     Strictly numbers & symbols only (e.g. "1–20 / 150" and "« ‹ 1 2 3 › »")
+     ========================================================================== */
+  UI.pagination = function (opts) {
+    const total = Number(opts.total || 0);
+    const pageSize = Math.max(1, Number(opts.pageSize || 20));
+    const totalPages = Math.max(1, Math.ceil(total / pageSize));
+    const page = Math.min(Math.max(1, Number(opts.page || 1)), totalPages);
+    const startIdx = total === 0 ? 0 : (page - 1) * pageSize + 1;
+    const endIdx = Math.min(total, page * pageSize);
+
+    const bar = UI.el(
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding-top:10px;border-top:1px solid var(--border);flex-wrap:wrap;gap:10px;direction:ltr;">' +
+        '<div class="mono" style="font-size:.84rem;font-weight:800;color:var(--muted);">' +
+          startIdx + '–' + endIdx + ' / ' + total +
+        '</div>' +
+        '<div style="display:flex;align-items:center;gap:4px;" data-pg-btns></div>' +
+      '</div>'
+    );
+
+    const host = bar.querySelector('[data-pg-btns]');
+    function addBtn(label, targetPage, disabled, active) {
+      const b = UI.el(
+        '<button type="button" class="btn btn-sm ' + (active ? 'btn-primary' : 'btn-outline') + ' mono" ' +
+        'style="min-width:32px;padding:4px 8px;font-weight:800;"' + (disabled ? ' disabled' : '') + '>' +
+        label + '</button>'
+      );
+      if (!disabled && !active && opts.onPage) {
+        b.onclick = function () { opts.onPage(targetPage); };
+      }
+      host.appendChild(b);
+    }
+
+    addBtn('«', 1, page <= 1, false);
+    addBtn('‹', page - 1, page <= 1, false);
+
+    const winStart = Math.max(1, page - 2);
+    const winEnd = Math.min(totalPages, winStart + 4);
+    for (let p = winStart; p <= winEnd; p++) {
+      addBtn(String(p), p, false, p === page);
+    }
+
+    addBtn('›', page + 1, page >= totalPages, false);
+    addBtn('»', totalPages, page >= totalPages, false);
+
+    return bar;
+  };
+
+  /* ---------- Table renderer (Supports Smart "..." Row Actions) ---------- */
   let TBL_SEQ = 0;
   const TBL_HANDLERS = {};
   document.addEventListener('click', function (e) {
+    const dotsBtn = e.target.closest('button.kx-dots-btn');
+    if (dotsBtn) {
+      e.stopPropagation();
+      const table = dotsBtn.closest('table[data-tblrow]');
+      const h = table && TBL_HANDLERS[table.getAttribute('data-tblrow')];
+      const idx = Number(dotsBtn.getAttribute('data-ridx'));
+      const cidx = Number(dotsBtn.getAttribute('data-cidx'));
+      if (h && h.rows[idx] && h.cols[cidx] && h.cols[cidx].actions) {
+        const items = h.cols[cidx].actions(h.rows[idx], idx);
+        UI.openRowMenu(dotsBtn, items);
+      }
+      return;
+    }
+
     const tr = e.target.closest('tr.link-row');
     if (!tr || e.target.closest('button, a, input, select, textarea, label')) return;
     const table = tr.closest('table[data-tblrow]');
     if (!table) return;
     const h = TBL_HANDLERS[table.getAttribute('data-tblrow')];
-    if (!h) return;
+    if (!h || !h.onRow) return;
     const idx = Array.prototype.indexOf.call(tr.parentElement.children, tr);
     if (h.rows[idx]) h.onRow(h.rows[idx], idx);
   });
@@ -194,8 +437,12 @@
   UI.table = function (opts) {
     const cols = opts.columns || [];
     const rows = opts.rows || [];
+    const hasActions = cols.some(function (c) { return typeof c.actions === 'function'; });
     let tid = null;
-    if (opts.onRow) { tid = 't' + (++TBL_SEQ); TBL_HANDLERS[tid] = { rows: rows, onRow: opts.onRow }; }
+    if (opts.onRow || hasActions) {
+      tid = 't' + (++TBL_SEQ);
+      TBL_HANDLERS[tid] = { rows: rows, cols: cols, onRow: opts.onRow };
+    }
     let html = '<div class="table-wrap"><table class="kx-table"' + (tid ? ' data-tblrow="' + tid + '"' : '') + '><thead><tr>';
     cols.forEach(function (c) { html += '<th' + (c.cls ? ' class="' + c.cls + '"' : '') + '>' + KX.esc(c.label) + '</th>'; });
     html += '</tr></thead><tbody>';
@@ -204,10 +451,12 @@
     } else {
       rows.forEach(function (r, i) {
         html += '<tr' + (opts.onRow ? ' class="link-row" title="اضغط لعرض التفاصيل الكاملة"' : '') + '>';
-        cols.forEach(function (c) {
+        cols.forEach(function (c, ci) {
           const raw = c.key ? r[c.key] : r;
           let cell;
-          if (c.fmt) cell = c.fmt(raw, r, i);
+          if (typeof c.actions === 'function') {
+            cell = '<button type="button" class="btn btn-outline btn-sm kx-dots-btn" data-ridx="' + i + '" data-cidx="' + ci + '" style="padding:3px 10px;font-weight:900;letter-spacing:1px;">•••</button>';
+          } else if (c.fmt) cell = c.fmt(raw, r, i);
           else if (c.html) cell = c.html(r, i);
           else cell = raw == null ? '-' : KX.esc(String(raw));
           html += '<td' + (c.cls ? ' class="' + c.cls + '"' : '') + '>' + cell + '</td>';
@@ -247,7 +496,6 @@
         const h = (H - padT - padB) * v / maxV;
         const x = padL + groupW * i + (groupW - barW * series.length - 6 * (series.length - 1)) / 2 + si * (barW + 6);
         const y = H - padB - h;
-        const fx = (i * series.length + si);
         svg += '<rect x="' + x + '" y="' + y + '" width="' + barW + '" height="' + Math.max(h, 1) + '" rx="4" fill="' + s.color + '">' +
           '<title>' + KX.esc(lb) + ' — ' + KX.esc(s.label) + ': ' + KX.fmt(v) + '</title></rect>';
       });
@@ -261,6 +509,7 @@
   };
 
   UI.chart.line = function (labels, series, opts) {
+    opts = opts || {};
     const W = 720, H = 280, padL = 56, padB = 42, padT = 16;
     const allVals = [];
     series.forEach(function (s) { s.data.forEach(function (v) { allVals.push(Number(v) || 0); }); });
@@ -296,7 +545,6 @@
   };
 
   UI.chart.donut = function (items) {
-    // items: [{label, value, color}]
     const total = KX.sum(items.map(function (x) { return x.value; }));
     const R = 78, C = 2 * Math.PI * R;
     let off = 0;
