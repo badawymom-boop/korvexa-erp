@@ -40,7 +40,10 @@
       { id: 'treasuries', title: 'الخزائن والبنوك', titleEn: 'Treasuries & Banks', icon: '🏦' },
       { id: 'payment_methods', title: 'وسائل الدفع الديناميكية', titleEn: 'Payment Methods', icon: '💳' },
       { id: 'vouchers', title: 'سندات القبض والصرف', titleEn: 'Payment Vouchers', icon: '🧾' },
-      { id: 'checks', title: 'دورة الشيكات', titleEn: 'Checks Lifecycle', icon: '📑' },
+      { id: 'checks_in', title: 'الشيكات الواردة (أوراق القبض)', titleEn: 'Incoming Checks', icon: '📥' },
+      { id: 'checks_out', title: 'الشيكات الصادرة (أوراق الدفع)', titleEn: 'Outgoing Checks', icon: '📤' },
+      { id: 'checks_clearing', title: 'تقرير مقاصة الشيكات', titleEn: 'Checks Clearing Report', icon: '⚖️' },
+
       { id: 'expenses', title: 'المصروفات', titleEn: 'Expenses', icon: '💸' },
       { id: 'treasury_transfers', title: 'تحويلات السيولة', titleEn: 'Fund Transfers', icon: '💱' }
     ] },
