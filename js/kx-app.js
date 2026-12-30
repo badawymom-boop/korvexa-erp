@@ -1,4 +1,4 @@
-/* Korvexa Cloud ERP v21.0 — Unified Application Shell & Bilingual Engine */
+/* Korvexa Cloud ERP v21.1 — Unified Application Shell & Complete User Menu (Part 1 of 2) */
 (function () {
   'use strict';
 
@@ -129,7 +129,7 @@
     if (btn) btn.textContent = isEn ? 'عربي 🌐' : 'EN 🌐';
 
     const sub = document.getElementById('sbTagline');
-    if (sub) sub.textContent = isEn ? 'Multi-Tenant Cloud ERP' : 'شريكك الرقمي لإدارة أعمالك';
+    if (sub) sub.textContent = isEn ? 'Multi-Tenant Cloud ERP' : 'منصة سحابية متعددة المشتركين';
 
     const syncSt = document.getElementById('sbSyncStatus');
     if (syncSt) syncSt.textContent = isEn ? 'Cloud Connected' : 'متصل سحابياً';
@@ -159,13 +159,65 @@
 
     const mProf = document.getElementById('mnuMyProfile');
     if (mProf) mProf.textContent = isEn ? '👤 Profile & Password' : '👤 الملف الشخصي وتغيير كلمة المرور';
+    const mAccInfo = document.getElementById('mnuAccountInfo');
+    if (mAccInfo) mAccInfo.textContent = isEn ? '🆔 Account & Quota Info' : '🆔 معلومات الحساب والباقة';
     const mSup = document.getElementById('mnuSupportInfo');
-    if (mSup) mSup.textContent = isEn ? '🛡️ Support PIN & Account ID' : '🛡️ رمز الدعم الفني ورقم الحساب';
+    if (mSup) mSup.textContent = isEn ? '🛡️ Support PIN & Account ID' : '🛡️ رقم الحساب ورمز الدعم الفني';
+    const mUpg = document.getElementById('mnuUpgradePlan');
+    if (mUpg) mUpg.textContent = isEn ? '💳 Upgrade or Renew Plan' : '💳 ترقية الباقة أو تجديد الاشتراك';
     const mSet = document.getElementById('mnuOrgSettings');
     if (mSet) mSet.textContent = isEn ? '⚙️ Organization & Team Settings' : '⚙️ إعدادات المنشأة والفريق';
     const mOut = document.getElementById('btnLogout');
     if (mOut) mOut.textContent = isEn ? '🚪 Sign Out' : '🚪 تسجيل الخروج';
   }
+  /* ============================================================
+     Part 2 of 2: Modals, User Menu, Support Ticker, Boot & Dashboard
+     ============================================================ */
+  App.openUpgradeModal = function () {
+    const isEn = getAppLang() === 'en';
+    const sbSess = KX.Cloud && KX.Cloud.getSession ? KX.Cloud.getSession() : null;
+    const t = (sbSess && sbSess.tenant) || {};
+    const curPlan = String(t.plan || 'trial').toUpperCase();
+    const plans = (KX.SAAS && KX.SAAS.PLANS ? KX.SAAS.PLANS : []).filter(function (p) { return !p.trial; });
+
+    const cardsHtml = plans.map(function (p) {
+      const isCurrent = p.id.toUpperCase() === curPlan;
+      return '<div style="border:1.5px solid ' + (isCurrent ? '#10b981' : 'var(--border)') + ';border-radius:12px;padding:14px;background:var(--card);">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">' +
+          '<b style="font-size:1rem;">' + KX.esc(p.name) + '</b>' +
+          (isCurrent ? '<span class="badge green">باقتك الحالية</span>' : '<span class="badge blue">' + p.users + ' مستخدم</span>') +
+        '</div>' +
+        '<div style="font-size:1.35rem;font-weight:900;color:var(--primary);margin-bottom:8px;">$' + KX.fmt(p.monthlyUSD) + ' <small style="font-size:.75rem;color:var(--muted);">/ شهرياً</small></div>' +
+        '<div class="form-hint" style="margin-bottom:10px;">فروع: ' + p.branches + ' • فواتير/شهر: ' + KX.num(p.invoicesPerMonth) + '</div>' +
+        '<button type="button" class="btn ' + (isCurrent ? 'btn-green' : 'btn-primary') + ' btn-sm" style="width:100%;" data-req-plan="' + p.id + '" data-plan-name="' + KX.esc(p.name) + '">' +
+          (isCurrent ? '🔄 طلب تجديد الباقة' : '🚀 طلب الترقية لهذه الباقة') +
+        '</button>' +
+      '</div>';
+    }).join('');
+
+    const m = UI.modal({
+      title: isEn ? '💳 Upgrade or Renew Subscription' : '💳 ترقية الباقة أو تجديد الاشتراك السحابي',
+      wide: true,
+      body:
+        '<div class="alert-box ok" style="display:block;margin-bottom:14px;">' +
+          'باقتك الحالية: <b>' + KX.esc(curPlan) + '</b>' +
+          (t.plan_expires_at ? ' • تنتهي في: <b>' + KX.dateAr(t.plan_expires_at) + '</b>' : '') +
+        '</div>' +
+        '<div class="form-grid" style="margin-bottom:14px;">' + cardsHtml + '</div>' +
+        '<div class="form-group"><label>ملاحظات أو مدة الاشتراك المطلوبة (شهري / سنوي خصم 20%)</label><input class="form-control" id="upgNote" value="اشتراك سنوي (خصم 20%)"></div>',
+      footer: false
+    });
+
+    m.body.querySelectorAll('[data-req-plan]').forEach(function (btn) {
+      btn.onclick = async function () {
+        const pName = btn.getAttribute('data-plan-name');
+        const note = (document.getElementById('upgNote') || {}).value || '';
+        await KX.DB.audit('subscription_request', 'طلب باقة: ' + pName + ' — ' + note);
+        UI.toast('✅ تم تسجيل طلبك (' + pName + ') بنجاح! سيتواصل معك فريق المبيعات لتفعيل الاشتراك وإصدار الفاتورة.', 'success');
+        m.close();
+      };
+    });
+  };
 
   function setupUserMenu() {
     const pill = document.getElementById('userPill');
@@ -191,12 +243,28 @@
       };
     }
 
+    const mAccInfo = document.getElementById('mnuAccountInfo');
+    if (mAccInfo) {
+      mAccInfo.onclick = function () {
+        menu.classList.remove('open');
+        App.navigate('account_info');
+      };
+    }
+
     const mSup = document.getElementById('mnuSupportInfo');
     if (mSup) {
       mSup.onclick = function () {
         menu.classList.remove('open');
         const supBtn = document.getElementById('btnSupportPill');
         if (supBtn) supBtn.click();
+      };
+    }
+
+    const mUpg = document.getElementById('mnuUpgradePlan');
+    if (mUpg) {
+      mUpg.onclick = function () {
+        menu.classList.remove('open');
+        App.openUpgradeModal();
       };
     }
 
@@ -304,6 +372,9 @@
       if (s.companyName !== coName && sbSess && sbSess.tenant && sbSess.tenant.name_ar) {
         await KX.DB.saveSettings({ companyName: coName, currency: coCurrency });
       }
+
+      const brandLogo = document.getElementById('brandLogoSm');
+      if (brandLogo && s.logoData) brandLogo.src = s.logoData;
 
       KX.setCurrency(coCurrency);
       KX.currentBranch = localStorage.getItem('kx_branch') || 'br_main';
