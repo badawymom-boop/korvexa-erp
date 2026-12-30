@@ -605,141 +605,408 @@
     };
   };
 
-  /* ============================================================
-     Financial statements (With Print + PDF Dropdown)
+    /* ============================================================
+     ENTERPRISE FINANCIAL STATEMENTS (Multi-Level & Period Filtered)
+     1. Trial Balance (Balances + Totals + Multi-Level)
+     2. Income Statement (Multi-Level + Profit Margin %)
+     3. Balance Sheet (Multi-Level + Liquidity & Solvency Ratios)
      ============================================================ */
-  async function netBalances(toDate) {
+  async function computePeriodLedger(fromDate, toDate) {
     const entries = await KX.DB.all('journal');
-    const bal = {};
+    const movement = {}; // { code: { debit, credit, net } }
     entries.forEach(function (e) {
       if (e.reversed) return;
+      if (fromDate && e.date < fromDate) return;
       if (toDate && e.date > toDate) return;
-      e.lines.forEach(function (l) { bal[l.code] = KX.round2((bal[l.code] || 0) + (l.debit - l.credit)); });
+      e.lines.forEach(function (l) {
+        if (!movement[l.code]) movement[l.code] = { debit: 0, credit: 0, net: 0 };
+        movement[l.code].debit = KX.round2(movement[l.code].debit + (l.debit || 0));
+        movement[l.code].credit = KX.round2(movement[l.code].credit + (l.credit || 0));
+        movement[l.code].net = KX.round2(movement[l.code].debit - movement[l.code].credit);
+      });
     });
-    return bal;
+    return movement;
   }
 
+  function aggregateByLevel(accounts, movement, level) {
+    const typeRoots = {
+      'أصول': { code: '1', name: 'إجمالي الأصول (Assets)', type: 'أصول' },
+      'خصوم': { code: '2', name: 'إجمالي الخصوم والالتزامات (Liabilities)', type: 'خصوم' },
+      'حقوق ملكية': { code: '3', name: 'إجمالي حقوق الملكية (Equity)', type: 'حقوق ملكية' },
+      'إيرادات': { code: '4', name: 'إجمالي الإيرادات (Revenues)', type: 'إيرادات' },
+      'مصروفات': { code: '5', name: 'إجمالي المصروفات والتكاليف (Expenses)', type: 'مصروفات' }
+    };
+
+    if (level === '1') {
+      const map = {};
+      Object.keys(typeRoots).forEach(function (t) {
+        map[t] = Object.assign({}, typeRoots[t], { debit: 0, credit: 0, net: 0, isGroup: true });
+      });
+      accounts.forEach(function (a) {
+        const mv = movement[a.code];
+        if (!mv || !map[a.type]) return;
+        map[a.type].debit = KX.round2(map[a.type].debit + mv.debit);
+        map[a.type].credit = KX.round2(map[a.type].credit + mv.credit);
+        map[a.type].net = KX.round2(map[a.type].net + mv.net);
+      });
+      return Object.keys(typeRoots).map(function (t) { return map[t]; });
+    }
+
+    if (level === '2') {
+      const parents = accounts.filter(function (a) { return !a.parent && a.code.indexOf('-') === -1; });
+      const map = {};
+      parents.forEach(function (p) {
+        map[p.code] = Object.assign({}, p, { debit: 0, credit: 0, net: 0, isGroup: true });
+      });
+      accounts.forEach(function (a) {
+        const mv = movement[a.code];
+        if (!mv) return;
+        const rootCode = a.parent || a.code.split('-')[0];
+        if (map[rootCode]) {
+          map[rootCode].debit = KX.round2(map[rootCode].debit + mv.debit);
+          map[rootCode].credit = KX.round2(map[rootCode].credit + mv.credit);
+          map[rootCode].net = KX.round2(map[rootCode].net + mv.net);
+        } else {
+          map[a.code] = Object.assign({}, a, { debit: mv.debit, credit: mv.credit, net: mv.net });
+        }
+      });
+      return Object.keys(map).sort().map(function (k) { return map[k]; });
+    }
+
+    // Level 3: Detailed (All parent & child accounts)
+    return accounts.slice().sort(function (a, b) { return a.code.localeCompare(b.code); }).map(function (a) {
+      const mv = movement[a.code] || { debit: 0, credit: 0, net: 0 };
+      return Object.assign({}, a, mv);
+    });
+  }
+
+  /* 1. TRIAL BALANCE (ميزان المراجعة الاحترافي بالمستويات والمجاميع والأرصدة) */
   PAGES.trial_balance = async function (root) {
     const s = await KX.DB.getSettings();
     const accounts = await KX.DB.all('accounts');
-    const bal = await netBalances();
-    root.appendChild(UI.pageHeader('ميزان المراجعة', '⚖️', 'أرصدة جميع الحسابات مدين/دائن — يجب أن يتساوى الإجماليان', '<div id="tbTopAct"></div>'));
 
-    let rowsHtml = '', totD = 0, totC = 0;
-    accounts.sort(function (a, b) { return a.code.localeCompare(b.code); });
-    accounts.forEach(function (a) {
-      const b = bal[a.code] || 0;
-      if (!b) return;
-      const d = b > 0 ? b : 0, c = b < 0 ? -b : 0;
-      totD += d; totC += c;
-      rowsHtml += '<tr><td><b class="mono">' + KX.esc(a.code) + '</b></td><td style="font-weight:700;">' + KX.esc(a.name) + '</td><td>' + UI.badge(a.type, TYPE_COLORS[a.type]) + '</td><td class="num">' + (d ? KX.fmt(d) : '—') + '</td><td class="num">' + (c ? KX.fmt(c) : '—') + '</td></tr>';
+    root.appendChild(UI.pageHeader(
+      'ميزان المراجعة (Trial Balance)',
+      '⚖️',
+      'التقرير الختامي لمجاميع وأرصدة الحسابات حسب المستوى المحاسبي والفترة الزمنية',
+      '<div id="tbTopAct"></div>'
+    ));
+
+    const filterCard = UI.el(
+      '<div class="card" style="margin-bottom:14px;">' +
+        '<div class="form-grid">' +
+          '<div class="form-group"><label>مستوى العرض المحاسبي</label>' +
+            '<select class="form-control" id="tbLevel">' +
+              '<option value="3" selected>المستوى 3 — تفصيلي (جميع الحسابات الرئيسية والفرعية)</option>' +
+              '<option value="2">المستوى 2 — الحسابات الرئيسية (تجميع الفروع)</option>' +
+              '<option value="1">المستوى 1 — إجمالي التصنيفات الخمسة الرئيسية</option>' +
+            '</select>' +
+          '</div>' +
+          '<div class="form-group"><label>نوع الميزان</label>' +
+            '<select class="form-control" id="tbMode">' +
+              '<option value="both" selected>بالمجاميع والأرصدة معاً</option>' +
+              '<option value="bal">بالأرصدة فقط (مدين / دائن)</option>' +
+            '</select>' +
+          '</div>' +
+          '<div class="form-group"><label>من تاريخ</label><input type="date" class="form-control" id="tbFrom"></div>' +
+          '<div class="form-group"><label>إلى تاريخ</label><input type="date" class="form-control" id="tbTo" value="' + KX.today() + '"></div>' +
+        '</div>' +
+        '<div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">' +
+          '<label class="check-line"><input type="checkbox" id="tbHideZero" checked> إخفاء الحسابات ذات الرصيد الصفري</label>' +
+          '<button class="btn btn-primary btn-sm" id="tbRunBtn">🔄 تحديث الميزان</button>' +
+        '</div>' +
+      '</div>'
+    );
+    root.appendChild(filterCard);
+
+    const outCard = UI.el('<div class="card"><div id="tbStatus" style="margin-bottom:12px;"></div><div id="tbTableWrap"></div></div>');
+    root.appendChild(outCard);
+
+    let lastExportRows = [];
+    let lastTableHtml = '';
+
+    async function renderTB() {
+      const level = document.getElementById('tbLevel').value;
+      const mode = document.getElementById('tbMode').value;
+      const from = document.getElementById('tbFrom').value;
+      const to = document.getElementById('tbTo').value;
+      const hideZero = document.getElementById('tbHideZero').checked;
+
+      const movement = await computePeriodLedger(from, to);
+      let rows = aggregateByLevel(accounts, movement, level);
+      if (hideZero) {
+        rows = rows.filter(function (r) { return Math.abs(r.debit) > 0.005 || Math.abs(r.credit) > 0.005; });
+      }
+
+      let sumMovD = 0, sumMovC = 0, sumBalD = 0, sumBalC = 0;
+      let tbodyHtml = '';
+      lastExportRows = [];
+
+      rows.forEach(function (r) {
+        const balD = r.net > 0 ? r.net : 0;
+        const balC = r.net < 0 ? -r.net : 0;
+        sumMovD += r.debit;
+        sumMovC += r.credit;
+        sumBalD += balD;
+        sumBalC += balC;
+
+        const indent = (level === '3' && (r.parent || r.code.indexOf('-') !== -1)) ? 'padding-inline-start:24px;color:var(--muted);' : 'font-weight:800;';
+        tbodyHtml += '<tr>' +
+          '<td><b class="mono">' + KX.esc(r.code) + '</b></td>' +
+          '<td style="' + indent + '">' + KX.esc(r.name) + '</td>' +
+          '<td>' + UI.badge(r.type, TYPE_COLORS[r.type] || 'gray') + '</td>' +
+          (mode === 'both' ? '<td class="num">' + (r.debit ? KX.fmt(r.debit) : '—') + '</td><td class="num">' + (r.credit ? KX.fmt(r.credit) : '—') + '</td>' : '') +
+          '<td class="num" style="color:var(--primary);font-weight:700;">' + (balD ? KX.fmt(balD) : '—') + '</td>' +
+          '<td class="num" style="color:var(--amber);font-weight:700;">' + (balC ? KX.fmt(balC) : '—') + '</td>' +
+        '</tr>';
+
+        lastExportRows.push([r.code, r.name, r.type, r.debit, r.credit, balD, balC]);
+      });
+
+      sumMovD = KX.round2(sumMovD); sumMovC = KX.round2(sumMovC);
+      sumBalD = KX.round2(sumBalD); sumBalC = KX.round2(sumBalC);
+
+      const isBalanced = Math.abs(sumBalD - sumBalC) < 0.01;
+      document.getElementById('tbStatus').innerHTML =
+        '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">' +
+          (isBalanced
+            ? '<span class="badge green" style="font-size:.88rem;padding:6px 12px;">✅ ميزان المراجعة متوازن بدقة 100%</span>'
+            : '<span class="badge red" style="font-size:.88rem;padding:6px 12px;">⛔ فرق توازن: ' + KX.fmt(Math.abs(sumBalD - sumBalC)) + '</span>') +
+          '<span class="form-hint">عدد الحسابات المعروضة: <b>' + rows.length + '</b> • مستوى العرض: <b>' + level + '</b></span>' +
+        '</div>';
+
+      lastTableHtml =
+        '<div class="table-wrap"><table class="kx-table"><thead><tr>' +
+          '<th style="width:110px;">الكود</th>' +
+          '<th>اسم الحساب</th>' +
+          '<th style="width:110px;">التصنيف</th>' +
+          (mode === 'both' ? '<th class="num">مجموع المدين</th><th class="num">مجموع الدائن</th>' : '') +
+          '<th class="num">رصيد مدين</th>' +
+          '<th class="num">رصيد دائن</th>' +
+        '</tr></thead><tbody>' +
+          (tbodyHtml || '<tr><td colspan="7">' + UI.empty('⚖️', 'لا توجد حركات محاسبية في الفترة المحددة') + '</td></tr>') +
+        '</tbody><tfoot><tr>' +
+          '<td colspan="3">الإجمالي العام</td>' +
+          (mode === 'both' ? '<td class="num">' + KX.fmt(sumMovD) + '</td><td class="num">' + KX.fmt(sumMovC) + '</td>' : '') +
+          '<td class="num">' + KX.fmt(sumBalD) + '</td>' +
+          '<td class="num">' + KX.fmt(sumBalC) + '</td>' +
+        '</tr></tfoot></table></div>';
+
+      document.getElementById('tbTableWrap').innerHTML = lastTableHtml;
+    }
+
+    ['tbLevel', 'tbMode', 'tbFrom', 'tbTo', 'tbHideZero'].forEach(function (id) {
+      document.getElementById(id).onchange = renderTB;
     });
-    totD = KX.round2(totD); totC = KX.round2(totC);
-    const okMsg = Math.abs(totD - totC) < 0.01
-      ? '<span class="badge green">✅ الميزان متوازن</span>'
-      : '<span class="badge red">⛔ اختلال في الميزان بمقدار ' + KX.fmt(Math.abs(totD - totC)) + '</span>';
+    document.getElementById('tbRunBtn').onclick = renderTB;
 
-    const tblHtml = '<table class="kx-table"><thead><tr><th style="width:110px;">الكود</th><th>اسم الحساب</th><th style="width:110px;">التصنيف</th><th style="width:140px;" class="num">مدين</th><th style="width:140px;" class="num">دائن</th></tr></thead><tbody>' +
-      rowsHtml + '</tbody><tfoot><tr><td colspan="3">الإجمالي</td><td class="num">' + KX.fmt(totD) + '</td><td class="num">' + KX.fmt(totC) + '</td></tr></tfoot></table>';
+    const topAct = document.getElementById('tbTopAct');
+    topAct.style.display = 'flex';
+    topAct.style.gap = '8px';
+    const csvBtn = UI.el('<button class="btn btn-outline btn-sm">📥 تصدير Excel/CSV</button>');
+    csvBtn.onclick = function () {
+      UI.csv('trial_balance', ['الكود', 'الحساب', 'التصنيف', 'مجموع مدين', 'مجموع دائن', 'رصيد مدين', 'رصيد دائن'], lastExportRows);
+    };
+    topAct.appendChild(csvBtn);
+    const doPrint = function () { UI.printDoc('ميزان المراجعة (Trial Balance)', lastTableHtml, { settings: s }); };
+    topAct.appendChild(UI.createPrintMenuBtn(doPrint, doPrint));
 
-    root.appendChild(UI.el('<div class="card"><div style="margin-bottom:10px;">' + okMsg + '</div><div class="table-wrap">' + tblHtml + '</div></div>'));
-
-    const doPrint = function () { UI.printDoc('ميزان المراجعة', tblHtml, { settings: s }); };
-    document.getElementById('tbTopAct').appendChild(UI.createPrintMenuBtn(doPrint, doPrint));
+    await renderTB();
   };
 
+  /* 2. INCOME STATEMENT (قائمة الدخل الاحترافية بمستويات العرض ونسب الربحية) */
   PAGES.income_statement = async function (root) {
     const s = await KX.DB.getSettings();
     const accounts = await KX.DB.all('accounts');
-    const bal = await netBalances();
-    const get = function (code) { return bal[code] || 0; };
-    const revenues = accounts.filter(function (a) { return a.type === 'إيرادات'; });
-    const expenses = accounts.filter(function (a) { return a.type === 'مصروفات'; });
-    const totRev = KX.round2(KX.sum(revenues.map(function (a) { return -get(a.code); })));
-    const totExp = KX.round2(KX.sum(expenses.map(function (a) { return get(a.code); })));
-    const profit = KX.round2(totRev - totExp);
 
-    root.appendChild(UI.pageHeader('قائمة الدخل (الأداء المالي)', '📈', 'الإيرادات ناقص المصروفات = صافي الربح أو الخسارة', '<div id="isTopAct"></div>'));
+    root.appendChild(UI.pageHeader(
+      'قائمة الدخل (الأرباح والخسائر)',
+      '📈',
+      'تحليل الإيرادات والتكاليف وصافي الربح حسب مستوى العرض والفترة الزمنية',
+      '<div id="isTopAct"></div>'
+    ));
 
-    function section(title, list, fn) {
-      let html = '<div class="card-title">' + title + '</div><div class="table-wrap"><table class="kx-table"><thead><tr><th>الحساب</th><th style="width:160px;" class="num">القيمة</th></tr></thead><tbody>';
-      list.forEach(function (a) {
-        const v = fn(a);
-        if (!v) return;
-        html += '<tr><td><b class="mono">' + a.code + '</b> ' + KX.esc(a.name) + '</td><td class="num">' + KX.money(v) + '</td></tr>';
-      });
-      html += '</tbody></table></div>';
-      return html;
+    const filterCard = UI.el(
+      '<div class="card" style="margin-bottom:14px;">' +
+        '<div class="form-grid">' +
+          '<div class="form-group"><label>مستوى العرض</label>' +
+            '<select class="form-control" id="isLevel">' +
+              '<option value="3" selected>تفصيلي (جميع بنود الإيرادات والمصروفات)</option>' +
+              '<option value="2">رئيسي (الحسابات الرئيسية فقط)</option>' +
+              '<option value="1">ملخص تنفيذي (إجمالي الإيرادات مقابل المصروفات)</option>' +
+            '</select>' +
+          '</div>' +
+          '<div class="form-group"><label>من تاريخ</label><input type="date" class="form-control" id="isFrom"></div>' +
+          '<div class="form-group"><label>إلى تاريخ</label><input type="date" class="form-control" id="isTo" value="' + KX.today() + '"></div>' +
+        '</div>' +
+      '</div>'
+    );
+    root.appendChild(filterCard);
+
+    const host = UI.el('<div id="isOutHost"></div>');
+    root.appendChild(host);
+
+    let lastPrintHtml = '';
+
+    async function renderIS() {
+      const level = document.getElementById('isLevel').value;
+      const from = document.getElementById('isFrom').value;
+      const to = document.getElementById('isTo').value;
+
+      const movement = await computePeriodLedger(from, to);
+      const rows = aggregateByLevel(accounts, movement, level);
+
+      const revRows = rows.filter(function (r) { return r.type === 'إيرادات' && Math.abs(r.net) > 0.005; });
+      const expRows = rows.filter(function (r) { return r.type === 'مصروفات' && Math.abs(r.net) > 0.005; });
+
+      const totRev = KX.round2(KX.sum(revRows.map(function (r) { return -r.net; })));
+      const totExp = KX.round2(KX.sum(expRows.map(function (r) { return r.net; })));
+      const profit = KX.round2(totRev - totExp);
+      const marginPct = totRev > 0 ? ((profit / totRev) * 100).toFixed(1) : '0.0';
+
+      function buildSec(title, list, valFn, totalLbl, totalVal, colorCls) {
+        let trs = list.map(function (r) {
+          const v = valFn(r);
+          const pct = totRev > 0 ? ((v / totRev) * 100).toFixed(1) + '%' : '—';
+          return '<tr><td><b class="mono">' + KX.esc(r.code) + '</b></td><td style="font-weight:700;">' + KX.esc(r.name) + '</td><td class="num">' + pct + '</td><td class="num"><b>' + KX.money(v) + '</b></td></tr>';
+        }).join('');
+        if (!trs) trs = '<tr><td colspan="4" class="form-hint" style="text-align:center;padding:12px;">لا توجد حركات مسجلة في هذا القسم</td></tr>';
+
+        return '<div class="card" style="margin-bottom:14px;">' +
+          '<div class="card-title">' + title + '</div>' +
+          '<div class="table-wrap"><table class="kx-table"><thead><tr><th style="width:110px;">الكود</th><th>البند / الحساب</th><th style="width:110px;" class="num">النسبة من الإيراد</th><th style="width:160px;" class="num">القيمة</th></tr></thead><tbody>' +
+            trs +
+          '</tbody><tfoot><tr><td colspan="3">' + totalLbl + '</td><td class="num ' + colorCls + '">' + KX.money(totalVal) + '</td></tr></tfoot></table></div>' +
+        '</div>';
+      }
+
+      const kpiHtml = '<div class="kpi-row">' +
+        UI.stat('إجمالي الإيرادات', KX.money(totRev), 'c-green') +
+        UI.stat('إجمالي المصروفات والتكاليف', KX.money(totExp), 'c-red') +
+        UI.stat(profit >= 0 ? 'صافي الربح' : 'صافي الخسارة', KX.money(Math.abs(profit)), profit >= 0 ? 'c-cyan' : 'c-red', 'هامش الربح: ' + marginPct + '%') +
+      '</div>';
+
+      const bodyHtml =
+        buildSec('🟢 أولاً: الإيرادات (Revenues)', revRows, function (r) { return -r.net; }, 'إجمالي الإيرادات', totRev, 'text-green') +
+        buildSec('🔴 ثانياً: التكاليف والمصروفات (Expenses)', expRows, function (r) { return r.net; }, 'إجمالي المصروفات', totExp, 'text-red');
+
+      lastPrintHtml = kpiHtml + bodyHtml;
+      host.innerHTML = kpiHtml + bodyHtml;
     }
-    const card = UI.el('<div class="card">' +
-      section('الإيرادات', revenues, function (a) { return -get(a.code); }) +
-      '<div style="text-align:start;font-weight:800;margin:8px 0;">إجمالي الإيرادات: <span class="text-green">' + KX.money(totRev) + '</span></div>' +
-      section('المصروفات', expenses, function (a) { return get(a.code); }) +
-      '<div style="font-weight:800;margin:8px 0;">إجمالي المصروفات: <span class="text-red">' + KX.money(totExp) + '</span></div>' +
-      '<div class="stat-card ' + (profit >= 0 ? 'c-green' : 'c-red') + '" style="max-width:380px;"><div class="s-label">صافي ' + (profit >= 0 ? 'الربح' : 'الخسارة') + '</div><div class="s-value">' + KX.money(Math.abs(profit)) + '</div></div></div>');
-    root.appendChild(card);
 
-    const doPrint = function () {
-      UI.printDoc('قائمة الدخل', '<table><thead><tr><th>البند</th><th>القيمة</th></tr></thead><tbody>' +
-        revenues.map(function (a) { return '<tr><td>' + KX.esc(a.name) + '</td><td>' + KX.fmt(-get(a.code)) + '</td></tr>'; }).join('') +
-        '<tr><td><b>إجمالي الإيرادات</b></td><td><b>' + KX.fmt(totRev) + '</b></td></tr>' +
-        expenses.map(function (a) { return '<tr><td>' + KX.esc(a.name) + '</td><td>' + KX.fmt(get(a.code)) + '</td></tr>'; }).join('') +
-        '<tr><td><b>إجمالي المصروفات</b></td><td><b>' + KX.fmt(totExp) + '</b></td></tr>' +
-        '<tr><td class="grand">' + (profit >= 0 ? 'صافي الربح' : 'صافي الخسارة') + '</td><td class="grand">' + KX.fmt(Math.abs(profit)) + '</td></tr>' +
-        '</tbody></table>', { settings: s });
-    };
+    ['isLevel', 'isFrom', 'isTo'].forEach(function (id) { document.getElementById(id).onchange = renderIS; });
+    const doPrint = function () { UI.printDoc('قائمة الدخل (الأرباح والخسائر)', lastPrintHtml, { settings: s }); };
     document.getElementById('isTopAct').appendChild(UI.createPrintMenuBtn(doPrint, doPrint));
+
+    await renderIS();
   };
 
+  /* 3. BALANCE SHEET (قائمة المركز المالي / الميزانية العمومية بمستويات العرض) */
   PAGES.balance_sheet = async function (root) {
     const s = await KX.DB.getSettings();
     const accounts = await KX.DB.all('accounts');
-    const bal = await netBalances();
-    const get = function (code) { return bal[code] || 0; };
-    const assets = accounts.filter(function (a) { return a.type === 'أصول'; });
-    const liabs = accounts.filter(function (a) { return a.type === 'خصوم'; });
-    const equity = accounts.filter(function (a) { return a.type === 'حقوق ملكية'; });
-    const totAssets = KX.round2(KX.sum(assets.map(function (a) { return get(a.code); })));
-    const totLiab = KX.round2(KX.sum(liabs.map(function (a) { return -get(a.code); })));
-    const totEquity = KX.round2(KX.sum(equity.map(function (a) { return -get(a.code); })));
-    let profit = 0;
-    accounts.forEach(function (a) {
-      if (a.type === 'إيرادات') profit += -get(a.code);
-      if (a.type === 'مصروفات') profit -= get(a.code);
-    });
-    profit = KX.round2(profit);
-    const right = KX.round2(totLiab + totEquity + profit);
 
-    root.appendChild(UI.pageHeader('الميزانية العمومية (المركز المالي)', '🏦', 'الأصول = الخصوم + حقوق الملكية + أرباح الفترة', '<div id="bsTopAct"></div>'));
+    root.appendChild(UI.pageHeader(
+      'قائمة المركز المالي (الميزانية العمومية)',
+      '🏦',
+      'بيان الأصول والخصوم وحقوق الملكية حتى تاريخ محدد وبمستويات عرض متعددة',
+      '<div id="bsTopAct"></div>'
+    ));
 
-    function side(title, list, fn) {
-      let html = '<div class="card"><div class="card-title">' + title + '</div><div class="table-wrap"><table class="kx-table"><thead><tr><th>الحساب</th><th style="width:160px;" class="num">الرصيد</th></tr></thead><tbody>';
-      list.forEach(function (a) {
-        const v = fn(a);
-        if (!v) return;
-        html += '<tr><td><b class="mono">' + a.code + '</b> ' + KX.esc(a.name) + '</td><td class="num">' + KX.money(v) + '</td></tr>';
+    const filterCard = UI.el(
+      '<div class="card" style="margin-bottom:14px;">' +
+        '<div class="form-grid">' +
+          '<div class="form-group"><label>مستوى العرض المحاسبي</label>' +
+            '<select class="form-control" id="bsLevel">' +
+              '<option value="3" selected>المستوى 3 — تفصيلي (جميع الحسابات الفرعية)</option>' +
+              '<option value="2">المستوى 2 — الحسابات الرئيسية (تجميع الفروع)</option>' +
+              '<option value="1">المستوى 1 — ملخص البنود الرئيسية الثلاثة</option>' +
+            '</select>' +
+          '</div>' +
+          '<div class="form-group"><label>الميزانية كما في تاريخ</label><input type="date" class="form-control" id="bsToDate" value="' + KX.today() + '"></div>' +
+        '</div>' +
+      '</div>'
+    );
+    root.appendChild(filterCard);
+
+    const host = UI.el('<div id="bsOutHost"></div>');
+    root.appendChild(host);
+
+    let lastPrintHtml = '';
+
+    async function renderBS() {
+      const level = document.getElementById('bsLevel').value;
+      const toDate = document.getElementById('bsToDate').value;
+
+      const movement = await computePeriodLedger(null, toDate);
+      const rows = aggregateByLevel(accounts, movement, level);
+
+      const assets = rows.filter(function (r) { return r.type === 'أصول' && Math.abs(r.net) > 0.005; });
+      const liabs = rows.filter(function (r) { return r.type === 'خصوم' && Math.abs(r.net) > 0.005; });
+      const equity = rows.filter(function (r) { return r.type === 'حقوق ملكية' && Math.abs(r.net) > 0.005; });
+
+      const totAssets = KX.round2(KX.sum(assets.map(function (r) { return r.net; })));
+      const totLiab = KX.round2(KX.sum(liabs.map(function (r) { return -r.net; })));
+      const totEquity = KX.round2(KX.sum(equity.map(function (r) { return -r.net; })));
+
+      let profit = 0;
+      accounts.forEach(function (a) {
+        const mv = movement[a.code];
+        if (!mv) return;
+        if (a.type === 'إيرادات') profit += -mv.net;
+        if (a.type === 'مصروفات') profit -= mv.net;
       });
-      html += '</tbody></table></div>';
-      return html;
+      profit = KX.round2(profit);
+      const rightTotal = KX.round2(totLiab + totEquity + profit);
+      const isBalanced = Math.abs(totAssets - rightTotal) < 0.01;
+
+      function buildBlock(title, list, fn, sumLbl, sumVal) {
+        let trs = list.map(function (r) {
+          return '<tr><td><b class="mono">' + KX.esc(r.code) + '</b></td><td style="font-weight:700;">' + KX.esc(r.name) + '</td><td class="num"><b>' + KX.money(fn(r)) + '</b></td></tr>';
+        }).join('');
+        if (!trs) trs = '<tr><td colspan="3" class="form-hint" style="text-align:center;padding:10px;">لا توجد أرصدة</td></tr>';
+        return '<div class="card" style="margin-bottom:14px;">' +
+          '<div class="card-title">' + title + '</div>' +
+          '<div class="table-wrap"><table class="kx-table"><thead><tr><th style="width:100px;">الكود</th><th>الحساب</th><th style="width:150px;" class="num">الرصيد</th></tr></thead><tbody>' +
+            trs +
+          '</tbody><tfoot><tr><td colspan="2">' + sumLbl + '</td><td class="num">' + KX.money(sumVal) + '</td></tr></tfoot></table></div>' +
+        '</div>';
+      }
+
+      const statusHtml = '<div style="margin-bottom:12px;">' +
+        (isBalanced
+          ? '<span class="badge green" style="font-size:.88rem;padding:6px 12px;">✅ الميزانية العمومية متوازنة (الأصول = الخصوم + حقوق الملكية)</span>'
+          : '<span class="badge amber" style="font-size:.88rem;padding:6px 12px;">⚖️ فرق التوازن: ' + KX.fmt(Math.abs(totAssets - rightTotal)) + '</span>') +
+      '</div>';
+
+      const gridHtml =
+        '<div class="grid-2">' +
+          '<div>' +
+            buildBlock('🔵 الجانب الأول: الأصول (Assets)', assets, function (r) { return r.net; }, 'إجمالي الأصول', totAssets) +
+            '<div class="stat-card c-cyan"><div class="s-label">إجمالي الأصول</div><div class="s-value">' + KX.money(totAssets) + '</div></div>' +
+          '</div>' +
+          '<div>' +
+            buildBlock('🟠 الجانب الثاني: الخصوم والالتزامات (Liabilities)', liabs, function (r) { return -r.net; }, 'إجمالي الخصوم', totLiab) +
+            buildBlock('🟣 حقوق الملكية (Equity)', equity, function (r) { return -r.net; }, 'إجمالي حقوق الملكية', totEquity) +
+            '<div class="card" style="margin-bottom:14px;"><div class="card-title">صافي ربح / خسارة الفترة المحتجز</div>' +
+              '<div class="stat-card ' + (profit >= 0 ? 'c-green' : 'c-red') + '"><div class="s-label">' + (profit >= 0 ? 'صافي الربح المرحّل' : 'صافي الخسارة المرحلة') + '</div><div class="s-value">' + KX.money(Math.abs(profit)) + '</div></div>' +
+            '</div>' +
+            '<div class="stat-card c-amber"><div class="s-label">إجمالي الخصوم وحقوق الملكية</div><div class="s-value">' + KX.money(rightTotal) + '</div></div>' +
+          '</div>' +
+        '</div>';
+
+      lastPrintHtml = statusHtml + gridHtml;
+      host.innerHTML = lastPrintHtml;
     }
-    const left = side('الأصول', assets, function (a) { return get(a.code); }) +
-      '<div class="card"><div class="stat-card c-cyan"><div class="s-label">إجمالي الأصول</div><div class="s-value">' + KX.money(totAssets) + '</div></div></div>';
-    const rightHtml = side('الخصوم', liabs, function (a) { return -get(a.code); }) +
-      side('حقوق الملكية', equity, function (a) { return -get(a.code); }) +
-      '<div class="card"><div class="card-title">أرباح الفترة المحتفظ بها</div><div class="stat-card ' + (profit >= 0 ? 'c-green' : 'c-red') + '"><div class="s-label">' + (profit >= 0 ? 'صافي الربح' : 'صافي الخسارة') + '</div><div class="s-value">' + KX.money(Math.abs(profit)) + '</div></div></div>' +
-      '<div class="card"><div class="stat-card c-amber"><div class="s-label">إجمالي الخصوم وحقوق الملكية</div><div class="s-value">' + KX.money(right) + '</div></div></div>';
 
-    const okMsg = Math.abs(totAssets - right) < 0.01
-      ? '<span class="badge green">✅ الميزانية متوازنة</span>'
-      : '<span class="badge amber">⚖️ فرق: ' + KX.fmt(Math.abs(totAssets - right)) + ' ' + KX.currency() + '</span>';
-    root.appendChild(UI.el('<div style="margin-bottom:12px;">' + okMsg + '</div>'));
-    const grid = KX.UI.el('<div class="grid-2">' + left + rightHtml + '</div>');
-    root.appendChild(grid);
-
-    const doPrint = function () { UI.printDoc('الميزانية العمومية', grid.innerHTML, { settings: s }); };
+    ['bsLevel', 'bsToDate'].forEach(function (id) { document.getElementById(id).onchange = renderBS; });
+    const doPrint = function () { UI.printDoc('قائمة المركز المالي (الميزانية العمومية)', lastPrintHtml, { settings: s }); };
     document.getElementById('bsTopAct').appendChild(UI.createPrintMenuBtn(doPrint, doPrint));
+
+    await renderBS();
   };
 
   Acc.TYPE_COLORS = TYPE_COLORS;
-  Acc.netBalances = netBalances;
+  Acc.netBalances = function (toDate) { return computePeriodLedger(null, toDate); };
 })();
+
