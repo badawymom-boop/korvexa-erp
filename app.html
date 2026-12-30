@@ -16,11 +16,125 @@
   </script>
 
   <style>
+    /* 1. Strict Layout: Zero Overlap in Both RTL & LTR */
+    html, body { margin: 0; padding: 0; overflow-x: hidden; }
+    .app-shell {
+      display: flex !important;
+      flex-direction: row !important;
+      align-items: stretch !important;
+      min-height: 100vh !important;
+      width: 100% !important;
+    }
+    .sidebar {
+      position: sticky !important;
+      top: 0 !important;
+      left: auto !important;
+      right: auto !important;
+      inset-inline-start: auto !important;
+      inset-inline-end: auto !important;
+      width: 265px !important;
+      min-width: 265px !important;
+      max-width: 265px !important;
+      height: 100vh !important;
+      flex-shrink: 0 !important;
+      z-index: 50 !important;
+      transform: none !important;
+    }
+    .main,
+    html[dir="rtl"] .main,
+    html[dir="ltr"] .main {
+      flex: 1 1 auto !important;
+      min-width: 0 !important;
+      width: calc(100% - 265px) !important;
+      margin: 0 !important;
+      margin-left: 0 !important;
+      margin-right: 0 !important;
+      margin-inline-start: 0 !important;
+      margin-inline-end: 0 !important;
+      padding: 0 !important;
+    }
+    .page {
+      padding: 20px 24px !important;
+      max-width: 100% !important;
+      box-sizing: border-box !important;
+    }
+    @media (max-width: 960px) {
+      .sidebar {
+        position: fixed !important;
+        inset-inline-start: 0 !important;
+        transform: translateX(100%) !important;
+        z-index: 1100 !important;
+      }
+      html[dir="ltr"] .sidebar { transform: translateX(-100%) !important; }
+      .sidebar.open { transform: translateX(0) !important; }
+      .main, html[dir="rtl"] .main, html[dir="ltr"] .main { width: 100% !important; }
+    }
+
+    /* 2. Brand Logo Visibility & Size */
+    .sb-brand {
+      display: flex !important;
+      align-items: center !important;
+      gap: 11px !important;
+      padding: 14px 16px !important;
+    }
+    .sb-brand img {
+      display: block !important;
+      width: 38px !important;
+      height: 38px !important;
+      min-width: 38px !important;
+      max-width: 38px !important;
+      max-height: 38px !important;
+      object-fit: contain !important;
+      border-radius: 9px !important;
+      flex-shrink: 0 !important;
+      background: rgba(255, 255, 255, 0.08);
+      padding: 3px;
+    }
+
+    /* 3. Topbar & Full Unclipped Support Pill */
+    .topbar {
+      display: flex !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      gap: 12px !important;
+      padding: 10px 22px !important;
+      flex-wrap: wrap !important;
+      position: relative !important;
+      z-index: 100 !important;
+    }
+    .tb-title { min-width: 150px; }
+    .tb-actions {
+      display: flex !important;
+      align-items: center !important;
+      gap: 8px !important;
+      flex-wrap: wrap !important;
+      margin-inline-start: auto !important;
+    }
+    .kx-support-pill {
+      display: inline-flex !important;
+      align-items: center !important;
+      gap: 6px !important;
+      padding: 6px 12px !important;
+      border-radius: 10px !important;
+      background: rgba(16, 185, 129, 0.12) !important;
+      border: 1px solid rgba(16, 185, 129, 0.4) !important;
+      color: #065f46 !important;
+      font-weight: 800 !important;
+      font-size: .78rem !important;
+      cursor: pointer !important;
+      white-space: nowrap !important;
+      flex-shrink: 0 !important;
+      width: auto !important;
+      max-width: none !important;
+      overflow: visible !important;
+      font-family: inherit !important;
+    }
+    .kx-support-pill:hover { background: rgba(16, 185, 129, 0.22) !important; }
     .kx-lang-pill {
       display: inline-flex; align-items: center; gap: 6px;
       padding: 6px 12px; border-radius: 10px; border: 1.5px solid var(--border);
       background: var(--card); color: var(--text); font-weight: 800; font-size: .8rem;
-      cursor: pointer; transition: .18s;
+      cursor: pointer; white-space: nowrap;
     }
     .kx-lang-pill:hover { border-color: var(--primary); color: var(--primary); }
     .kx-currency-sel {
@@ -28,31 +142,53 @@
       background: var(--card); color: var(--text); font-weight: 800; font-size: .8rem;
       font-family: inherit; cursor: pointer;
     }
-    .kx-support-pill {
-      display: inline-flex; align-items: center; gap: 6px;
-      padding: 6px 12px; border-radius: 10px;
-      background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.35);
-      color: #065f46; font-weight: 800; font-size: .78rem;
-      cursor: pointer; transition: .18s; font-family: inherit;
+
+    /* 4. User Profile Dropdown Menu (Guaranteed Click & Layering) */
+    .kx-user-wrap { position: relative !important; z-index: 500 !important; }
+    .user-pill {
+      display: inline-flex !important;
+      align-items: center !important;
+      gap: 8px !important;
+      padding: 5px 12px !important;
+      border-radius: 12px !important;
+      border: 1.5px solid var(--border) !important;
+      background: var(--card) !important;
+      cursor: pointer !important;
+      user-select: none !important;
+      white-space: nowrap !important;
     }
-    .kx-support-pill:hover { background: rgba(16, 185, 129, 0.2); }
-    .kx-user-wrap { position: relative; }
+    .user-pill:hover { border-color: var(--primary) !important; }
     .kx-user-menu {
-      position: absolute; top: calc(100% + 8px); inset-inline-end: 0;
-      width: 240px; background: var(--card); border: 1.5px solid var(--border);
-      border-radius: 14px; box-shadow: 0 18px 40px rgba(15, 23, 42, .16);
-      padding: 8px; z-index: 999; display: none;
+      position: absolute !important;
+      top: calc(100% + 8px) !important;
+      inset-inline-end: 0 !important;
+      width: 250px !important;
+      background: #ffffff !important;
+      color: #0f172a !important;
+      border: 1.5px solid #cbd5e1 !important;
+      border-radius: 14px !important;
+      box-shadow: 0 20px 45px rgba(15, 23, 42, .22) !important;
+      padding: 8px !important;
+      z-index: 9999 !important;
+      display: none !important;
     }
-    .kx-user-menu.open { display: block; }
+    html[data-theme="dark"] .kx-user-menu {
+      background: #1e293b !important;
+      color: #f8fafc !important;
+      border-color: #334155 !important;
+    }
+    .kx-user-menu.open { display: block !important; }
     .kx-user-menu button {
       width: 100%; display: flex; align-items: center; gap: 9px;
-      padding: 9px 12px; border: none; background: transparent;
-      color: var(--text); font-family: inherit; font-weight: 700; font-size: .84rem;
+      padding: 10px 12px; border: none; background: transparent;
+      color: inherit; font-family: inherit; font-weight: 700; font-size: .85rem;
       border-radius: 9px; cursor: pointer; text-align: start;
     }
-    .kx-user-menu button:hover { background: var(--primary-50); color: var(--primary); }
+    .kx-user-menu button:hover { background: rgba(37, 99, 235, 0.1); color: #2563eb; }
     .kx-user-menu button.danger:hover { background: #fef2f2; color: #dc2626; }
-    .kx-user-menu hr { border: none; border-top: 1px solid var(--border); margin: 5px 0; }
+    .kx-user-menu hr { border: none; border-top: 1px solid var(--border, #e2e8f0); margin: 5px 0; }
+
+    /* Support Impersonation Banner */
     .kx-support-banner {
       background: linear-gradient(90deg, #b45309, #d97706);
       color: #fff; padding: 9px 18px;
@@ -60,21 +196,12 @@
       gap: 12px; flex-wrap: wrap; font-weight: 800; font-size: .86rem;
       box-shadow: 0 4px 14px rgba(180, 83, 9, .28); z-index: 1200;
     }
-    .kx-support-banner.show { display: flex; }
+    .kx-support-banner.show { display: flex !important; }
     .kx-support-banner button {
       background: #fff; color: #92400e; border: none; border-radius: 8px;
       padding: 6px 14px; font-family: inherit; font-weight: 900; font-size: .82rem;
-      cursor: pointer; transition: .15s;
+      cursor: pointer;
     }
-    .kx-support-banner button:hover { background: #fef3c7; }
-    .sidebar { width: 265px !important; max-width: 265px !important; flex-shrink: 0 !important; }
-    .app-shell { display: flex !important; min-height: 100vh !important; }
-    .main { flex: 1 !important; min-width: 0 !important; }
-    .topbar { display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 12px !important; padding: 12px 20px !important; flex-wrap: wrap !important; }
-    .tb-actions { display: flex !important; align-items: center !important; gap: 8px !important; flex-wrap: wrap !important; margin-inline-start: auto !important; }
-    .user-pill { display: inline-flex !important; align-items: center !important; gap: 8px !important; padding: 5px 10px !important; border-radius: 12px !important; border: 1.5px solid var(--border) !important; background: var(--card) !important; cursor: pointer !important; }
-    .sb-brand { display: flex !important; align-items: center !important; gap: 10px !important; padding: 14px 16px !important; }
-    .sb-brand img { display: none !important; }
   </style>
 </head>
 <body>
@@ -86,7 +213,7 @@
   <div class="app-shell">
     <aside class="sidebar" id="sidebar">
       <div class="sb-brand">
-        <img src="assets/logo-icon.png" alt="Korvexa" id="brandLogoSm">
+        <img src="assets/logo-icon.png" onerror="this.onerror=null;this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://w3.org viewBox=%220 0 40 40%22><rect width=%2240%22 height=%2240%22 rx=%2210%22 fill=%22%232563eb%22/><path d=%22M11 10h5v9l8-9h6l-9 10 9 10h-6l-8-9v9h-5z%22 fill=%22%23fff%22/></svg>';" alt="Korvexa" id="brandLogoSm">
         <div>
           <div class="sb-name">Korvexa ERP</div>
           <div class="sb-sub" id="sbTagline">منصة سحابية متعددة المشتركين</div>
@@ -95,7 +222,7 @@
       <nav class="sb-nav" id="sidebarNav"></nav>
       <div class="sb-foot">
         <span class="sb-status"><span class="dot-live"></span><span id="sbSyncStatus">متصل سحابياً</span></span>
-        <span>Korvexa Cloud v20.8</span>
+        <span>Korvexa Cloud v20.9</span>
       </div>
     </aside>
 
@@ -108,7 +235,7 @@
         </div>
 
         <div class="tb-actions">
-          <button type="button" class="kx-support-pill" id="btnSupportPill" title="رقم الحساب ورمز الدعم الفني المؤقت (يتجدد تلقائياً كل 10 دقائق)">
+          <button type="button" class="kx-support-pill" id="btnSupportPill" title="رقم الحساب ورمز الدعم الفني المؤقت">
             <span>🆔 حساب: <b class="mono" id="topAccountNo">—</b></span>
             <span style="opacity:.45;">|</span>
             <span>🛡️ الدعم: <b class="mono" id="topSupportPin">----</b> <small id="topPinTimer" style="opacity:.8;">(10:00)</small></span>
@@ -132,14 +259,14 @@
           <button class="icon-btn" id="btnPalette" title="بحث سريع (Ctrl+K)">⌘</button>
           <button class="icon-btn" id="btnTheme" title="تبديل الوضع الليلي/النهاري">🌓</button>
 
-          <div class="kx-user-wrap">
-            <div class="user-pill" id="userPill" title="خيارات الحساب والملف الشخصي">
+          <div class="kx-user-wrap" id="userMenuWrap">
+            <div class="user-pill" id="userPill" role="button" tabindex="0" title="خيارات الحساب والملف الشخصي">
               <div class="u-av" id="userAv">م</div>
               <div>
                 <div class="u-name" id="userName">مستخدم</div>
                 <div class="u-role" id="userRole">مدير النظام</div>
               </div>
-              <span style="font-size:.7rem;color:var(--muted);">▾</span>
+              <span style="font-size:.75rem;color:var(--muted);">▾</span>
             </div>
             <div class="kx-user-menu" id="userDropdown">
               <button type="button" id="mnuMyProfile">👤 الملف الشخصي وتغيير كلمة المرور</button>
@@ -194,6 +321,43 @@
         document.write('<script src="' + src + '?t=' + v + '"><\/script>');
       });
     })();
+  </script>
+
+  <!-- Event Delegation for User Dropdown Menu (100% Guaranteed) -->
+  <script>
+    document.addEventListener('click', function (e) {
+      var menu = document.getElementById('userDropdown');
+      if (!menu) return;
+
+      if (e.target.closest('#userPill')) {
+        e.stopPropagation();
+        menu.classList.toggle('open');
+        return;
+      }
+
+      if (e.target.closest('#mnuMyProfile')) {
+        menu.classList.remove('open');
+        if (window.KX && KX.App && KX.App.openMyProfileModal) KX.App.openMyProfileModal(false);
+        return;
+      }
+
+      if (e.target.closest('#mnuSupportInfo')) {
+        menu.classList.remove('open');
+        var supBtn = document.getElementById('btnSupportPill');
+        if (supBtn) supBtn.click();
+        return;
+      }
+
+      if (e.target.closest('#mnuOrgSettings')) {
+        menu.classList.remove('open');
+        if (window.KX && KX.App) KX.App.navigate('settings');
+        return;
+      }
+
+      if (!e.target.closest('#userDropdown')) {
+        menu.classList.remove('open');
+      }
+    });
   </script>
 </body>
 </html>
