@@ -390,11 +390,12 @@
             startedAt: KX.now()
           }));
 
-          localStorage.setItem(KX.SESSION_KEY, JSON.stringify({
+                   localStorage.setItem(KX.SESSION_KEY, JSON.stringify({
             token: sessToken,
             userId: adminU.id,
             username: 'support_admin',
             fullName: 'الدعم الفني (' + r.name_ar + ')',
+            companyName: r.name_ar || 'منشأة العميل',
             role: 'admin',
             scope: 'tenant',
             tenantId: r.id,
