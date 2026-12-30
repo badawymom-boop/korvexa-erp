@@ -191,9 +191,7 @@
   Cloud.table = function (tableName) {
     async function req(method, query, body, prefer) {
       const token = await ensureToken();
-      const sep = query && query.includes('?') ? '&' : '?';
-      const nocacheQuery = (query || '') + (method === 'GET' ? sep + '_ts=' + Date.now() : '');
-      const res = await fetch(Cloud.getUrl() + '/rest/v1/' + tableName + nocacheQuery, {
+        const res = await fetch(Cloud.getUrl() + '/rest/v1/' + tableName + (query || ''), {
         method: method,
         cache: 'no-store',
         headers: {
