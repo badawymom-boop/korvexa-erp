@@ -1,8 +1,9 @@
 /* ============================================================================
-   Korvexa Cloud ERP v22.0 — Enterprise Master-Detail Drill-Down Engine
+   Korvexa Cloud ERP v23.0 — Enterprise Master-Detail Drill-Down Engine
    Full Replacement (Part 1 of 2):
-   - Tabbed Master-Detail Views (Details, Invoices, Payments, Statement)
-   - Quick Contextual Actions (+ New Invoice, + Payment Voucher, Edit, Print/PDF)
+   - Every Entity Opens as a Full Tabbed Page in the Same Browser Tab
+   - Covers: Documents, Journals, Vouchers, Partners, Products, Employees,
+     Expenses, Stock Vouchers, Treasuries/Banks, Fixed Assets, Checks & Vehicles
    - Separated Print/PDF Dropdown & CSV Export Buttons
    ============================================================================ */
 (function () {
@@ -14,7 +15,7 @@
   const D = (KX.Detail = {});
 
   function backBtn(route, label) {
-    return '<button class="btn btn-outline btn-sm" data-back="' + route + '">↩ ' + KX.esc(label || 'رجوع') + '</button>';
+    return '<button type="button" class="btn btn-outline btn-sm" data-back="' + route + '">↩ ' + KX.esc(label || 'رجوع') + '</button>';
   }
   D.bindBack = function (root) {
     root.querySelectorAll('[data-back]').forEach(function (b) {
@@ -25,13 +26,12 @@
     let html = '<div class="table-wrap"><table class="kx-table"><tbody>';
     pairs.forEach(function (p) {
       if (!p) return;
-      html += '<tr><td style="width:200px;color:var(--muted);font-weight:700;">' + p[0] + '</td><td style="font-weight:700;">' + p[1] + '</td></tr>';
+      html += '<tr><td style="width:210px;color:var(--muted);font-weight:700;">' + p[0] + '</td><td style="font-weight:700;">' + p[1] + '</td></tr>';
     });
     return html + '</tbody></table></div>';
   }
   function go(route, param) { return function () { KX.App.navigate(route, param || null); }; }
 
-  /* Helper: Tab Switcher Builder */
   function buildTabbedContainer(tabsDef) {
     const wrap = UI.el('<div></div>');
     const bar = UI.el('<div class="tabs" style="margin-bottom:14px;"></div>');
@@ -124,7 +124,7 @@
   };
 
   /* ============================================================
-     PAGE: Stock Vouchers List & Detail
+     1. Stock Vouchers List & Detail
      ============================================================ */
   PAGES.stock_vouchers = async function (root) {
     const vouchers = await D.buildStockVouchers();
@@ -150,24 +150,18 @@
       '</div><div id="svTable"></div></div>');
     root.appendChild(card);
 
-    function current() {
+    function render() {
       const kind = document.getElementById('svKind').value;
       const from = document.getElementById('svFrom').value, to = document.getElementById('svTo').value;
       const q = (document.getElementById('svQ').value || '').trim().toLowerCase();
-      return vouchers.filter(function (v) {
+      const list = vouchers.filter(function (v) {
         if (kind && v.kind !== kind) return false;
         if (from && v.date < from) return false;
         if (to && v.date > to) return false;
-        if (q) {
-          const hay = (v.ref + ' ' + v.moves.map(function (m) { return m.productName; }).join(' ')).toLowerCase();
-          if (!hay.includes(q)) return false;
-        }
+        if (q && !(v.ref + ' ' + v.moves.map(function (m) { return m.productName; }).join(' ')).toLowerCase().includes(q)) return false;
         return true;
-      });
-    }
+      }).slice(0, 300);
 
-    function render() {
-      const list = current().slice(0, 300);
       document.getElementById('svTable').innerHTML = UI.table({
         columns: [
           { label: 'نوع الإذن', fmt: function (v, r) { return UI.badge(r.icon + ' ' + r.label, r.color); } },
@@ -175,8 +169,8 @@
           { label: 'التاريخ', key: 'date', fmt: function (v) { return KX.dateAr(v); } },
           { label: 'المخازن', key: 'warehouseNames' },
           { label: 'أصناف', fmt: function (v, r) { return String(r.moves.length); }, cls: 'num' },
-          { label: 'الوارد', fmt: function (v, r) { return r.inVal > 0 ? '<b class="num" style="color:var(--green);">' + KX.fmt(r.inVal) + '</b>' : '—'; }, cls: 'num' },
-          { label: 'المنصرف', fmt: function (v, r) { return r.outVal > 0 ? '<b class="num" style="color:var(--amber);">' + KX.fmt(r.outVal) + '</b>' : '—'; }, cls: 'num' },
+          { label: 'الوارد', fmt: function (v, r) { return r.inVal > 0 ? '<b style="color:var(--green);">' + KX.fmt(r.inVal) + '</b>' : '—'; }, cls: 'num' },
+          { label: 'المنصرف', fmt: function (v, r) { return r.outVal > 0 ? '<b style="color:var(--amber);">' + KX.fmt(r.outVal) + '</b>' : '—'; }, cls: 'num' },
           {
             label: 'الإجراءات',
             cls: 'num',
@@ -202,7 +196,7 @@
       root.appendChild(UI.el('<div class="card">' + UI.empty('🤷', 'الإذن غير موجود') + '<div style="margin-top:10px;">' + backBtn('stock_vouchers', 'رجوع للأذون') + '</div></div>'));
       D.bindBack(root); return;
     }
-    root.appendChild(UI.pageHeader(g.label, g.icon, 'إذن مخزني تولّد تلقائياً من حركة النظام — ' + (g.ref || 'بدون مرجع'), backBtn('stock_vouchers', 'رجوع للأذون')));
+    root.appendChild(UI.pageHeader(g.label, g.icon, 'إذن مخزني تلقائي — ' + (g.ref || 'بدون مرجع'), backBtn('stock_vouchers', 'رجوع للأذون')));
     D.bindBack(root);
     root.appendChild(UI.el('<div class="kpi-row">' +
       UI.stat('قيمة الوارد', KX.money(g.inVal), 'c-green') +
@@ -261,7 +255,7 @@
   };
 
   /* ============================================================
-     PAGE: Document Detail (Sales / Purchases)
+     2. Document Detail (Sales / Purchases)
      ============================================================ */
   PAGES.doc_detail = async function (root, id) {
     const s = await KX.DB.getSettings();
@@ -357,8 +351,8 @@
     if (pt2) pt2.onclick = go('partner_detail', partner.id);
   };
   /* ============================================================
-     Part 2 of 2: Journal, Voucher, Expense & Tabbed Master-Detail
-     (Partner, Product & Employee Views with Instant Actions)
+     Part 2 of 2: Journal, Voucher, Expense & Full Tabbed Pages
+     (Partner, Product, Employee, Treasury, Asset, Check & Vehicle)
      ============================================================ */
   PAGES.journal_detail = async function (root, id) {
     const s = await KX.DB.getSettings();
@@ -449,7 +443,7 @@
         ['رقم السند', '<b class="mono">' + KX.esc(v.no) + '</b> &nbsp; ' + UI.badge(v.status || 'معتمد', v.status === 'معتمد' ? 'green' : 'red')],
         ['التاريخ', KX.dateAr(v.date)],
         ['الطرف', v.partnerId ? '<button class="btn btn-outline btn-sm" id="vdPt">👤 ' + KX.esc(v.partnerName || '') + ' — فتح تفاصيل الحساب</button>' : KX.esc(v.partnerName || 'طرف عام')],
-        ['الخزينة / البنك', KX.esc(v.treasuryName || '—')],
+        ['الخزينة / البنك', v.treasuryId ? '<button class="btn btn-outline btn-sm" id="vdTr">🏦 ' + KX.esc(v.treasuryName || '') + '</button>' : KX.esc(v.treasuryName || '—')],
         ['البيان', KX.esc(v.note || '—')]
       ]) + '<div class="flex-row" style="margin-top:12px;gap:8px;" id="vdActions"></div></div>'));
 
@@ -464,6 +458,8 @@
     acts.appendChild(UI.createPrintMenuBtn(doPrint, doPrint));
     const ptBtn = document.getElementById('vdPt');
     if (ptBtn && v.partnerId) ptBtn.onclick = go('partner_detail', v.partnerId);
+    const trBtn = document.getElementById('vdTr');
+    if (trBtn && v.treasuryId) trBtn.onclick = go('treasury_detail', v.treasuryId);
   };
 
   /* ============================================================
@@ -532,7 +528,7 @@
     }
     document.getElementById('pdEditTop').onclick = editPartner;
 
-    const tabsEl = buildTabbedContainer([
+    root.appendChild(buildTabbedContainer([
       {
         icon: '📋',
         label: 'التفاصيل والملخص',
@@ -636,16 +632,13 @@
           pane.querySelector('#stmtPrintHost').appendChild(csvBtn);
         }
       }
-    ]);
-
-    root.appendChild(tabsEl);
+    ]));
   };
 
   /* ============================================================
      TABBED MASTER-DETAIL: Product
      ============================================================ */
   PAGES.product_detail = async function (root, id) {
-    const s = await KX.DB.getSettings();
     const pr = await KX.DB.get('products', id);
     if (!pr) {
       root.appendChild(UI.el('<div class="card">' + UI.empty('🤷', 'الصنف غير موجود') + '<div style="margin-top:10px;">' + backBtn('products') + '</div></div>'));
@@ -656,7 +649,6 @@
 
     const moves = (await KX.DB.byIndex('stockMoves', 'productId', pr.id)).sort(function (a, b) { return (a.date + a.id).localeCompare(b.date + b.id); });
     const whs = await KX.DB.all('warehouses');
-    const whName = {}; whs.forEach(function (w) { whName[w.id] = w.name; });
     const cats = await KX.DB.all('categories');
     const cat = cats.find(function (c) { return c.id === pr.categoryId; });
 
@@ -848,7 +840,147 @@
   };
 
   /* ============================================================
-     PAGE: Expense Detail
+     TABBED MASTER-DETAIL: Treasury / Bank Account (Same Tab Page)
+     ============================================================ */
+  PAGES.treasury_detail = async function (root, id) {
+    const s = await KX.DB.getSettings();
+    const tr = await KX.DB.get('treasuries', id);
+    if (!tr) {
+      root.appendChild(UI.el('<div class="card">' + UI.empty('🤷', 'الخزينة أو الحساب البنكي غير موجود') + '<div style="margin-top:10px;">' + backBtn('treasuries', 'رجوع للخزائن') + '</div></div>'));
+      D.bindBack(root); return;
+    }
+
+    const baseCur = KX.currency();
+    const trCur = tr.currency || baseCur;
+    const isBank = tr.kind === 'bank';
+
+    root.appendChild(UI.pageHeader(
+      tr.name + ' (' + tr.code + ')',
+      isBank ? '🏦' : '💵',
+      (isBank ? 'حساب بنكي بعملة ' : 'خزينة / محفظة بعملة ') + trCur + ' — كشف الحركة والعمليات والبيانات',
+      '<div class="flex-row" style="gap:8px;flex-wrap:wrap;">' +
+        '<button class="btn btn-green btn-sm" id="tdVouchers">+ سند قبض / صرف</button>' +
+        '<button class="btn btn-primary btn-sm" id="tdTransfer">💱 تحويل سيولة</button>' +
+        backBtn('treasuries', 'رجوع') +
+      '</div>'
+    ));
+    D.bindBack(root);
+
+    document.getElementById('tdVouchers').onclick = go('vouchers');
+    document.getElementById('tdTransfer').onclick = go('treasury_transfers');
+
+    const journals = await KX.DB.all('journal');
+    const moves = [];
+    journals.forEach(function (j) {
+      (j.lines || []).forEach(function (ln) {
+        if (ln.code === tr.accountCode) {
+          moves.push({
+            id: j.id,
+            date: j.date,
+            ref: j.ref || j.no || '—',
+            memo: j.memo || '—',
+            debit: Number(ln.debit || 0),
+            credit: Number(ln.credit || 0),
+            createdAt: j.createdAt || j.date
+          });
+        }
+      });
+    });
+
+    moves.sort(function (a, b) { return (a.date + a.createdAt).localeCompare(b.date + b.createdAt); });
+    let running = 0;
+    const rowsWithBal = moves.map(function (m) {
+      running = KX.round2(running + m.debit - m.credit);
+      return Object.assign({}, m, { running: running });
+    });
+
+    const totIn = KX.sum(moves.map(function (m) { return m.debit; }));
+    const totOut = KX.sum(moves.map(function (m) { return m.credit; }));
+    const vchs = (await KX.DB.all('vouchers')).filter(function (v) { return v.treasuryId === tr.id; });
+
+    root.appendChild(UI.el('<div class="kpi-row">' +
+      UI.stat('الرصيد الفعلي الحالي', KX.fmt(tr.balance) + ' ' + trCur, 'c-cyan', trCur !== baseCur ? '≈ ' + KX.money(KX.round2(tr.balance * (tr.rate || 1))) : 'حساب: ' + tr.accountCode) +
+      UI.stat('إجمالي الوارد (+)', KX.money(totIn), 'c-green', moves.length + ' حركة') +
+      UI.stat('إجمالي الصادر (-)', KX.money(totOut), 'c-red') +
+      UI.stat('السندات المرتبطة', KX.num(vchs.length), 'c-violet') +
+    '</div>'));
+
+    root.appendChild(buildTabbedContainer([
+      {
+        icon: '📊',
+        label: 'كشف الحركة والقيود',
+        badge: moves.length,
+        render: function (pane) {
+          const tblHtml = UI.table({
+            columns: [
+              { label: 'التاريخ', key: 'date', fmt: function (v) { return KX.dateAr(v); } },
+              { label: 'المرجع', key: 'ref', fmt: function (v) { return '<b class="mono">' + KX.esc(v) + '</b>'; } },
+              { label: 'البيان', key: 'memo', fmt: function (v) { return KX.esc(v); } },
+              { label: 'وارد (+)', key: 'debit', fmt: function (v) { return v > 0 ? '<b style="color:var(--green);">' + KX.money(v) + '</b>' : '—'; }, cls: 'num' },
+              { label: 'صادر (-)', key: 'credit', fmt: function (v) { return v > 0 ? '<b style="color:var(--red);">' + KX.money(v) + '</b>' : '—'; }, cls: 'num' },
+              { label: 'الرصيد التراكمي', key: 'running', fmt: function (v) { return '<b>' + KX.money(v) + '</b>'; }, cls: 'num' }
+            ],
+            rows: rowsWithBal.slice().reverse(),
+            emptyMsg: 'لا توجد حركات مسجلة على هذا الحساب حتى الآن',
+            onRow: function (r) { KX.App.navigate('journal_detail', r.id); }
+          });
+
+          pane.innerHTML = '<div class="card">' +
+            '<div class="card-title">كشف حركة: ' + KX.esc(tr.name) + ' <div id="trPrintHost" style="display:flex;gap:8px;"></div></div>' +
+            tblHtml +
+          '</div>';
+
+          const doPrint = function () { UI.printDoc('كشف حركة: ' + tr.name + ' (' + tr.accountCode + ')', tblHtml, { settings: s }); };
+          pane.querySelector('#trPrintHost').appendChild(UI.createPrintMenuBtn(doPrint, doPrint));
+          const csvBtn = UI.el('<button class="btn btn-outline btn-sm">📥 تصدير CSV</button>');
+          csvBtn.onclick = function () {
+            UI.csv('treasury_' + tr.code, ['التاريخ', 'المرجع', 'البيان', 'وارد', 'صادر', 'الرصيد'],
+              rowsWithBal.map(function (r) { return [r.date, r.ref, r.memo, r.debit, r.credit, r.running]; }));
+          };
+          pane.querySelector('#trPrintHost').appendChild(csvBtn);
+        }
+      },
+      {
+        icon: '🧾',
+        label: 'سندات القبض والصرف',
+        badge: vchs.length,
+        render: function (pane) {
+          pane.innerHTML = '<div class="card">' +
+            UI.table({
+              columns: [
+                { label: 'التاريخ', key: 'date', fmt: function (v) { return KX.dateAr(v); } },
+                { label: 'رقم السند', key: 'no', fmt: function (v) { return '<b class="mono">' + KX.esc(v) + '</b>'; } },
+                { label: 'النوع', key: 'kind', fmt: function (v) { return v === 'receipt' ? UI.badge('قبض', 'green') : UI.badge('صرف', 'amber'); } },
+                { label: 'الطرف', key: 'partnerName', fmt: function (v) { return KX.esc(v || '—'); } },
+                { label: 'المبلغ', key: 'amount', fmt: function (v) { return '<b>' + KX.money(v) + '</b>'; }, cls: 'num' }
+              ],
+              rows: vchs,
+              emptyMsg: 'لا توجد سندات على هذه الخزينة',
+              onRow: function (v) { KX.App.navigate('voucher_detail', v.id); }
+            }) + '</div>';
+        }
+      },
+      {
+        icon: '⚙️',
+        label: 'بيانات الحساب والعملة',
+        render: function (pane) {
+          pane.innerHTML = '<div class="card">' +
+            infoTable([
+              ['كود الخزينة / الحساب', '<b class="mono">' + KX.esc(tr.code) + '</b>'],
+              ['الاسم', '<b>' + KX.esc(tr.name) + '</b>'],
+              ['النوع', isBank ? 'حساب بنكي' : 'خزينة نقدية / محفظة'],
+              ['العملة', '<b>' + KX.esc(trCur) + '</b> (سعر الصرف: ' + (tr.rate || 1) + ')'],
+              ['الحساب المحاسبي بدليل الحسابات', '<b class="mono">' + KX.esc(tr.accountCode) + '</b>'],
+              ['اسم البنك / الفرع', KX.esc(tr.bank || '—')],
+              ['رقم الحساب / IBAN', KX.esc(tr.iban || '—')]
+            ]) + '</div>';
+        }
+      }
+    ]));
+  };
+
+  /* ============================================================
+     Expense, Fixed Asset, Check & Fleet Vehicle Detail Pages
      ============================================================ */
   PAGES.expense_detail = async function (root, id) {
     const s = await KX.DB.getSettings();
@@ -881,5 +1013,50 @@
         '<tr><td class="lbl">البيان</td><td>' + KX.esc(ex.note || '—') + '</td></tr></tbody></table>', { settings: s });
     };
     acts.appendChild(UI.createPrintMenuBtn(doPrint, doPrint));
+  };
+
+  PAGES.asset_detail = async function (root, id) {
+    const as = await KX.DB.get('assets', id);
+    if (!as) {
+      root.appendChild(UI.el('<div class="card">' + UI.empty('🤷', 'الأصل غير موجود') + '<div style="margin-top:10px;">' + backBtn('assets') + '</div></div>'));
+      D.bindBack(root); return;
+    }
+    const netBook = KX.round2(as.cost - as.accDep);
+    root.appendChild(UI.pageHeader(as.name + ' (' + as.code + ')', '🏗️', 'ملف الأصل الثابت والقيمة الدفترية والإهلاك', backBtn('assets', 'رجوع للأصول')));
+    D.bindBack(root);
+    root.appendChild(UI.el('<div class="kpi-row">' +
+      UI.stat('تكلفة الشراء', KX.money(as.cost), 'c-cyan') +
+      UI.stat('مجمع الإهلاك', KX.money(as.accDep), 'c-amber') +
+      UI.stat('صافي القيمة الدفترية', KX.money(netBook), 'c-green') +
+      UI.stat('القسط الشهري', KX.money(as.monthlyDep), 'c-violet') +
+      '</div>'));
+    root.appendChild(UI.el('<div class="card">' + infoTable([
+      ['كود الأصل', '<b class="mono">' + KX.esc(as.code) + '</b>'],
+      ['اسم الأصل', '<b>' + KX.esc(as.name) + '</b>'],
+      ['تاريخ الشراء', KX.dateAr(as.date)],
+      ['العمر الإنتاجي', KX.num(as.lifeMonths) + ' شهر'],
+      ['آخر شهر إهلاك مرحّل', KX.esc(as.lastDepMonth || 'لم يُرحّل بعد')]
+    ]) + '</div>'));
+  };
+
+  PAGES.check_detail = async function (root, id) {
+    const chk = await KX.DB.get('checks', id);
+    if (!chk) {
+      root.appendChild(UI.el('<div class="card">' + UI.empty('🤷', 'الشيك غير موجود') + '<div style="margin-top:10px;">' + backBtn('checks') + '</div></div>'));
+      D.bindBack(root); return;
+    }
+    root.appendChild(UI.pageHeader('شيك رقم ' + chk.checkNo, '📑', 'تفاصيل الشيك وحالة التحصيل والبنك', backBtn('checks', 'رجوع للشيكات')));
+    D.bindBack(root);
+    root.appendChild(UI.el('<div class="kpi-row">' +
+      UI.stat('مبلغ الشيك', KX.money(chk.amount), 'c-cyan') +
+      UI.stat('النوع', chk.kind === 'in' ? 'وارد (قبض)' : 'صادر (دفع)', chk.kind === 'in' ? 'c-green' : 'c-amber') +
+      UI.stat('تاريخ الاستحقاق', KX.dateAr(chk.dueDate)) +
+      '</div>'));
+    root.appendChild(UI.el('<div class="card">' + infoTable([
+      ['رقم الشيك', '<b class="mono">' + KX.esc(chk.checkNo) + '</b>'],
+      ['الطرف', KX.esc(chk.partnerName || '—')],
+      ['البنك المسحوب عليه', KX.esc(chk.bankName || '—')],
+      ['الحالة', chk.status === 'cleared' ? UI.badge('محصّل / مسدد', 'green') : (chk.status === 'bounced' ? UI.badge('مرتد', 'red') : UI.badge('تحت التحصيل', 'amber'))]
+    ]) + '</div>'));
   };
 })();
