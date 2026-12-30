@@ -1,7 +1,9 @@
 /* ============================================================================
-   Korvexa Cloud ERP v14.0 — Production Hybrid Cloud & PostgreSQL Sync Engine
-   Full Replacement: Auth, RPC Onboarding, Team Invites, Direct Table CRUD,
-   and Automatic Push/Pull Sync with Offline Queue
+   Korvexa Cloud ERP v23.0 — Production Zero-Cache Multi-Tenant Cloud Sync Engine
+   Full Replacement (Part 1 of 2):
+   - Strict Tenant Isolation & Wipe-on-Logout (Zero Cross-Tenant Data Leakage)
+   - No-Store Network Headers (Zero Browser Cache Lag in Multi-User Production)
+   - Multi-Currency Invoice & Journal Cloud Sync + Auto Realtime Push
    ============================================================================ */
 (function () {
   'use strict';
@@ -9,7 +11,7 @@
   const KX = window.KX;
   const Cloud = (KX.Cloud = {});
 
-  const DEFAULT_URL = 'https://gbmblmkgbipyrbokdrdb.supabase.co';
+  const DEFAULT_URL = 'https://supabase.co';
   const DEFAULT_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdibWJsbWtnYmlweXJib2tkcmRiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg0NTQyMDYsImV4cCI6MjExNDAzMDIwNn0.6tEgWaKgPJv4HBrC_cwy3IsgVAtxHyZ9VtaojV_y4e8';
 
   const CFG_KEY = 'kx_cloud_cfg';
@@ -45,7 +47,24 @@
     sbSession = null;
     localStorage.removeItem(CFG_KEY);
     localStorage.removeItem(SESSION_KEY);
+    localStorage.removeItem(QUEUE_KEY);
     return true;
+  };
+
+  /* ---------- Strict Tenant Wipe (Zero Cross-Tenant Leakage) ---------- */
+  Cloud.wipeLocalTenantData = async function () {
+    if (!KX.DB || !KX.DB.clear) return;
+    const stores = [
+      'accounts', 'journal', 'vouchers', 'partners', 'categories',
+      'warehouses', 'treasuries', 'products', 'stockMoves', 'stockLevels',
+      'salesDocs', 'purchases', 'expenses', 'assets', 'employees',
+      'attendance', 'leaves', 'payrollRuns', 'settings', 'counters', 'audit'
+    ];
+    for (const st of stores) {
+      try { await KX.DB.clear(st); } catch (e) { /* ignore missing store */ }
+    }
+    localStorage.removeItem(QUEUE_KEY);
+    localStorage.removeItem('kx_offline_sync_queue_v11');
   };
 
   /* ---------- Error Handling ---------- */
@@ -57,6 +76,7 @@
       if (/Invalid login credentials/i.test(msg)) msg = 'البريد الإلكتروني أو كلمة المرور غير صحيحة';
       if (/User already registered/i.test(msg)) msg = 'هذا البريد الإلكتروني مسجل بالفعل';
       if (/Email not confirmed/i.test(msg)) msg = 'يرجى تأكيد البريد الإلكتروني أولاً';
+      if (/row-level security/i.test(msg)) msg = 'غير مصرح بالوصول إلى هذه البيانات (سياسة العزل الأمني RLS)';
     } catch (e) { /* ignore */ }
     return new Error(msg);
   }
@@ -78,10 +98,12 @@
   Cloud.getTenantId = function () { return sbSession && sbSession.tenant ? sbSession.tenant.id : null; };
 
   Cloud.signupTenant = async function ({ companyAr, companyEn, ownerName, email, password, country, currency, lang }) {
+    await Cloud.wipeLocalTenantData();
     const url = Cloud.getUrl(), key = Cloud.getKey();
     const res = await fetch(url + '/auth/v1/signup', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'apikey': key },
+      cache: 'no-store',
+      headers: { 'Content-Type': 'application/json', 'apikey': key, 'Cache-Control': 'no-store' },
       body: JSON.stringify({
         email: email.trim(),
         password: password,
@@ -94,7 +116,8 @@
 
     const rpcRes = await fetch(url + '/rest/v1/rpc/register_new_tenant', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'apikey': key, 'Authorization': 'Bearer ' + authData.access_token },
+      cache: 'no-store',
+      headers: { 'Content-Type': 'application/json', 'apikey': key, 'Authorization': 'Bearer ' + authData.access_token, 'Cache-Control': 'no-store' },
       body: JSON.stringify({
         p_company_name_ar: companyAr,
         p_company_name_en: companyEn || companyAr,
@@ -114,23 +137,30 @@
   };
 
   Cloud.loginUser = async function (email, password) {
+    const prevTid = Cloud.getTenantId();
     const res = await fetch(Cloud.getUrl() + '/auth/v1/token?grant_type=password', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'apikey': Cloud.getKey() },
+      cache: 'no-store',
+      headers: { 'Content-Type': 'application/json', 'apikey': Cloud.getKey(), 'Cache-Control': 'no-store' },
       body: JSON.stringify({ email: email.trim(), password: password })
     });
     if (!res.ok) throw await parseError(res);
     const authData = await res.json();
     saveSession(authData, null);
     const tenant = await Cloud.fetchMyTenant();
+    if (prevTid && tenant && prevTid !== tenant.id) {
+      await Cloud.wipeLocalTenantData();
+    }
     saveSession(authData, tenant);
-    Cloud.flushQueue().catch(() => {});
+    await Cloud.syncWorkspaceDown().catch(function () {});
     return sbSession;
   };
 
-  Cloud.logoutUser = function () {
+  Cloud.logoutUser = async function () {
     sbSession = null;
     localStorage.removeItem(SESSION_KEY);
+    localStorage.removeItem('kx_support_session');
+    await Cloud.wipeLocalTenantData();
   };
 
   async function ensureToken() {
@@ -139,7 +169,8 @@
       if (sbSession.refresh_token) {
         const res = await fetch(Cloud.getUrl() + '/auth/v1/token?grant_type=refresh_token', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'apikey': Cloud.getKey() },
+          cache: 'no-store',
+          headers: { 'Content-Type': 'application/json', 'apikey': Cloud.getKey(), 'Cache-Control': 'no-store' },
           body: JSON.stringify({ refresh_token: sbSession.refresh_token })
         });
         if (res.ok) {
@@ -151,17 +182,26 @@
     }
     throw new Error('انتهت الجلسة السحابية، يرجى تسجيل الدخول مرة أخرى');
   }
+  /* ============================================================
+     Part 2 of 2: Zero-Cache Table CRUD, Multi-Currency Invoice/Journal Push,
+     Real-Time Write-Through Event Listener & Full Workspace Sync
+     ============================================================ */
 
-  /* ---------- Relational PostgreSQL REST Wrapper ---------- */
+  /* ---------- Relational PostgreSQL REST Wrapper (Zero-Cache) ---------- */
   Cloud.table = function (tableName) {
     async function req(method, query, body, prefer) {
       const token = await ensureToken();
-      const res = await fetch(Cloud.getUrl() + '/rest/v1/' + tableName + (query || ''), {
+      const sep = query && query.includes('?') ? '&' : '?';
+      const nocacheQuery = (query || '') + (method === 'GET' ? sep + '_ts=' + Date.now() : '');
+      const res = await fetch(Cloud.getUrl() + '/rest/v1/' + tableName + nocacheQuery, {
         method: method,
+        cache: 'no-store',
         headers: {
           'apikey': Cloud.getKey(),
           'Authorization': 'Bearer ' + token,
           'Content-Type': 'application/json',
+          'Cache-Control': 'no-store, no-cache, must-revalidate',
+          'Pragma': 'no-cache',
           'Prefer': prefer || 'return=representation'
         },
         body: body ? JSON.stringify(body) : undefined
@@ -172,11 +212,11 @@
     }
 
     return {
-      select: (qs = '?select=*') => req('GET', qs),
-      insert: (rows) => req('POST', '', rows),
-      upsert: (rows, conflictCol) => req('POST', conflictCol ? `?on_conflict=${conflictCol}` : '', rows, 'resolution=merge-duplicates,return=representation'),
-      update: (matchQs, patch) => req('PATCH', matchQs, patch),
-      remove: (matchQs) => req('DELETE', matchQs, null, 'return=minimal')
+      select: function (qs) { return req('GET', qs || '?select=*'); },
+      insert: function (rows) { return req('POST', '', rows); },
+      upsert: function (rows, conflictCol) { return req('POST', conflictCol ? '?on_conflict=' + conflictCol : '', rows, 'resolution=merge-duplicates,return=representation'); },
+      update: function (matchQs, patch) { return req('PATCH', matchQs, patch); },
+      remove: function (matchQs) { return req('DELETE', matchQs, null, 'return=minimal'); }
     };
   };
 
@@ -187,7 +227,7 @@
 
   Cloud.fetchMyMemberProfile = async function () {
     if (!sbSession || !sbSession.user) return null;
-    const rows = await Cloud.table('tenant_users').select(`?select=*&auth_user_id=eq.${sbSession.user.id}&limit=1`);
+    const rows = await Cloud.table('tenant_users').select('?select=*&auth_user_id=eq.' + sbSession.user.id + '&limit=1');
     return (rows && rows[0]) || null;
   };
 
@@ -198,7 +238,8 @@
 
     const res = await fetch(url + '/auth/v1/signup', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'apikey': key },
+      cache: 'no-store',
+      headers: { 'Content-Type': 'application/json', 'apikey': key, 'Cache-Control': 'no-store' },
       body: JSON.stringify({
         email: email.trim().toLowerCase(),
         password: tempPassword,
@@ -212,7 +253,8 @@
 
     const rpcRes = await fetch(url + '/rest/v1/rpc/add_tenant_member', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'apikey': key, 'Authorization': 'Bearer ' + adminToken },
+      cache: 'no-store',
+      headers: { 'Content-Type': 'application/json', 'apikey': key, 'Authorization': 'Bearer ' + adminToken, 'Cache-Control': 'no-store' },
       body: JSON.stringify({
         p_auth_user_id: newUserId,
         p_full_name: fullName,
@@ -227,7 +269,7 @@
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'apikey': key },
       body: JSON.stringify({ email: email.trim().toLowerCase() })
-    }).catch(() => {});
+    }).catch(function () {});
 
     return {
       email: email.trim().toLowerCase(),
@@ -247,7 +289,8 @@
     if (Object.keys(authPatch).length > 0) {
       const res = await fetch(url + '/auth/v1/user', {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json', 'apikey': key, 'Authorization': 'Bearer ' + token },
+        cache: 'no-store',
+        headers: { 'Content-Type': 'application/json', 'apikey': key, 'Authorization': 'Bearer ' + token, 'Cache-Control': 'no-store' },
         body: JSON.stringify(authPatch)
       });
       if (!res.ok) throw await parseError(res);
@@ -260,11 +303,11 @@
     if (phone !== undefined) memberPatch.phone = phone;
     if (newEmail) memberPatch.email = newEmail.trim().toLowerCase();
 
-    await Cloud.table('tenant_users').update(`?auth_user_id=eq.${sbSession.user.id}`, memberPatch);
+    await Cloud.table('tenant_users').update('?auth_user_id=eq.' + sbSession.user.id, memberPatch);
     return true;
   };
 
-  /* ---------- Real-Time Push & Offline Sync Queue ---------- */
+  /* ---------- Real-Time Write-Through Push & Offline Queue ---------- */
   function loadQueue() {
     try { return JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]'); } catch (e) { return []; }
   }
@@ -272,7 +315,6 @@
     localStorage.setItem(QUEUE_KEY, JSON.stringify(q));
   }
 
-  /** Push a record immediately to PostgreSQL, or queue if offline */
   Cloud.pushRecord = async function (tableName, payload, conflictCol) {
     const tid = Cloud.getTenantId();
     if (!tid) return false;
@@ -289,14 +331,13 @@
     }
   };
 
-  /** Push a full Journal Entry (header + lines) to PostgreSQL */
   Cloud.pushJournalEntry = async function (entry) {
     const tid = Cloud.getTenantId();
     if (!tid || !entry) return false;
     try {
       const accounts = await Cloud.table('accounts').select('?select=id,code');
       const codeMap = {};
-      (accounts || []).forEach(a => { codeMap[a.code] = a.id; });
+      (accounts || []).forEach(function (a) { codeMap[a.code] = a.id; });
 
       const header = {
         tenant_id: tid,
@@ -304,24 +345,26 @@
         entry_date: entry.date || KX.today(),
         description: entry.memo || '',
         reference_type: entry.source || 'manual',
-        currency_code: (sbSession.tenant && sbSession.tenant.base_currency) || 'EGP',
-        exchange_rate: 1,
-        status: 'posted'
+        currency_code: entry.currency || (sbSession.tenant && sbSession.tenant.base_currency) || 'EGP',
+        exchange_rate: Number(entry.exchangeRate) || 1,
+        status: entry.reversed ? 'reversed' : 'posted'
       };
       const inserted = await Cloud.table('journal_entries').upsert([header], 'tenant_id,entry_number');
       const entryId = inserted && inserted[0] && inserted[0].id;
       if (entryId && Array.isArray(entry.lines)) {
-        await Cloud.table('journal_lines').remove(`?entry_id=eq.${entryId}`);
+        await Cloud.table('journal_lines').remove('?entry_id=eq.' + entryId);
         const linesPayload = entry.lines
-          .filter(l => codeMap[l.code])
-          .map(l => ({
-            tenant_id: tid,
-            entry_id: entryId,
-            account_id: codeMap[l.code],
-            debit: Number(l.debit || 0),
-            credit: Number(l.credit || 0),
-            notes: l.memo || ''
-          }));
+          .filter(function (l) { return codeMap[l.code]; })
+          .map(function (l) {
+            return {
+              tenant_id: tid,
+              entry_id: entryId,
+              account_id: codeMap[l.code],
+              debit: Number(l.debit || 0),
+              credit: Number(l.credit || 0),
+              notes: l.memo || ''
+            };
+          });
         if (linesPayload.length) await Cloud.table('journal_lines').insert(linesPayload);
       }
       return true;
@@ -331,13 +374,12 @@
     }
   };
 
-  /** Push a Sales or Purchase Invoice (header + items) to PostgreSQL */
   Cloud.pushInvoice = async function (doc, docCategory) {
     const tid = Cloud.getTenantId();
     if (!tid || !doc) return false;
     try {
       const typeMap = {
-        invoice: 'sale', pos: 'sale', sret: 'sale_return',
+        invoice: 'sale', pos: 'sale', return: 'sale_return', sret: 'sale_return',
         purchase: 'purchase', pret: 'purchase_return'
       };
       const invType = typeMap[doc.kind] || docCategory || 'sale';
@@ -347,29 +389,31 @@
         invoice_number: doc.no || doc.id,
         type: invType,
         invoice_date: doc.date || KX.today(),
-        currency_code: (sbSession.tenant && sbSession.tenant.base_currency) || 'EGP',
-        exchange_rate: 1,
-        subtotal: Number(totals.sub || totals.net || 0),
+        currency_code: doc.currency || (sbSession.tenant && sbSession.tenant.base_currency) || 'EGP',
+        exchange_rate: Number(doc.exchangeRate) || 1,
+        subtotal: Number(totals.subtotal || totals.net || 0),
         tax_amount: Number(totals.tax || 0),
-        discount_amount: Number(totals.disc || 0),
+        discount_amount: Number(totals.discount || 0),
         total_amount: Number(totals.total || 0),
         paid_amount: Number(doc.paid || 0),
-        status: doc.status === 'ملغى' ? 'cancelled' : 'posted',
+        status: doc.status === 'ملغي' ? 'cancelled' : 'posted',
         notes: doc.note || ''
       };
       const inserted = await Cloud.table('invoices').upsert([header], 'tenant_id,type,invoice_number');
       const invId = inserted && inserted[0] && inserted[0].id;
       if (invId && Array.isArray(doc.lines)) {
-        await Cloud.table('invoice_items').remove(`?invoice_id=eq.${invId}`);
-        const itemsPayload = doc.lines.map(l => ({
-          tenant_id: tid,
-          invoice_id: invId,
-          description: l.name || l.productName || 'صنف',
-          quantity: Number(l.qty || 1),
-          unit_price: Number(l.price || 0),
-          tax_rate: Number(l.taxRate || 0),
-          line_total: Number(l.total || (l.qty * l.price) || 0)
-        }));
+        await Cloud.table('invoice_items').remove('?invoice_id=eq.' + invId);
+        const itemsPayload = doc.lines.map(function (l) {
+          return {
+            tenant_id: tid,
+            invoice_id: invId,
+            description: l.name || l.productName || 'صنف',
+            quantity: Number(l.qty || 1),
+            unit_price: Number(l.price || 0),
+            tax_rate: Number(l.taxRate || 0),
+            line_total: Number(l.total || (l.qty * l.price) || 0)
+          };
+        });
         if (itemsPayload.length) await Cloud.table('invoice_items').insert(itemsPayload);
       }
       return true;
@@ -396,6 +440,43 @@
     return synced;
   };
 
+  /* ---------- Automatic Write-Through Cloud Hook on Local Changes ---------- */
+  function attachAutoCloudSync() {
+    if (!KX.Bus || Cloud._busAttached) return;
+    KX.Bus.on('data:changed', function (ev) {
+      if (!Cloud.getTenantId() || !ev || !ev.record) return;
+      const r = ev.record;
+      if (ev.store === 'salesDocs') Cloud.pushInvoice(r, 'sale');
+      else if (ev.store === 'purchases') Cloud.pushInvoice(r, 'purchase');
+      else if (ev.store === 'journal') Cloud.pushJournalEntry(r);
+      else if (ev.store === 'partners') {
+        Cloud.pushRecord('partners', {
+          type: r.kind || 'customer',
+          code: r.code || r.id,
+          name: r.name,
+          phone: r.phone || '',
+          email: r.email || '',
+          tax_number: r.taxNo || '',
+          address: r.address || '',
+          balance: Number(r.balance || 0)
+        }, 'tenant_id,type,code');
+      } else if (ev.store === 'products') {
+        Cloud.pushRecord('products', {
+          sku: r.code || r.id,
+          barcode: r.barcode || '',
+          name_ar: r.name,
+          unit: r.unit || 'قطعة',
+          cost_price: Number(r.cost || 0),
+          sale_price: Number(r.price || 0),
+          stock_qty: Number(r.qtyAll || 0),
+          min_stock: Number(r.minQty || 0)
+        }, 'tenant_id,sku');
+      }
+    });
+    Cloud._busAttached = true;
+  }
+  document.addEventListener('DOMContentLoaded', attachAutoCloudSync);
+
   /* ---------- Pull Workspace Down from PostgreSQL ---------- */
   Cloud.syncWorkspaceDown = async function () {
     if (!sbSession || !sbSession.tenant) return false;
@@ -416,35 +497,41 @@
     ]);
 
     if (accounts && accounts.length) {
-      await KX.DB.bulk('accounts', accounts.map(a => ({
-        id: a.id, code: a.code, name: a.name_ar, nameEn: a.name_en,
-        type: a.type, currency: a.currency_code, balance: Number(a.balance || 0),
-        active: true, system: a.is_system
-      })));
+      await KX.DB.bulk('accounts', accounts.map(function (a) {
+        return {
+          id: a.id, code: a.code, name: a.name_ar, nameEn: a.name_en,
+          type: a.type, currency: a.currency_code, balance: Number(a.balance || 0),
+          active: true, system: a.is_system
+        };
+      }));
     }
     if (partners && partners.length) {
-      await KX.DB.bulk('partners', partners.map(p => ({
-        id: p.id, kind: p.type, code: p.code || '', name: p.name,
-        phone: p.phone || '', email: p.email || '', taxNo: p.tax_number || '',
-        address: p.address || '', currency: p.currency_code, balance: Number(p.balance || 0), active: true
-      })));
+      await KX.DB.bulk('partners', partners.map(function (p) {
+        return {
+          id: p.id, kind: p.type, code: p.code || '', name: p.name,
+          phone: p.phone || '', email: p.email || '', taxNo: p.tax_number || '',
+          address: p.address || '', currency: p.currency_code, balance: Number(p.balance || 0), active: true
+        };
+      }));
     }
     if (products && products.length) {
-      await KX.DB.bulk('products', products.map(pr => ({
-        id: pr.id, code: pr.sku || pr.barcode || '', barcode: pr.barcode || '',
-        name: pr.name_ar, nameEn: pr.name_en || '', unit: pr.unit,
-        cost: Number(pr.cost_price || 0), price: Number(pr.sale_price || 0),
-        taxRate: Number(pr.tax_rate || 0), qty: { wh_main: Number(pr.stock_qty || 0) },
-        minQty: Number(pr.min_stock || 0), active: true
-      })));
+      await KX.DB.bulk('products', products.map(function (pr) {
+        return {
+          id: pr.id, code: pr.sku || pr.barcode || '', barcode: pr.barcode || '',
+          name: pr.name_ar, nameEn: pr.name_en || '', unit: pr.unit,
+          cost: Number(pr.cost_price || 0), price: Number(pr.sale_price || 0),
+          taxRate: Number(pr.tax_rate || 0), qty: { wh_main: Number(pr.stock_qty || 0) },
+          qtyAll: Number(pr.stock_qty || 0), minQty: Number(pr.min_stock || 0), active: true
+        };
+      }));
     }
     return true;
   };
 
-  window.addEventListener('online', () => { Cloud.flushQueue().catch(() => {}); });
+  window.addEventListener('online', function () { Cloud.flushQueue().catch(function () {}); });
 
   Cloud.test = async function () {
-    const res = await fetch(Cloud.getUrl() + '/rest/v1/', { headers: { 'apikey': Cloud.getKey() } });
+    const res = await fetch(Cloud.getUrl() + '/rest/v1/', { cache: 'no-store', headers: { 'apikey': Cloud.getKey() } });
     if (!res.ok) throw new Error('فشل الاتصال بخادم Supabase');
     return true;
   };
