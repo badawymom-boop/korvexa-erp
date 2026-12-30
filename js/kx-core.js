@@ -1,24 +1,73 @@
-/* =========================================================
-   Korvexa Cloud ERP v20.5 — kx-core.js
-   Full Replacement: Global namespace, constants, pure utilities
-   & Owner/Admin/Support full-access role resolution.
-   ========================================================= */
+/* Korvexa Cloud ERP v22.0 — Core Engine, 27 Arab & Global Currencies & Unified Support PIN */
 (function () {
   'use strict';
 
   const KX = (window.KX = window.KX || {});
-  KX.pages = KX.pages || {}; // screen registry (used by every module)
-  KX.VERSION = '20.5.0';
+  KX.pages = KX.pages || {};
+  KX.VERSION = '22.0.0';
   KX.DB_NAME = 'korvexa_erp_v10';
   KX.DB_VERSION = 3;
   KX.SESSION_KEY = 'kx_session_v10';
   KX.PLATFORM_DB = 'korvexa_platform_v10';
 
-  /* ---------- SaaS modules (used by plan limits) ---------- */
+  /* All 22 Arab League Currencies + Major Global Currencies */
+  KX.CURRENCIES = [
+    { code: 'EGP', symbol: 'ج.م', nameAr: 'الجنيه المصري', nameEn: 'Egyptian Pound' },
+    { code: 'SAR', symbol: 'ر.س', nameAr: 'الريال السعودي', nameEn: 'Saudi Riyal' },
+    { code: 'AED', symbol: 'د.إ', nameAr: 'الدرهم الإماراتي', nameEn: 'UAE Dirham' },
+    { code: 'KWD', symbol: 'د.ك', nameAr: 'الدينار الكويتي', nameEn: 'Kuwaiti Dinar' },
+    { code: 'QAR', symbol: 'ر.ق', nameAr: 'الريال القطري', nameEn: 'Qatari Riyal' },
+    { code: 'BHD', symbol: 'د.ب', nameAr: 'الدينار البحريني', nameEn: 'Bahraini Dinar' },
+    { code: 'OMR', symbol: 'ر.ع', nameAr: 'الريال العماني', nameEn: 'Omani Rial' },
+    { code: 'JOD', symbol: 'د.أ', nameAr: 'الدينار الأردني', nameEn: 'Jordanian Dinar' },
+    { code: 'IQD', symbol: 'د.ع', nameAr: 'الدينار العراقي', nameEn: 'Iraqi Dinar' },
+    { code: 'LBP', symbol: 'ل.ل', nameAr: 'الليرة اللبنانية', nameEn: 'Lebanese Pound' },
+    { code: 'SYP', symbol: 'ل.س', nameAr: 'الليرة السورية', nameEn: 'Syrian Pound' },
+    { code: 'YER', symbol: 'ر.ي', nameAr: 'الريال اليمني', nameEn: 'Yemeni Rial' },
+    { code: 'LYD', symbol: 'د.ل', nameAr: 'الدينار الليبي', nameEn: 'Libyan Dinar' },
+    { code: 'TND', symbol: 'د.ت', nameAr: 'الدينار التونسي', nameEn: 'Tunisian Dinar' },
+    { code: 'DZD', symbol: 'د.ج', nameAr: 'الدينار الجزائري', nameEn: 'Algerian Dinar' },
+    { code: 'MAD', symbol: 'د.م', nameAr: 'الدرهم المغربي', nameEn: 'Moroccan Dirham' },
+    { code: 'MRU', symbol: 'أ.م', nameAr: 'الأوقية الموريتانية', nameEn: 'Mauritanian Ouguiya' },
+    { code: 'SDG', symbol: 'ج.س', nameAr: 'الجنيه السوداني', nameEn: 'Sudanese Pound' },
+    { code: 'SOS', symbol: 'ش.ص', nameAr: 'الشلن الصومالي', nameEn: 'Somali Shilling' },
+    { code: 'DJF', symbol: 'ف.ج', nameAr: 'الفرنك الجيبوتي', nameEn: 'Djiboutian Franc' },
+    { code: 'KMF', symbol: 'ف.ق', nameAr: 'الفرنك القمري', nameEn: 'Comorian Franc' },
+    { code: 'PS', symbol: 'ش.ف', nameAr: 'عملة فلسطين (دينار/شيكل)', nameEn: 'Palestine Currency' },
+    { code: 'USD', symbol: '$', nameAr: 'الدولار الأمريكي', nameEn: 'US Dollar' },
+    { code: 'EUR', symbol: '€', nameAr: 'اليورو الأوروبي', nameEn: 'Euro' },
+    { code: 'GBP', symbol: '£', nameAr: 'الجنيه الإسترليني', nameEn: 'British Pound' },
+    { code: 'TRY', symbol: '₺', nameAr: 'الليرة التركية', nameEn: 'Turkish Lira' },
+    { code: 'CNY', symbol: '¥', nameAr: 'اليوان الصيني', nameEn: 'Chinese Yuan' }
+  ];
+
+  /* Single Source of Truth for Dynamic 10-Minute Rotating Support PIN */
+  KX.getSupportPinData = function (accountNo) {
+    const cleanAcc = String(accountNo || 'KX-1001').replace(/[^A-Z0-9-]/gi, '').toUpperCase();
+    const slot = Math.floor(Date.now() / 600000);
+    const seed = cleanAcc + '|KORVEXA_SUPPORT_V22|' + slot;
+    let h = 2166136261;
+    for (let i = 0; i < seed.length; i++) {
+      h ^= seed.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    const code = String(1000 + (Math.abs(h) % 9000));
+    const remMs = 600000 - (Date.now() % 600000);
+    const mm = String(Math.floor(remMs / 60000)).padStart(2, '0');
+    const ss = String(Math.floor((remMs % 60000) / 1000)).padStart(2, '0');
+    return {
+      accountNo: cleanAcc,
+      pin: code,
+      remainingText: '(' + mm + ':' + ss + ')',
+      remainingSeconds: Math.floor(remMs / 1000)
+    };
+  };
+
+  /* SaaS modules */
   KX.MODULES = ['sales', 'purchases', 'inventory', 'accounting', 'treasury', 'hr', 'fleet', 'marketing', 'site', 'tax', 'ai'];
   KX.MODULE_NAMES = {
     sales: 'المبيعات ونقاط البيع', purchases: 'المشتريات', inventory: 'المخازن',
-    accounting: 'المحاسبة والقوائم المالية', treasury: 'الخزينة والبنوك', hr: 'الموارد البشرية والمرتبات',
+    accounting: 'المحاسبة والقوائم المالية', treasury: 'الخزينة والبنوك (غير محدود)', hr: 'الموارد البشرية والمرتبات',
     fleet: 'الأسطول والمركبات', marketing: 'التسويق الإلكتروني', site: 'الموقع الإلكتروني',
     tax: 'الضرائب والفوترة الإلكترونية', ai: 'الذكاء الاصطناعي'
   };
@@ -36,7 +85,6 @@
     stock_vouchers: 'inventory', stock_voucher_detail: 'inventory'
   };
 
-  /** Does the tenant's current plan allow this route? */
   KX.planAllows = function (route) {
     const mod = KX.ROUTE_MODULE[route];
     if (!mod) return true;
@@ -53,7 +101,6 @@
     return true;
   };
 
-  /** Enum-like constants */
   KX.ROLES = {
     owner: 'مالك المنشأة',
     admin: 'مدير النظام',
@@ -64,7 +111,6 @@
     viewer: 'مستعرض فقط'
   };
 
-  /** Route -> required permission group */
   KX.PERM = {
     dashboard: '*',
     fleet_dash: 'fleet', fleet_vehicles: 'fleet', fleet_drivers: 'fleet', fleet_trips: 'fleet', fleet_costs: 'fleet',
@@ -100,7 +146,6 @@
     viewer: ['dashboard', 'reports']
   };
 
-  /** Can the current role access a route? */
   KX.can = function (route) {
     if (localStorage.getItem('kx_support_session')) return true;
     const role = (KX.session && KX.session.role) || 'viewer';
@@ -111,7 +156,6 @@
     return need === '*' ? true : perms.includes(need);
   };
 
-  /* ---------- Pure helpers ---------- */
   KX.uid = function (prefix) {
     const rnd = Math.random().toString(36).slice(2, 8);
     return (prefix || 'id') + '_' + Date.now().toString(36) + rnd;
@@ -123,8 +167,8 @@
 
   KX.round2 = function (n) { return Math.round((Number(n) + Number.EPSILON) * 100) / 100; };
 
-  let _currency = 'ج.م';
-  KX.setCurrency = function (c) { _currency = c || 'ج.م'; };
+  let _currency = 'EGP';
+  KX.setCurrency = function (c) { _currency = c || 'EGP'; };
   KX.currency = function () { return _currency; };
 
   KX.fmt = function (n) {
@@ -132,7 +176,6 @@
     return v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   };
   KX.money = function (n) { return KX.fmt(n) + ' ' + _currency; };
-
   KX.num = function (n) { return (Number(n) || 0).toLocaleString('en-US'); };
 
   KX.dateAr = function (iso) {
@@ -149,7 +192,6 @@
       ' - ' + d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
   };
 
-  /** Escape user text for safe HTML interpolation */
   KX.esc = function (s) {
     return String(s == null ? '' : s)
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -165,7 +207,6 @@
     };
   };
 
-  /** Sum / group helpers */
   KX.sum = function (arr, fn) {
     let t = 0;
     for (const x of arr) t += Number(fn ? fn(x) : x) || 0;
@@ -180,7 +221,6 @@
     return m;
   };
 
-  /** Invoice math: returns {subtotal, discount, tax, total} */
   KX.calcDoc = function (lines, taxRate, applyTax) {
     let subtotal = 0, discount = 0;
     for (const l of lines) {
@@ -194,7 +234,6 @@
     return { subtotal: KX.round2(subtotal), discount: KX.round2(discount), net: KX.round2(net), tax: KX.round2(tax), total: KX.round2(net + tax) };
   };
 
-  /* ---------- Global error surface ---------- */
   window.addEventListener('error', function (e) {
     if (window.KX && KX.UI && KX.UI.toast) {
       KX.UI.toast('حدث خطأ غير متوقع: ' + (e.message || ''), 'error');
