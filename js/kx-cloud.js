@@ -11,7 +11,7 @@
   const KX = window.KX;
   const Cloud = (KX.Cloud = {});
 
-  const DEFAULT_URL = 'https://supabase.co';
+  const DEFAULT_URL = 'https://gbmblmkgbipyrbokdrdb.supabase.co';
   const DEFAULT_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdibWJsbWtnYmlweXJib2tkcmRiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg0NTQyMDYsImV4cCI6MjExNDAzMDIwNn0.6tEgWaKgPJv4HBrC_cwy3IsgVAtxHyZ9VtaojV_y4e8';
 
   const CFG_KEY = 'kx_cloud_cfg';
