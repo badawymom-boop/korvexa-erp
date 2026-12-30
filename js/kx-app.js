@@ -129,7 +129,7 @@
     if (btn) btn.textContent = isEn ? 'عربي 🌐' : 'EN 🌐';
 
     const sub = document.getElementById('sbTagline');
-    if (sub) sub.textContent = isEn ? 'Multi-Tenant Cloud ERP' : 'منصة سحابية متعددة المشتركين';
+    if (sub) sub.textContent = isEn ? 'Multi-Tenant Cloud ERP' : 'شريكك الرقمي لإدارة أعمالك';
 
     const syncSt = document.getElementById('sbSyncStatus');
     if (syncSt) syncSt.textContent = isEn ? 'Cloud Connected' : 'متصل سحابياً';
