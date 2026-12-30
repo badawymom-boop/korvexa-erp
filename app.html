@@ -16,7 +16,6 @@
   </script>
 
   <style>
-    /* Core Application Shell Layout (RTL & LTR Consistent) */
     html, body { margin: 0; padding: 0; overflow-x: hidden; }
     .app-shell {
       display: flex !important;
@@ -47,10 +46,6 @@
       min-width: 0 !important;
       width: calc(100% - 265px) !important;
       margin: 0 !important;
-      margin-left: 0 !important;
-      margin-right: 0 !important;
-      margin-inline-start: 0 !important;
-      margin-inline-end: 0 !important;
       padding: 0 !important;
     }
     .page {
@@ -69,8 +64,6 @@
       .sidebar.open { transform: translateX(0) !important; }
       .main, html[dir="rtl"] .main, html[dir="ltr"] .main { width: 100% !important; }
     }
-
-    /* Official Brand Logo */
     .sb-brand {
       display: flex !important;
       align-items: center !important;
@@ -81,15 +74,10 @@
       display: block !important;
       width: 40px !important;
       height: 40px !important;
-      min-width: 40px !important;
-      max-width: 40px !important;
-      max-height: 40px !important;
       object-fit: contain !important;
       border-radius: 10px !important;
       flex-shrink: 0 !important;
     }
-
-    /* Topbar & Unified Action Pills */
     .topbar {
       display: flex !important;
       align-items: center !important;
@@ -125,8 +113,7 @@
       flex-shrink: 0 !important;
       font-family: inherit !important;
     }
-    .kx-support-pill:hover { background: rgba(16, 185, 129, 0.22) !important; }
-    .kx-lang-pill, .kx-currency-sel, .topbar .icon-btn {
+    .kx-lang-pill, .topbar .icon-btn {
       display: inline-flex !important;
       align-items: center !important;
       justify-content: center !important;
@@ -142,32 +129,20 @@
       cursor: pointer !important;
       white-space: nowrap !important;
     }
-    .kx-lang-pill:hover, .kx-currency-sel:hover, .topbar .icon-btn:hover {
-      border-color: var(--primary, #2563eb) !important;
-      color: var(--primary, #2563eb) !important;
-    }
-
-    /* User Profile Pill & Full Dropdown Menu */
     .kx-user-wrap { position: relative !important; z-index: 500 !important; }
     .user-pill {
       display: inline-flex !important;
       align-items: center !important;
       gap: 10px !important;
       min-height: 44px !important;
-      height: auto !important;
       padding: 6px 13px !important;
       border-radius: 12px !important;
       border: 1.5px solid var(--border, #e2e8f0) !important;
       background: var(--card, #ffffff) !important;
       cursor: pointer !important;
-      user-select: none !important;
       white-space: nowrap !important;
       line-height: 1.25 !important;
     }
-    .user-pill:hover { border-color: var(--primary, #2563eb) !important; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.1) !important; }
-    .user-pill .u-name { font-weight: 800 !important; font-size: .85rem !important; margin-bottom: 2px !important; }
-    .user-pill .u-role { font-size: .73rem !important; opacity: .82 !important; }
-
     .kx-user-menu {
       position: absolute !important;
       top: calc(100% + 8px) !important;
@@ -206,25 +181,18 @@
       color: #047857 !important;
       font-weight: 800 !important;
     }
-    .kx-user-menu button.upgrade-btn:hover {
-      background: linear-gradient(135deg, rgba(16, 185, 129, 0.22), rgba(6, 182, 212, 0.22)) !important;
-    }
     .kx-user-menu button.danger:hover { background: #fef2f2 !important; color: #dc2626 !important; }
     .kx-user-menu hr { border: none !important; border-top: 1px solid var(--border, #e2e8f0) !important; margin: 6px 0 !important; }
-
-    /* Support Impersonation Banner */
     .kx-support-banner {
       background: linear-gradient(90deg, #b45309, #d97706);
       color: #fff; padding: 9px 18px;
       display: none; align-items: center; justify-content: space-between;
-      gap: 12px; flex-wrap: wrap; font-weight: 800; font-size: .86rem;
-      box-shadow: 0 4px 14px rgba(180, 83, 9, .28); z-index: 1200;
+      gap: 12px; flex-wrap: wrap; font-weight: 800; font-size: .86rem; z-index: 1200;
     }
     .kx-support-banner.show { display: flex !important; }
     .kx-support-banner button {
       background: #fff; color: #92400e; border: none; border-radius: 8px;
-      padding: 6px 14px; font-family: inherit; font-weight: 900; font-size: .82rem;
-      cursor: pointer;
+      padding: 6px 14px; font-family: inherit; font-weight: 900; font-size: .82rem; cursor: pointer;
     }
   </style>
 </head>
@@ -240,14 +208,13 @@
         <img src="assets/logo-icon.png" onerror="this.onerror=null;this.src='assets/logo-full.png';" alt="Korvexa" id="brandLogoSm">
         <div>
           <div class="sb-name">Korvexa ERP</div>
-                   <div class="sb-sub" id="sbTagline">شريكك الرقمي لإدارة أعمالك</div>
-
+          <div class="sb-sub" id="sbTagline">شريكك الرقمي لإدارة أعمالك</div>
         </div>
       </div>
       <nav class="sb-nav" id="sidebarNav"></nav>
       <div class="sb-foot">
         <span class="sb-status"><span class="dot-live"></span><span id="sbSyncStatus">متصل سحابياً</span></span>
-        <span>Korvexa Cloud v21.1</span>
+        <span>Korvexa Cloud ERP</span>
       </div>
     </aside>
 
@@ -256,7 +223,7 @@
         <button class="nav-toggle" id="navToggle" title="القائمة">☰</button>
         <div class="tb-title">
           <h1 id="topCompany">Korvexa Cloud ERP</h1>
-          <div class="tb-sub" id="topSub">نظام تخطيط موارد المؤسسات السحابي</div>
+          <div class="tb-sub" id="topSub">شريكك الرقمي لإدارة أعمالك</div>
         </div>
 
         <div class="tb-actions">
@@ -266,17 +233,6 @@
             <span id="lblPinPrefix">🛡️ الدعم:</span> <b class="mono" id="topSupportPin">----</b>
             <small id="topPinTimer" style="opacity:.8;">(10:00)</small>
           </button>
-
-          <select id="selTopCurrency" class="kx-currency-sel" title="العملة المعروضة">
-            <option value="EGP">EGP (ج.م)</option>
-            <option value="SAR">SAR (ر.س)</option>
-            <option value="AED">AED (د.إ)</option>
-            <option value="USD">USD ($)</option>
-            <option value="EUR">EUR (€)</option>
-            <option value="KWD">KWD (د.ك)</option>
-            <option value="QAR">QAR (ر.ق)</option>
-            <option value="JOD">JOD (د.أ)</option>
-          </select>
 
           <select id="selBranch" class="form-control" style="width:auto;padding:6px 10px;font-size:.82rem;display:none;" title="الفرع الحالي"></select>
 
@@ -342,6 +298,9 @@
         'js/kx-settings.js',
         'js/kx-detail.js',
         'js/kx-verticals.js',
+        'js/kx-engine-v11.js',
+        'js/kx-print-ai-v11.js',
+        'js/kx-hr-platform-v11.js',
         'js/kx-app.js',
         'js/kx-account-support.js'
       ];
