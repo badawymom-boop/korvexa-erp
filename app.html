@@ -234,32 +234,39 @@
     </div>
   </div>
 
-  <!-- Core & Cloud Scripts -->
-  <script src="js/kx-core.js?v=19.6"></script>
-  <script src="js/kx-db.js?v=19.6"></script>
-  <script src="js/kx-ui.js?v=19.6"></script>
-  <script src="js/kx-auth.js?v=19.6"></script>
-  <script src="js/kx-tax.js?v=19.6"></script>
-  <script src="js/kx-saas.js?v=19.6"></script>
-  <script src="js/kx-cloud.js?v=19.6"></script>
-
-  <!-- ERP Business Modules -->
-  <script src="js/kx-accounting.js?v=19.6"></script>
-  <script src="js/kx-inventory.js?v=19.6"></script>
-  <script src="js/kx-partners.js?v=19.6"></script>
-  <script src="js/kx-sales.js?v=19.6"></script>
-  <script src="js/kx-purchases.js?v=19.6"></script>
-  <script src="js/kx-treasury.js?v=19.6"></script>
-  <script src="js/kx-hr.js?v=19.6"></script>
-  <script src="js/kx-fleet.js?v=19.6"></script>
-  <script src="js/kx-marketing.js?v=19.6"></script>
-  <script src="js/kx-ai.js?v=19.6"></script>
-  <script src="js/kx-reports.js?v=19.6"></script>
-  <script src="js/kx-settings.js?v=19.6"></script>
-  <script src="js/kx-detail.js?v=19.6"></script>
-  <script src="js/kx-verticals.js?v=20.2"></script>
-  <!-- App Shell & Support PIN Dropdown -->
-  <script src="js/kx-app.js?v=19.6"></script>
-  <script src="js/kx-account-support.js?v=19.6"></script>
+  <script>
+    (function () {
+      var v = Date.now();
+      var scripts = [
+        'js/kx-core.js',
+        'js/kx-db.js',
+        'js/kx-ui.js',
+        'js/kx-auth.js',
+        'js/kx-tax.js',
+        'js/kx-saas.js',
+        'js/kx-cloud.js',
+        'js/kx-accounting.js',
+        'js/kx-inventory.js',
+        'js/kx-partners.js',
+        'js/kx-sales.js',
+        'js/kx-purchases.js',
+        'js/kx-treasury.js',
+        'js/kx-hr.js',
+        'js/kx-fleet.js',
+        'js/kx-marketing.js',
+        'js/kx-sitebuilder.js',
+        'js/kx-ai.js',
+        'js/kx-reports.js',
+        'js/kx-settings.js',
+        'js/kx-detail.js',
+        'js/kx-verticals.js',
+        'js/kx-app.js',
+        'js/kx-account-support.js'
+      ];
+      scripts.forEach(function (src) {
+        document.write('<script src="' + src + '?t=' + v + '"><\/script>');
+      });
+    })();
+  </script>
 </body>
 </html>
