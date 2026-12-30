@@ -51,14 +51,24 @@
     </div>
   </div>
 
-  <script src="js/kx-core.js?v=19.7"></script>
-  <script src="js/kx-ui.js?v=19.7"></script>
-  <script src="js/kx-auth.js?v=19.7"></script>
-  <script src="js/kx-db.js?v=19.7"></script>
-  <script src="js/kx-cloud.js?v=19.7"></script>
-  <script src="js/kx-tax.js?v=19.7"></script>
-  <script src="js/kx-saas.js?v=19.6"></script>
-  <script>
+    <script>
+    (function () {
+      var v = Date.now();
+      var scripts = [
+        'js/kx-core.js',
+        'js/kx-ui.js',
+        'js/kx-auth.js',
+        'js/kx-db.js',
+        'js/kx-cloud.js',
+        'js/kx-tax.js',
+        'js/kx-saas.js'
+      ];
+      scripts.forEach(function (src) {
+        document.write('<script src="' + src + '?t=' + v + '"><\/script>');
+      });
+    })();
+  </script>
+
     (async function () {
       try {
         const sess = await KX.Auth.loadSession();
