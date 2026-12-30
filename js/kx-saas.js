@@ -195,7 +195,7 @@
 
     const startMs = (billingMeta && billingMeta.periodStartMs) ? billingMeta.periodStartMs : createdMs;
     const totalDays = Math.max(1, Math.round((expMs - startMs) / 86400000));
-    const daysLeft = Math.ceil((expMs - now) / 86400000);
+    const daysLeft = Math.floor((expMs - now) / 86400000);
     const daysUsed = Math.max(0, Math.min(totalDays, totalDays - Math.max(0, daysLeft)));
     const pctUsed = Math.min(100, Math.max(0, Math.round((daysUsed / totalDays) * 100)));
 
