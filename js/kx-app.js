@@ -117,7 +117,7 @@
     const btn = document.getElementById('btnAppLang');
     if (btn) btn.textContent = lang === 'en' ? 'عربي 🌐' : 'EN 🌐';
     const sub = document.getElementById('sbTagline');
-    if (sub) sub.textContent = lang === 'en' ? 'Multi-Tenant Cloud ERP' : 'منصة سحابية متعددة المشتركين';
+    if (sub) sub.textContent = lang === 'en' ? 'Multi-Tenant Cloud ERP' : 'شريكك الرقمي لإدارة أعمالك';
   }
 
   App.boot = async function () {
