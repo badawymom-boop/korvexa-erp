@@ -1,9 +1,11 @@
-/* =========================================================
-   Korvexa Cloud ERP v10 — kx-fleet.js
-   Fleet & vehicles: vehicles, drivers, trips, fuel and
-   maintenance — with automatic journal posting for costs.
-   Replaces external fleet / car-movement programs.
-   ========================================================= */
+/* ============================================================================
+   Korvexa Cloud ERP v20.6 — Enterprise Fleet & Vehicles + BI Analytics
+   Full Replacement:
+   - Interactive Analytics Button (📊) in Fleet Dashboard & Vehicles
+   - Smart Row Action Dropdown Menu (•••) with Edit, Trips & Delete
+   - Collapsible Standard Search/Filter/Sort Bar (UI.filterBar) & Numeric Pagination (UI.pagination)
+   - Automatic Double-Entry Journal Posting for Fuel & Maintenance Costs
+   ============================================================================ */
 (function () {
   'use strict';
 
@@ -32,8 +34,77 @@
     return ref;
   };
 
+  function openFleetBiModal(vehicles, trips, fuel, maint) {
+    UI.openAnalytics({
+      title: 'الأسطول وحركة المركبات',
+      getDataset: function (days) {
+        const curStart = new Date(Date.now() - days * 86400000).toISOString().slice(0, 10);
+        const prevStart = new Date(Date.now() - days * 2 * 86400000).toISOString().slice(0, 10);
+
+        let curRev = 0, prevRev = 0, curCost = 0, prevCost = 0;
+        const revByVeh = {};
+        const fuelByVeh = {};
+
+        trips.forEach(function (t) {
+          if (t.date >= curStart) {
+            curRev += Number(t.revenue || 0);
+            curCost += Number(t.cost || 0);
+            revByVeh[t.plate] = (revByVeh[t.plate] || 0) + Number(t.revenue || 0);
+          } else if (t.date >= prevStart) {
+            prevRev += Number(t.revenue || 0);
+            prevCost += Number(t.cost || 0);
+          }
+        });
+
+        fuel.forEach(function (f) {
+          if (f.date >= curStart) {
+            curCost += Number(f.amount || 0);
+            fuelByVeh[f.plate] = (fuelByVeh[f.plate] || 0) + Number(f.amount || 0);
+          } else if (f.date >= prevStart) {
+            prevCost += Number(f.amount || 0);
+          }
+        });
+
+        maint.forEach(function (m) {
+          if (m.date >= curStart) {
+            curCost += Number(m.cost || 0);
+            fuelByVeh[m.plate] = (fuelByVeh[m.plate] || 0) + Number(m.cost || 0);
+          } else if (m.date >= prevStart) {
+            prevCost += Number(m.cost || 0);
+          }
+        });
+
+        const revArr = Object.keys(revByVeh).map(function (k) { return { label: k, val: revByVeh[k] }; }).sort(function (a, b) { return b.val - a.val; }).slice(0, 7);
+        const costArr = Object.keys(fuelByVeh).map(function (k) { return { label: k, val: fuelByVeh[k] }; }).sort(function (a, b) { return b.val - a.val; }).slice(0, 7);
+
+        return {
+          kpis: [
+            { label: 'إيرادات الرحلات بالفترة', val: curRev, prev: prevRev, color: 'c-green' },
+            { label: 'إجمالي تكاليف التشغيل والوقود', val: curCost, prev: prevCost, color: 'c-amber' },
+            { label: 'صافي ربح الأسطول بالفترة', val: curRev - curCost, prev: prevRev - prevCost, color: 'c-cyan' }
+          ],
+          trendTitle: 'إيرادات الأسطول مقابل التكاليف',
+          trendLabels: ['إيرادات الرحلات', 'تكاليف الوقود والصيانة', 'صافي التشغيل'],
+          trendSeries: [
+            { label: 'القيمة', color: '#2563eb', data: [curRev, curCost, Math.max(0, curRev - curCost)] }
+          ],
+          breakdownTitle: 'أعلى المركبات تحقيقاً للإيراد',
+          breakdownItems: revArr.length ? revArr : [{ label: 'لا توجد رحلات', val: 0 }],
+          sourceTitle: 'أعلى المركبات استهلاكاً للوقود والصيانة',
+          sourceItems: costArr.length ? costArr : [{ label: 'لا توجد تكاليف', val: 0 }],
+          donutTitle: 'توزيع حالات المركبات',
+          donutItems: [
+            { label: 'متاحة', value: vehicles.filter(function (v) { return v.status === 'متاحة'; }).length, color: '#10b981' },
+            { label: 'في مهمة', value: vehicles.filter(function (v) { return v.status === 'في مهمة'; }).length, color: '#2563eb' },
+            { label: 'صيانة', value: vehicles.filter(function (v) { return v.status === 'صيانة'; }).length, color: '#f59e0b' }
+          ]
+        };
+      }
+    });
+  }
+
   /* ============================================================
-     PAGE: fleet dashboard + vehicles
+     PAGE: fleet dashboard
      ============================================================ */
   PAGES.fleet_dash = async function (root) {
     const [vehicles, drivers, trips, fuel, maint] = await Promise.all([
@@ -47,10 +118,20 @@
     const costM = KX.sum(tripsM.map(function (t) { return t.cost || 0; }));
     const active = vehicles.filter(function (v) { return v.status === 'في مهمة'; }).length;
 
-    root.appendChild(UI.pageHeader('لوحة الأسطول والمركبات', '🚚',
+    root.appendChild(UI.pageHeader(
+      'لوحة الأسطول والمركبات',
+      '🚚',
       'بديل كامل لبرامج حركة السيارات: مركبات، سائقون، رحلات، وقود وصيانة — مربوطة بالمحاسبة',
-      '<div class="page-actions"><button class="btn btn-primary" data-go="fleet_vehicles">🚙 المركبات</button>' +
-      '<button class="btn btn-cyan" data-go="fleet_trips">🗺️ تسجيل رحلة</button></div>'));
+      '<div class="page-actions" style="display:flex;gap:8px;">' +
+        '<button class="btn btn-primary" data-go="fleet_vehicles">🚙 المركبات</button>' +
+        '<button class="btn btn-cyan" data-go="fleet_trips">🗺️ تسجيل رحلة</button>' +
+        UI.analyticsBtnHtml('fleetBiBtn') +
+      '</div>'
+    ));
+
+    document.getElementById('fleetBiBtn').onclick = function () {
+      openFleetBiModal(vehicles, trips, fuel, maint);
+    };
 
     root.appendChild(UI.el('<div class="kpi-row">' +
       UI.stat('حجم الأسطول', KX.num(vehicles.length), 'c-cyan', active + ' في مهمة الآن') +
@@ -76,33 +157,38 @@
         { label: 'الموديل', key: 'model' },
         { label: 'العداد', key: 'odometer', fmt: function (v) { return KX.num(v) + ' كم'; }, cls: 'num' },
         { label: 'السائق', key: 'driverName', fmt: function (v) { return KX.esc(v || '—'); } },
-        { label: 'الحالة', key: 'status', fmt: function (v) { return UI.badge(v, stColors[v] || 'gray'); } },
-        { label: 'إجراء', fmt: function (v, r) { return '<button class="btn btn-outline btn-sm" data-go2="fleet_vehicles">إدارة</button>'; } }
+        { label: 'الحالة', key: 'status', fmt: function (v) { return UI.badge(v, stColors[v] || 'gray'); } }
       ],
-      rows: vehicles, emptyMsg: 'لا توجد مركبات — أضف أول مركبة من شاشة المركبات'
+      rows: vehicles, emptyMsg: 'لا توجد مركبات — أضف أول مركبة من شاشة المركبات',
+      onRow: function () { KX.App.navigate('fleet_vehicles'); }
     }) + '</div>'));
     root.querySelectorAll('[data-go]').forEach(function (el) { el.onclick = function () { KX.App.navigate(el.getAttribute('data-go')); }; });
-    root.querySelectorAll('[data-go2]').forEach(function (el) { el.onclick = function () { KX.App.navigate('fleet_vehicles'); }; });
   };
 
+  /* ============================================================
+     PAGE: Vehicles (With ••• Menu + FilterBar)
+     ============================================================ */
   PAGES.fleet_vehicles = async function (root) {
     const [vehicles, drivers] = await Promise.all([KX.DB.all('vehicles'), KX.DB.all('drivers')]);
     root.appendChild(UI.pageHeader('المركبات', '🚙', 'سجل الأسطول الكامل — الرقم، النوع، العداد، السائق والحالة',
       '<button class="btn btn-primary" id="vAdd">+ مركبة جديدة</button>'));
 
-    const stColors = { 'متاحة': 'green', 'في مهمة': 'blue', 'صيانة': 'amber', 'خارج الخدمة': 'red' };
-    root.appendChild(UI.el('<div class="card">' + UI.table({
-      columns: [
-        { label: 'الرقم', key: 'plate', fmt: function (v) { return '<b class="mono">' + KX.esc(v) + '</b>'; } },
-        { label: 'النوع', key: 'type' },
-        { label: 'الموديل / اللون', fmt: function (v, r) { return KX.esc([r.model, r.color].filter(Boolean).join(' — ') || '—'); } },
-        { label: 'العداد', key: 'odometer', fmt: function (v) { return KX.num(v || 0) + ' كم'; }, cls: 'num' },
-        { label: 'السائق', key: 'driverName', fmt: function (v) { return KX.esc(v || '—'); } },
-        { label: 'الحالة', key: 'status', fmt: function (v) { return UI.badge(v, stColors[v] || 'gray'); } },
-        { label: 'إجراء', fmt: function (v, r) { return '<button class="btn btn-outline btn-sm" data-ed="' + r.id + '">تعديل</button> <button class="btn btn-danger-soft btn-sm" data-del="' + r.id + '">حذف</button>'; } }
+    let fState = { q: '', status: '' };
+    const fb = UI.filterBar({
+      searchPlaceholder: 'بحث برقم اللوحة أو النوع أو السائق…',
+      expanded: false,
+      filters: [
+        { name: 'status', label: 'الحالة', type: 'select', options: [{ value: '', label: 'الكل' }, { value: 'متاحة', label: 'متاحة' }, { value: 'في مهمة', label: 'في مهمة' }, { value: 'صيانة', label: 'صيانة' }, { value: 'خارج الخدمة', label: 'خارج الخدمة' }] }
       ],
-      rows: vehicles, emptyMsg: 'لا توجد مركبات'
-    }) + '</div>'));
+      onFilter: function (st) { fState = st; render(); },
+      onReset: function (st) { fState = st; render(); }
+    });
+    root.appendChild(fb.el);
+
+    const card = UI.el('<div class="card"><div id="vhTbl"></div></div>');
+    root.appendChild(card);
+
+    const stColors = { 'متاحة': 'green', 'في مهمة': 'blue', 'صيانة': 'amber', 'خارج الخدمة': 'red' };
 
     function form(existing) {
       return UI.formModal({
@@ -131,18 +217,49 @@
         }
       });
     }
+
+    function render() {
+      const list = vehicles.filter(function (v) {
+        if (fState.status && v.status !== fState.status) return false;
+        if (fState.q && !(v.plate + ' ' + v.type + ' ' + (v.driverName || '')).toLowerCase().includes(fState.q)) return false;
+        return true;
+      });
+      document.getElementById('vhTbl').innerHTML = UI.table({
+        columns: [
+          { label: 'الرقم', key: 'plate', fmt: function (v) { return '<b class="mono">' + KX.esc(v) + '</b>'; } },
+          { label: 'النوع', key: 'type' },
+          { label: 'الموديل / اللون', fmt: function (v, r) { return KX.esc([r.model, r.color].filter(Boolean).join(' — ') || '—'); } },
+          { label: 'العداد', key: 'odometer', fmt: function (v) { return KX.num(v || 0) + ' كم'; }, cls: 'num' },
+          { label: 'السائق', key: 'driverName', fmt: function (v) { return KX.esc(v || '—'); } },
+          { label: 'الحالة', key: 'status', fmt: function (v) { return UI.badge(v, stColors[v] || 'gray'); } },
+          {
+            label: 'الإجراءات',
+            cls: 'num',
+            actions: function (r) {
+              return [
+                { icon: '✏️', label: 'تعديل بيانات المركبة', onClick: function () { form(r); } },
+                { divider: true },
+                {
+                  icon: '🗑️',
+                  label: 'حذف المركبة',
+                  danger: true,
+                  onClick: async function () {
+                    if (!(await UI.confirm('حذف المركبة؟', { danger: true }))) return;
+                    await KX.DB.del('vehicles', r.id);
+                    UI.toast('تم الحذف', 'success');
+                    KX.App.refresh();
+                  }
+                }
+              ];
+            }
+          }
+        ],
+        rows: list,
+        emptyMsg: 'لا توجد مركبات مطابقة'
+      });
+    }
+    render();
     document.getElementById('vAdd').onclick = function () { form(null); };
-    root.querySelectorAll('[data-ed]').forEach(function (b) {
-      b.onclick = function () { form(vehicles.find(function (v) { return v.id === b.getAttribute('data-ed'); })); };
-    });
-    root.querySelectorAll('[data-del]').forEach(function (b) {
-      b.onclick = async function () {
-        if (!(await UI.confirm('حذف المركبة؟', { danger: true }))) return;
-        await KX.DB.del('vehicles', b.getAttribute('data-del'));
-        UI.toast('تم الحذف', 'success');
-        KX.App.refresh();
-      };
-    });
   };
 
   PAGES.fleet_drivers = async function (root) {
@@ -156,7 +273,24 @@
         { label: 'نوع الرخصة', key: 'license', fmt: function (v) { return UI.badge(v || '—', 'blue'); } },
         { label: 'انتهاء الرخصة', key: 'licenseExp', fmt: function (v) { return v ? KX.dateAr(v) : '—'; } },
         { label: 'النقاط/السلوك', key: 'score', fmt: function (v) { return UI.badge((v || 100) + ' / 100', (v || 100) >= 80 ? 'green' : 'amber'); }, cls: 'num' },
-        { label: 'إجراء', fmt: function (v, r) { return '<button class="btn btn-danger-soft btn-sm" data-del="' + r.id + '">حذف</button>'; } }
+        {
+          label: 'الإجراءات',
+          cls: 'num',
+          actions: function (r) {
+            return [
+              {
+                icon: '🗑️',
+                label: 'حذف السائق',
+                danger: true,
+                onClick: async function () {
+                  if (!(await UI.confirm('حذف السائق؟', { danger: true }))) return;
+                  await KX.DB.del('drivers', r.id);
+                  KX.App.refresh();
+                }
+              }
+            ];
+          }
+        }
       ],
       rows: drivers, emptyMsg: 'لا يوجد سائقون'
     }) + '</div>'));
@@ -178,13 +312,6 @@
         }
       });
     };
-    root.querySelectorAll('[data-del]').forEach(function (b) {
-      b.onclick = async function () {
-        if (!(await UI.confirm('حذف السائق؟', { danger: true }))) return;
-        await KX.DB.del('drivers', b.getAttribute('data-del'));
-        KX.App.refresh();
-      };
-    });
   };
 
   PAGES.fleet_trips = async function (root) {
@@ -201,7 +328,24 @@
         { label: 'الإيراد', key: 'revenue', fmt: function (v) { return KX.money(v); }, cls: 'num' },
         { label: 'التكلفة', key: 'cost', fmt: function (v) { return KX.money(v); }, cls: 'num' },
         { label: 'الربح', fmt: function (v, r) { const p = KX.round2((r.revenue || 0) - (r.cost || 0)); return '<b class="' + (p >= 0 ? 'text-green' : 'text-red') + '">' + KX.money(p) + '</b>'; }, cls: 'num' },
-        { label: '', fmt: function (v, r) { return '<button class="btn btn-danger-soft btn-sm" data-del="' + r.id + '">حذف</button>'; } }
+        {
+          label: 'الإجراءات',
+          cls: 'num',
+          actions: function (r) {
+            return [
+              {
+                icon: '🗑️',
+                label: 'حذف الرحلة',
+                danger: true,
+                onClick: async function () {
+                  if (!(await UI.confirm('حذف الرحلة؟', { danger: true }))) return;
+                  await KX.DB.del('trips', r.id);
+                  KX.App.refresh();
+                }
+              }
+            ];
+          }
+        }
       ],
       rows: trips.sort(function (a, b) { return b.date.localeCompare(a.date); }), emptyMsg: 'لا توجد رحلات — سجل أول رحلة'
     }) + '</div>'));
@@ -240,13 +384,6 @@
         }
       });
     };
-    root.querySelectorAll('[data-del]').forEach(function (b) {
-      b.onclick = async function () {
-        if (!(await UI.confirm('حذف الرحلة؟', { danger: true }))) return;
-        await KX.DB.del('trips', b.getAttribute('data-del'));
-        KX.App.refresh();
-      };
-    });
   };
 
   PAGES.fleet_costs = async function (root) {
