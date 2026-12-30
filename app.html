@@ -1,197 +1,58 @@
-<!DOCTYPE html>
-<html lang="ar" dir="rtl" id="appHtmlRoot">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Korvexa Cloud ERP</title>
-  <link rel="icon" type="image/png" href="assets/logo-icon.png">
-  <link rel="manifest" href="manifest.json">
-  <link rel="preconnect" href="https://googleapis.com">
-  <link rel="preconnect" href="https://gstatic.com" crossorigin>
-  <link href="https://googleapis.com" rel="stylesheet">
-  <link rel="stylesheet" href="css/korvexa.css?v=20">
-  <style>
-    .kx-lang-pill {
-      display: inline-flex; align-items: center; gap: 6px;
-      padding: 6px 12px; border-radius: 10px; border: 1.5px solid var(--border);
-      background: var(--card); color: var(--text); font-weight: 800; font-size: .8rem;
-      cursor: pointer; transition: .18s;
-    }
-    .kx-lang-pill:hover { border-color: var(--primary); color: var(--primary); }
-    .kx-currency-sel {
-      padding: 6px 10px; border-radius: 10px; border: 1.5px solid var(--border);
-      background: var(--card); color: var(--text); font-weight: 800; font-size: .8rem;
-      font-family: inherit; cursor: pointer;
-    }
-    .kx-support-pill {
-      display: inline-flex; align-items: center; gap: 6px;
-      padding: 6px 12px; border-radius: 10px;
-      background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.35);
-      color: #065f46; font-weight: 800; font-size: .78rem;
-      cursor: pointer; transition: .18s; font-family: inherit;
-    }
-    .kx-support-pill:hover { background: rgba(16, 185, 129, 0.2); }
-    .kx-user-wrap { position: relative; }
-    .kx-user-menu {
-      position: absolute; top: calc(100% + 8px); inset-inline-end: 0;
-      width: 240px; background: var(--card); border: 1.5px solid var(--border);
-      border-radius: 14px; box-shadow: 0 18px 40px rgba(15, 23, 42, .16);
-      padding: 8px; z-index: 999; display: none;
-    }
-    .kx-user-menu.open { display: block; }
-    .kx-user-menu button {
-      width: 100%; display: flex; align-items: center; gap: 9px;
-      padding: 9px 12px; border: none; background: transparent;
-      color: var(--text); font-family: inherit; font-weight: 700; font-size: .84rem;
-      border-radius: 9px; cursor: pointer; text-align: start;
-    }
-    .kx-user-menu button:hover { background: var(--primary-50); color: var(--primary); }
-    .kx-user-menu button.danger:hover { background: #fef2f2; color: #dc2626; }
-    .kx-user-menu hr { border: none; border-top: 1px solid var(--border); margin: 5px 0; }
+/* Korvexa Cloud ERP v20.8 — Production Application Shell */
+(function () {
+  'use strict';
 
-    /* Support Impersonation Banner */
-    .kx-support-banner {
-      background: linear-gradient(90deg, #b45309, #d97706);
-      color: #fff; padding: 9px 18px;
-      display: none; align-items: center; justify-content: space-between;
-      gap: 12px; flex-wrap: wrap; font-weight: 800; font-size: .86rem;
-      box-shadow: 0 4px 14px rgba(180, 83, 9, .28); z-index: 1200;
-    }
-    .kx-support-banner.show { display: flex; }
-    .kx-support-banner button {
-      background: #fff; color: #92400e; border: none; border-radius: 8px;
-      padding: 6px 14px; font-family: inherit; font-weight: 900; font-size: .82rem;
-      cursor: pointer; transition: .15s;
-    }
-    .kx-support-banner button:hover { background: #fef3c7; }
-  </style>
-</head>
-<body>
-  <!-- Active Support Impersonation Warning Banner -->
-  <div class="kx-support-banner" id="supportModeBanner">
-    <div>🛡️ <b>وضع الدعم الفني المباشر نشط:</b> أنت تتصفح وتدير حساب العميل <span id="supTargetTenantName" style="text-decoration:underline;">—</span> (<span id="supTargetAccNo" class="mono">—</span>)</div>
-    <button type="button" id="btnExitSupportSession">✕ إنهاء جلسة الدعم والعودة للمنصة</button>
-  </div>
+  const KX = window.KX;
+  const UI = KX.UI;
+  const App = (KX.App = {});
 
-  <div class="app-shell">
-    <!-- ========== SIDEBAR ========== -->
-    <aside class="sidebar" id="sidebar">
-      <div class="sb-brand">
-        <img src="assets/logo-icon.png" alt="Korvexa" id="brandLogoSm">
-        <div>
-          <div class="sb-name">Korvexa ERP</div>
-          <div class="sb-sub" id="sbTagline">منصة سحابية متعددة المشتركين</div>
-        </div>
-      </div>
-
-      <nav class="sb-nav" id="sidebarNav"></nav>
-
-      <div class="sb-foot">
-        <span class="sb-status"><span class="dot-live"></span><span id="sbSyncStatus">متصل سحابياً</span></span>
-        <span>Korvexa Cloud v20.8</span>
-      </div>
-    </aside>
-
-    <!-- ========== MAIN ========== -->
-    <div class="main">
-      <header class="topbar">
-        <button class="nav-toggle" id="navToggle" title="القائمة">☰</button>
-        <div class="tb-title">
-          <h1 id="topCompany">Korvexa Cloud ERP</h1>
-          <div class="tb-sub" id="topSub">نظام تخطيط موارد المؤسسات السحابي</div>
-        </div>
-
-        <div class="tb-actions">
-          <!-- Account ID & Dynamic Support PIN Pill -->
-          <button type="button" class="kx-support-pill" id="btnSupportPill" title="رقم الحساب ورمز الدعم الفني المؤقت (يتجدد تلقائياً كل 10 دقائق)">
-            <span>🆔 حساب: <b class="mono" id="topAccountNo">—</b></span>
-            <span style="opacity:.45;">|</span>
-            <span>🛡️ الدعم: <b class="mono" id="topSupportPin">----</b> <small id="topPinTimer" style="opacity:.8;">(10:00)</small></span>
-          </button>
-
-          <!-- Multi-Currency Quick Selector -->
-          <select id="selTopCurrency" class="kx-currency-sel" title="العملة المعروضة">
-            <option value="EGP">EGP (ج.م)</option>
-            <option value="SAR">SAR (ر.س)</option>
-            <option value="AED">AED (د.إ)</option>
-            <option value="USD">USD ($)</option>
-            <option value="EUR">EUR (€)</option>
-            <option value="KWD">KWD (د.ك)</option>
-            <option value="QAR">QAR (ر.ق)</option>
-            <option value="JOD">JOD (د.أ)</option>
-          </select>
-
-          <select id="selBranch" class="form-control" style="width:auto;padding:6px 10px;font-size:.82rem;display:none;" title="الفرع الحالي"></select>
-
-          <button type="button" class="kx-lang-pill" id="btnAppLang" title="تبديل لغة الواجهة">EN 🌐</button>
-          <button class="icon-btn" id="btnCloudSync" title="مزامنة البيانات مع السحابة">☁️</button>
-          <button class="icon-btn" id="btnPalette" title="بحث سريع (Ctrl+K)">⌘</button>
-          <button class="icon-btn" id="btnTheme" title="تبديل الوضع الليلي/النهاري">🌓</button>
-
-          <!-- User Profile Dropdown -->
-          <div class="kx-user-wrap">
-            <div class="user-pill" id="userPill" title="خيارات الحساب والملف الشخصي">
-              <div class="u-av" id="userAv">م</div>
-              <div>
-                <div class="u-name" id="userName">مستخدم</div>
-                <div class="u-role" id="userRole">مدير النظام</div>
-              </div>
-              <span style="font-size:.7rem;color:var(--muted);">▾</span>
-            </div>
-            <div class="kx-user-menu" id="userDropdown">
-              <button type="button" id="mnuMyProfile">👤 الملف الشخصي وتغيير كلمة المرور</button>
-              <button type="button" id="mnuSupportInfo">🛡️ رمز الدعم الفني ورقم الحساب</button>
-              <button type="button" id="mnuOrgSettings">⚙️ إعدادات المنشأة والفريق</button>
-              <hr>
-              <button type="button" class="danger" id="btnLogout">🚪 تسجيل الخروج</button>
-            </div>
-          </div>
-        </div>
-      </header>
-
-      <div id="subBanner" class="sub-banner" style="display:none;"></div>
-      <main class="page" id="pageHost"></main>
-    </div>
-  </div>
-
-  <div class="nav-overlay" id="navOverlay"></div>
-  <div id="modalRoot"></div>
-  <div id="toastStack" class="toast-stack"></div>
-
-  <!-- Auto-Updating Module Loader -->
-  <script>
-    (function () {
-      var v = Date.now();
-      var scripts = [
-        'js/kx-core.js',
-        'js/kx-db.js',
-        'js/kx-ui.js',
-        'js/kx-auth.js',
-        'js/kx-tax.js',
-        'js/kx-saas.js',
-        'js/kx-cloud.js',
-        'js/kx-accounting.js',
-        'js/kx-inventory.js',
-        'js/kx-partners.js',
-        'js/kx-sales.js',
-        'js/kx-purchases.js',
-        'js/kx-treasury.js',
-        'js/kx-hr.js',
-        'js/kx-fleet.js',
-        'js/kx-marketing.js',
-        'js/kx-sitebuilder.js',
-        'js/kx-ai.js',
-        'js/kx-reports.js',
-        'js/kx-settings.js',
-        'js/kx-detail.js',
-        'js/kx-verticals.js',
-        'js/kx-app.js',
-        'js/kx-account-support.js'
-      ];
-      scripts.forEach(function (src) {
-        document.write('<script src="' + src + '?t=' + v + '"><\/script>');
-      });
-    })();
-  </script>
-</body>
-</html>
+  const NAV = [
+    { id: 'dashboard', title: 'لوحة التحكم', titleEn: 'Dashboard', icon: '🏠', perm: null },
+    { group: 'المبيعات', groupEn: 'Sales & POS', icon: '🧾', items: [
+      { id: 'new_invoice', title: 'فاتورة مبيعات جديدة', titleEn: 'New Sales Invoice', icon: '➕' },
+      { id: 'invoices', title: 'إدارة الفواتير', titleEn: 'Sales Invoices', icon: '🧾' },
+      { id: 'pos', title: 'نقاط البيع POS', titleEn: 'Point of Sale (POS)', icon: '🛒' },
+      { id: 'new_sales_order', title: 'أوامر البيع', titleEn: 'Sales Orders', icon: '📋' },
+      { id: 'new_quote', title: 'عروض الأسعار', titleEn: 'Quotations', icon: '📄' },
+      { id: 'sales_returns', title: 'مرتجعات المبيعات', titleEn: 'Sales Returns', icon: '↩️' }
+    ] },
+    { group: 'العملاء والموردون', groupEn: 'Partners', icon: '👥', items: [
+      { id: 'customers', title: 'العملاء', titleEn: 'Customers', icon: '👥' },
+      { id: 'customer_statement', title: 'كشف حساب عميل', titleEn: 'Customer Statement', icon: '📄' },
+      { id: 'suppliers', title: 'الموردون', titleEn: 'Suppliers', icon: '🤝' },
+      { id: 'supplier_statement', title: 'كشف حساب مورد', titleEn: 'Supplier Statement', icon: '📄' }
+    ] },
+    { group: 'المشتريات', groupEn: 'Purchases', icon: '🚚', items: [
+      { id: 'new_purchase', title: 'فاتورة شراء جديدة', titleEn: 'New Purchase Bill', icon: '➕' },
+      { id: 'purchases', title: 'سجل المشتريات', titleEn: 'Purchase Bills', icon: '🚚' },
+      { id: 'purchase_returns', title: 'مرتجعات المشتريات', titleEn: 'Purchase Returns', icon: '↩️' }
+    ] },
+    { group: 'المخزون', groupEn: 'Inventory', icon: '📦', items: [
+      { id: 'products', title: 'الأصناف والمنتجات', titleEn: 'Products & Items', icon: '📦' },
+      { id: 'stock_levels', title: 'أرصدة المخزون', titleEn: 'Stock Levels', icon: '📊' },
+      { id: 'warehouses', title: 'المخازن والمستودعات', titleEn: 'Warehouses', icon: '🏭' },
+      { id: 'stock_card', title: 'كارت الصنف', titleEn: 'Stock Card', icon: '🧾' },
+      { id: 'stock_transfers', title: 'تحويلات المخازن', titleEn: 'Stock Transfers', icon: '🔁' },
+      { id: 'stock_adjustments', title: 'جرد وتسويات', titleEn: 'Stock Adjustments', icon: '🧮' },
+      { id: 'stock_vouchers', title: 'الأذون المخزنية', titleEn: 'Stock Vouchers', icon: '📑' }
+    ] },
+    { group: 'المالية والخزينة', groupEn: 'Treasury & Cash', icon: '💰', items: [
+      { id: 'treasuries', title: 'الخزائن والبنوك', titleEn: 'Treasuries & Banks', icon: '🏦' },
+      { id: 'vouchers', title: 'سندات القبض والصرف', titleEn: 'Payment Vouchers', icon: '🧾' },
+      { id: 'checks', title: 'دورة الشيكات', titleEn: 'Checks Lifecycle', icon: '📑' },
+      { id: 'expenses', title: 'المصروفات', titleEn: 'Expenses', icon: '💸' },
+      { id: 'treasury_transfers', title: 'تحويلات السيولة', titleEn: 'Fund Transfers', icon: '💱' }
+    ] },
+    { group: 'الحسابات العامة', groupEn: 'Accounting', icon: '📒', items: [
+      { id: 'coa', title: 'دليل الحسابات', titleEn: 'Chart of Accounts', icon: '🌳' },
+      { id: 'journal', title: 'دفتر اليومية', titleEn: 'Journal Entries', icon: '📒' },
+      { id: 'new_journal', title: 'قيد يومية جديد', titleEn: 'New Journal Entry', icon: '✍️' },
+      { id: 'assets', title: 'الأصول الثابتة', titleEn: 'Fixed Assets', icon: '🏗️' }
+    ] },
+    { group: 'الموظفون والمرتبات', groupEn: 'HR & Payroll', icon: '👔', items: [
+      { id: 'employees', title: 'سجل الموظفين', titleEn: 'Employees', icon: '👔' },
+      { id: 'bfp_devices', title: 'أجهزة البصمة', titleEn: 'Biometric Devices', icon: '📟' },
+      { id: 'bfp_punch', title: 'كشك البصمة', titleEn: 'Attendance Kiosk', icon: '🖐️' },
+      { id: 'bfp_sheet', title: 'كشف البصمة الشهري', titleEn: 'Monthly Attendance', icon: '📋' },
+      { id: 'attendance', title: 'سجل الحضور', titleEn: 'Attendance Log', icon: '🕒' },
+      { i
