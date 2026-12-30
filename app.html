@@ -5,12 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Korvexa Cloud ERP</title>
   <link rel="icon" type="image/png" href="assets/logo-icon.png">
-  <link rel="manifest" href="manifest.json">
   <link rel="preconnect" href="https://googleapis.com">
   <link rel="preconnect" href="https://gstatic.com" crossorigin>
-  <link href="https://googleapis.com" rel="stylesheet">
-  <link rel="stylesheet" href="css/korvexa.css">
-  <script>document.querySelector('link[href="css/korvexa.css"]').href = 'css/korvexa.css?t=' + Date.now();</script>
+  <  <link href="https://googleapis.com" rel="stylesheet">
+  <script>
+    if ('caches' in window) {
+      caches.keys().then(function (k) { k.forEach(function (n) { caches.delete(n); }); });
+    }
+    document.write('<link rel="stylesheet" href="css/korvexa.css?v=' + Date.now() + '">');
+  </script>
 
   <style>
     .kx-lang-pill {
