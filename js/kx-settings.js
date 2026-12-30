@@ -1,9 +1,9 @@
 /* ============================================================================
-   Korvexa Cloud ERP v20.7 — Production Settings & Cloud Team Management
+   Korvexa Cloud ERP v23.0 — Production Settings, 27 Currencies & Cloud Team
    Full Replacement (Part 1 of 2):
-   - Owner & Admin Full Permissions in Team Invites & Backup
-   - Smart Row Action Dropdown Menu (•••) in Branches & Team Members
-   - Collapsible Search/Filter Bar & Numeric Pagination in Audit Log
+   - Complete 27 Arab & International Currencies Selector in Company Settings
+   - Branch GPS Coordinates & Plan Quota Verification
+   - Direct Links to Accounting Mapping, Payment Methods & Print Studio
    ============================================================================ */
 (function () {
   'use strict';
@@ -13,12 +13,12 @@
   const UI = KX.UI;
 
   PAGES.settings = async function (root) {
-    root.appendChild(UI.pageHeader('إعدادات النظام وفريق العمل', '⚙️', 'بيانات المنشأة، الضرائب والترقيم، دعوة المستخدمين، الأمان والنسخ الاحتياطي'));
+    root.appendChild(UI.pageHeader('إعدادات النظام وفريق العمل', '⚙️', 'بيانات المنشأة، العملة الأساسية، الضرائب والترقيم، الفروع، والمستخدمون'));
 
     const tabs = UI.el('<div><div class="tabs">' +
-      '<button class="tab-btn active" data-t="company">🏢 الشركة</button>' +
+      '<button class="tab-btn active" data-t="company">🏢 الشركة والعملة</button>' +
       '<button class="tab-btn" data-t="tax">🧾 الضرائب والترقيم</button>' +
-      '<button class="tab-btn" data-t="branches">🏬 الفروع</button>' +
+      '<button class="tab-btn" data-t="branches">🏬 الفروع والمواقع</button>' +
       '<button class="tab-btn" data-t="subs">💳 الاشتراك والخطة</button>' +
       '<button class="tab-btn" data-t="users">👥 فريق العمل والمستخدمون</button>' +
       '<button class="tab-btn" data-t="security">🔐 أمان حسابي</button>' +
@@ -50,19 +50,20 @@
       if (t === 'about') return tabAbout(pane);
     }
 
-    /* ---------- Branches Tab ---------- */
+    /* ---------- Branches Tab (With GPS Geofencing Coordinates & Quota) ---------- */
     async function tabBranches(pane) {
       const rows = await KX.DB.all('branches');
-      const limits = KX.tenant && KX.tenant.limits ? KX.tenant.limits : null;
-      const card = UI.el('<div class="card"><div class="card-title">الفروع والمنافذ — تعدد الفروع حسب الخطة' +
-        (limits ? ' <span class="badge blue">حد خطتك: ' + limits.branches + ' فرع</span>' : '') +
+      const card = UI.el('<div class="card"><div class="card-title">الفروع والمنافذ — تعدد الفروع ونطاق الحضور الجغرافي' +
         '<button class="btn btn-primary btn-sm" id="brAdd">+ فرع جديد</button></div>' +
         UI.table({
           columns: [
             { label: 'الكود', key: 'code', fmt: function (v) { return '<b class="mono">' + KX.esc(v) + '</b>'; } },
             { label: 'الاسم', key: 'name', fmt: function (v, r) { return '<b>' + KX.esc(v) + '</b>' + (r.id === 'br_main' ? ' <span class="badge blue">الرئيسي</span>' : ''); } },
             { label: 'الهاتف', key: 'phone', fmt: function (v) { return KX.esc(v || '—'); } },
-            { label: 'العنوان', key: 'address', fmt: function (v) { return KX.esc(v || '—'); } },
+            { label: 'العنوان / الإحداثيات', fmt: function (r) {
+              const gps = (r.lat && r.lng) ? ' • 📍 GPS (' + r.radiusMeters + 'm)' : '';
+              return KX.esc(r.address || '—') + gps;
+            } },
             {
               label: 'الإجراءات',
               cls: 'num',
@@ -70,20 +71,26 @@
                 const items = [
                   {
                     icon: '✏️',
-                    label: 'تعديل بيانات الفرع',
+                    label: 'تعديل بيانات الفرع ونطاق GPS',
                     onClick: async function () {
                       await UI.formModal({
                         title: 'تعديل فرع: ' + r.name,
                         fields: [
                           { name: 'name', label: 'اسم الفرع', value: r.name, required: true },
                           { name: 'phone', label: 'هاتف الفرع', value: r.phone || '' },
-                          { name: 'address', label: 'العنوان', value: r.address || '' }
+                          { name: 'address', label: 'العنوان', value: r.address || '' },
+                          { name: 'lat', label: 'خط العرض (Latitude)', type: 'number', step: 0.000001, value: r.lat || '' },
+                          { name: 'lng', label: 'خط الطول (Longitude)', type: 'number', step: 0.000001, value: r.lng || '' },
+                          { name: 'radiusMeters', label: 'نطاق الحضور الجغرافي المسموح (متر)', type: 'number', value: r.radiusMeters || 150, min: 10 }
                         ],
                         submitLabel: 'حفظ التعديلات',
                         onSubmit: async function (v) {
                           r.name = v.name.trim();
                           r.phone = v.phone || '';
                           r.address = v.address || '';
+                          r.lat = v.lat ? Number(v.lat) : null;
+                          r.lng = v.lng ? Number(v.lng) : null;
+                          r.radiusMeters = Number(v.radiusMeters) || 150;
                           await KX.DB.put('branches', r);
                           UI.toast('✅ تم تحديث بيانات الفرع', 'success');
                           loadTab('branches');
@@ -116,20 +123,31 @@
       pane.appendChild(card);
 
       document.getElementById('brAdd').onclick = async function () {
-        if (limits && !limits.trial && rows.length >= limits.branches) {
-          return UI.toast('وصلت للحد الأقصى للفروع في خطتك (' + limits.branches + ') — اطلب ترقية الاشتراك', 'warn');
+        if (KX.Plans && KX.Plans.checkQuota) {
+          const chk = await KX.Plans.checkQuota('branch');
+          if (!chk.allowed) return UI.toast(chk.reason, 'warn');
         }
         await UI.formModal({
           title: 'إضافة فرع جديد',
           fields: [
             { name: 'name', label: 'اسم الفرع', required: true, hint: 'مثال: فرع مدينة نصر' },
             { name: 'phone', label: 'هاتف الفرع' },
-            { name: 'address', label: 'العنوان' }
+            { name: 'address', label: 'العنوان' },
+            { name: 'radiusMeters', label: 'نطاق الحضور الجغرافي (متر)', type: 'number', value: 150, min: 10 }
           ],
           submitLabel: 'حفظ الفرع',
           onSubmit: async function (v) {
             const seq = await KX.DB.nextNo('branch');
-            await KX.DB.put('branches', { id: KX.uid('br'), code: 'BR-' + String(100 + seq), name: v.name, phone: v.phone || '', address: v.address || '', active: true, createdAt: KX.now() });
+            await KX.DB.put('branches', {
+              id: KX.uid('br'),
+              code: 'BR-' + String(100 + seq),
+              name: v.name,
+              phone: v.phone || '',
+              address: v.address || '',
+              radiusMeters: Number(v.radiusMeters) || 150,
+              active: true,
+              createdAt: KX.now()
+            });
             await KX.DB.audit('branch_create', 'فرع جديد: ' + v.name);
             UI.toast('تم إضافة الفرع', 'success');
             KX.App.refresh();
@@ -166,18 +184,33 @@
         '</div>'));
     }
 
-    /* ---------- Company Tab ---------- */
+    /* ---------- Company Tab (All 27 Arab & International Currencies) ---------- */
     async function tabCompany(pane) {
       const s = await KX.DB.getSettings();
       const logoSrc = s.logoData || 'assets/logo-full.png';
-      const card = UI.el('<div class="card"><div class="card-title">بيانات المنشأة</div><div class="form-grid">' +
+      const curList = KX.CURRENCIES || [
+        { code: 'EGP', symbol: 'ج.م', nameAr: 'الجنيه المصري' },
+        { code: 'SAR', symbol: 'ر.س', nameAr: 'الريال السعودي' },
+        { code: 'USD', symbol: '$', nameAr: 'الدولار الأمريكي' }
+      ];
+      const curOpts = curList.map(function (c) {
+        return '<option value="' + c.code + '"' + (c.code === (s.currency || 'EGP') ? ' selected' : '') + '>' +
+          c.code + ' — ' + c.nameAr + ' (' + c.symbol + ')</option>';
+      }).join('');
+
+      const card = UI.el('<div class="card"><div class="card-title">بيانات المنشأة والعملة الأساسية</div><div class="form-grid">' +
         '<div class="form-group"><label>اسم الشركة</label><input class="form-control" id="cName" value="' + KX.esc(s.companyName) + '"></div>' +
         '<div class="form-group"><label>الهاتف</label><input class="form-control" id="cPhone" value="' + KX.esc(s.phone) + '"></div>' +
         '<div class="form-group"><label>البريد الإلكتروني</label><input class="form-control" id="cEmail" value="' + KX.esc(s.email) + '"></div>' +
         '<div class="form-group"><label>الرقم الضريبي</label><input class="form-control" id="cTaxNo" value="' + KX.esc(s.taxNo) + '"></div>' +
         '<div class="form-group" style="grid-column:1/-1;"><label>العنوان</label><input class="form-control" id="cAddr" value="' + KX.esc(s.address) + '"></div>' +
-        '<div class="form-group"><label>العملة الأساسية</label><input class="form-control" id="cCur" value="' + KX.esc(s.currency) + '"></div>' +
-        '<div class="form-group"><label>ملاحظة أسفل المستندات المطبوعة</label><input class="form-control" id="cFoot" value="' + KX.esc(s.printCfg.footerNote || '') + '"></div>' +
+        '<div class="form-group"><label>العملة الأساسية للتقارير والدفاتر (22 دولة عربية + دولية)</label><select class="form-control" id="cCur">' + curOpts + '</select></div>' +
+        '<div class="form-group"><label>ملاحظة أسفل المستندات المطبوعة</label><input class="form-control" id="cFoot" value="' + KX.esc((s.printCfg && s.printCfg.footerNote) || '') + '"></div>' +
+        '</div>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;padding:12px;background:var(--primary-50);border-radius:12px;">' +
+          '<button type="button" class="btn btn-outline btn-sm" id="lnkAccMap">🧭 خريطة توجيه الحسابات الافتراضية</button>' +
+          '<button type="button" class="btn btn-outline btn-sm" id="lnkPayMeth">💳 وسائل الدفع الديناميكية</button>' +
+          '<button type="button" class="btn btn-outline btn-sm" id="lnkPrintTpl">🖨️ استوديو قوالب الطباعة</button>' +
         '</div>' +
         '<div class="card-title" style="margin-top:18px;">شعار الشركة (يظهر في الواجهة والمستندات المطبوعة)</div>' +
         '<div class="flex-row"><img src="' + logoSrc + '" alt="logo" style="height:64px;background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:6px;">' +
@@ -185,6 +218,10 @@
         (s.logoData ? '<button class="btn btn-danger-soft" id="cLogoDel">إرجاع الشعار الأصلي</button>' : '') + '</div>' +
         '<div class="flex-row" style="margin-top:16px;"><button class="btn btn-primary" id="cSave">💾 حفظ بيانات الشركة</button></div></div>');
       pane.appendChild(card);
+
+      document.getElementById('lnkAccMap').onclick = function () { KX.App.navigate('acc_mapping'); };
+      document.getElementById('lnkPayMeth').onclick = function () { KX.App.navigate('payment_methods'); };
+      document.getElementById('lnkPrintTpl').onclick = function () { KX.App.navigate('print_templates'); };
 
       document.getElementById('cLogoBtn').onclick = function () { document.getElementById('cLogo').click(); };
       document.getElementById('cLogo').onchange = function () {
@@ -225,14 +262,15 @@
           taxNo: newTax,
           address: document.getElementById('cAddr').value.trim(),
           currency: newCurr,
-          printCfg: Object.assign({}, s.printCfg, { footerNote: document.getElementById('cFoot').value })
+          printCfg: Object.assign({}, s.printCfg || {}, { footerNote: document.getElementById('cFoot').value })
         });
+        KX.setCurrency(newCurr);
         if (KX.Cloud && KX.Cloud.getSession() && KX.Cloud.getSession().tenant) {
           KX.Cloud.table('tenants').update('?id=eq.' + KX.Cloud.getSession().tenant.id, {
             name_ar: newName, tax_number: newTax, base_currency: newCurr
           }).catch(function () {});
         }
-        UI.toast('تم حفظ بيانات الشركة', 'success');
+        UI.toast('✅ تم حفظ بيانات الشركة والعملة الأساسية (' + newCurr + ')', 'success');
         KX.App.refresh();
       };
     }
@@ -271,7 +309,7 @@
         UI.toast('تم حفظ إعدادات الضرائب والترقيم', 'success');
       };
     }
-    /* ---------- Cloud Team & Users Tab ---------- */
+    /* ---------- Part 2 of 2: Cloud Team, Security, Backup, Audit & About ---------- */
     async function tabUsers(pane) {
       const isAdmin = !!(KX.session && (KX.session.role === 'admin' || KX.session.role === 'owner'));
       const sbSess = KX.Cloud && KX.Cloud.getSession();
@@ -344,7 +382,11 @@
       }
 
       if (isAdmin) {
-        document.getElementById('uCloudInvite').onclick = function () {
+        document.getElementById('uCloudInvite').onclick = async function () {
+          if (KX.Plans && KX.Plans.checkQuota) {
+            const chk = await KX.Plans.checkQuota('user');
+            if (!chk.allowed) return UI.toast(chk.reason, 'warn');
+          }
           const m = UI.modal({
             title: '✉️ دعوة مستخدم جديد إلى فريق المنشأة',
             body:
@@ -399,7 +441,7 @@
                   '</div>' +
                   '<div style="display:flex;gap:10px;">' +
                     '<button class="btn btn-primary" id="btnCopyInv" style="flex:1;">📋 نسخ بيانات الدخول</button>' +
-                    '<a class="btn btn-green" target="_blank" href="https://wa.me{encodeURIComponent(shareText)}" style="flex:1;justify-content:center;">💬 إرسال عبر واتساب</a>' +
+                    '<a class="btn btn-green" target="_blank" href="https://wa.me' + encodeURIComponent(shareText) + '" style="flex:1;justify-content:center;">💬 إرسال عبر واتساب</a>' +
                   '</div>',
                 footer: false
               });
@@ -539,7 +581,7 @@
       }
     }
 
-    /* ---------- Audit Tab (With FilterBar & Pagination) ---------- */
+    /* ---------- Audit Tab ---------- */
     async function tabAudit(pane) {
       const rows = (await KX.DB.all('audit')).sort(function (a, b) { return b.ts.localeCompare(a.ts); });
       let curPage = 1;
@@ -590,7 +632,7 @@
       const card = UI.el('<div class="card" style="text-align:center;">' +
         '<img src="' + (s.logoData || 'assets/logo-full.png') + '" alt="Korvexa" style="height:90px;">' +
         '<h2 style="font-weight:900;margin-top:10px;">Korvexa Cloud ERP</h2>' +
-        '<div class="form-hint">الإصدار 20.7 — منصة إدارة الأعمال السحابية المتكاملة</div>' +
+        '<div class="form-hint">شريكك الرقمي لإدارة أعمالك — منصة إدارة الأعمال السحابية المتكاملة</div>' +
         '<div class="kpi-row" style="margin-top:18px;">' +
         UI.stat('القيود المحاسبية', KX.num(counts.journal)) +
         UI.stat('مستندات البيع', KX.num(counts.salesDocs)) +
