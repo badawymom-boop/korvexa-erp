@@ -1,13 +1,14 @@
 /* =========================================================
-   Korvexa Cloud ERP v9 — kx-core.js
-   Global namespace, constants and pure utilities.
+   Korvexa Cloud ERP v20.5 — kx-core.js
+   Full Replacement: Global namespace, constants, pure utilities
+   & Owner/Admin/Support full-access role resolution.
    ========================================================= */
 (function () {
   'use strict';
 
   const KX = (window.KX = window.KX || {});
   KX.pages = KX.pages || {}; // screen registry (used by every module)
-  KX.VERSION = '11.1.1';
+  KX.VERSION = '20.5.0';
   KX.DB_NAME = 'korvexa_erp_v10';
   KX.DB_VERSION = 3;
   KX.SESSION_KEY = 'kx_session_v10';
@@ -26,7 +27,7 @@
     customers: 'sales', customer_statement: 'sales', new_customer: 'sales', suppliers: 'purchases', supplier_statement: 'purchases', new_supplier: 'purchases',
     new_purchase: 'purchases', purchases: 'purchases', purchase_returns: 'purchases',
     products: 'inventory', stock_levels: 'inventory', warehouses: 'inventory', stock_card: 'inventory', stock_transfers: 'inventory', stock_adjustments: 'inventory',
-    treasuries: 'treasury', vouchers: 'treasury', expenses: 'treasury', treasury_transfers: 'treasury',
+    treasuries: 'treasury', vouchers: 'treasury', checks: 'treasury', expenses: 'treasury', treasury_transfers: 'treasury',
     coa: 'accounting', journal: 'accounting', new_journal: 'accounting', trial_balance: 'accounting', income_statement: 'accounting', balance_sheet: 'accounting', assets: 'accounting',
     employees: 'hr', attendance: 'hr', leaves: 'hr', payroll: 'hr', bfp_devices: 'hr', bfp_punch: 'hr', bfp_sheet: 'hr',
     fleet_dash: 'fleet', fleet_vehicles: 'fleet', fleet_drivers: 'fleet', fleet_trips: 'fleet', fleet_costs: 'fleet',
@@ -45,7 +46,7 @@
     return mods.includes(mod);
   };
 
-   KX.canFull = function (route) {
+  KX.canFull = function (route) {
     if (localStorage.getItem('kx_support_session')) return true;
     if (!KX.can(route)) return false;
     if (!KX.planAllows(route)) return false;
@@ -54,6 +55,7 @@
 
   /** Enum-like constants */
   KX.ROLES = {
+    owner: 'مالك المنشأة',
     admin: 'مدير النظام',
     accountant: 'محاسب',
     cashier: 'كاشير / نقاط بيع',
@@ -79,7 +81,7 @@
     purchases: 'purchases', new_purchase: 'purchases', purchase_returns: 'purchases', new_purchase_return: 'purchases',
     products: 'inventory', stock_levels: 'inventory', warehouses: 'inventory',
     stock_card: 'inventory', stock_transfers: 'inventory', stock_adjustments: 'inventory',
-    treasuries: 'treasury', expenses: 'treasury', vouchers: 'treasury', treasury_transfers: 'treasury',
+    treasuries: 'treasury', expenses: 'treasury', vouchers: 'treasury', checks: 'treasury', treasury_transfers: 'treasury',
     coa: 'accounting', journal: 'accounting', new_journal: 'accounting',
     trial_balance: 'accounting', income_statement: 'accounting', balance_sheet: 'accounting',
     assets: 'accounting',
@@ -89,6 +91,7 @@
   };
 
   KX.ROLE_PERMS = {
+    owner: '*',
     admin: '*',
     accountant: ['dashboard', 'sales', 'partners', 'purchases', 'inventory', 'treasury', 'accounting', 'reports', 'settings', 'tax', 'ai'],
     cashier: ['dashboard', 'sales', 'partners', 'reports'],
@@ -99,7 +102,9 @@
 
   /** Can the current role access a route? */
   KX.can = function (route) {
+    if (localStorage.getItem('kx_support_session')) return true;
     const role = (KX.session && KX.session.role) || 'viewer';
+    if (role === 'admin' || role === 'owner') return true;
     const perms = KX.ROLE_PERMS[role] || [];
     if (perms.includes('*')) return true;
     const need = KX.PERM[route] || '*';
