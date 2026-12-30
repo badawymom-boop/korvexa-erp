@@ -1,8 +1,9 @@
 /* ============================================================================
-   Korvexa Cloud ERP v15.0 — Production Application Shell
+   Korvexa Cloud ERP v19.8 — Production Application Shell
    Full Replacement:
-   - Exclusive Accordion Sidebar (Auto-collapses sibling modules when one opens)
-   - Dedicated Independent Sidebar Scrollbar separate from Main Workspace
+   - Null-safe Support Impersonation & Cloud Workspace Boot
+   - Added "Checks Lifecycle (دورة الشيكات)" under Treasury & Cash
+   - Exclusive Accordion Sidebar & Independent Scrollbar
    - Multilingual (AR/EN), Multi-Currency, Cloud Sync & Dynamic Support PIN
    ============================================================================ */
 (function () {
@@ -45,6 +46,7 @@
     { group: 'المالية والخزينة', groupEn: 'Treasury & Cash', icon: '💰', items: [
       { id: 'treasuries', title: 'الخزائن والبنوك', titleEn: 'Treasuries & Banks', icon: '🏦' },
       { id: 'vouchers', title: 'سندات القبض والصرف', titleEn: 'Payment Vouchers', icon: '🧾' },
+      { id: 'checks', title: 'دورة الشيكات', titleEn: 'Checks Lifecycle', icon: '📑' },
       { id: 'expenses', title: 'المصروفات', titleEn: 'Expenses', icon: '💸' },
       { id: 'treasury_transfers', title: 'تحويلات السيولة', titleEn: 'Fund Transfers', icon: '💱' }
     ] },
@@ -104,7 +106,6 @@
     const st = document.createElement('style');
     st.id = 'kxAccordionCss';
     st.textContent = `
-      /* Independent Sidebar Container & Scrollbar */
       #sidebar {
         display: flex !important;
         flex-direction: column !important;
@@ -128,8 +129,6 @@
       #sidebarNav::-webkit-scrollbar-thumb:hover {
         background: rgba(16, 185, 129, 0.65);
       }
-
-      /* Accordion Module Header & Collapsible Body */
       .sb-acc-group {
         margin: 3px 8px;
         border-radius: 10px;
@@ -206,8 +205,9 @@
     const sub = document.getElementById('sbTagline');
     if (sub) sub.textContent = lang === 'en' ? 'Multi-Tenant Cloud ERP' : 'منصة سحابية متعددة المشتركين';
   }
-    /* ============================================================
-     Boot
+
+  /* ============================================================
+     Boot (Null-Safe for Normal & Support Impersonation Sessions)
      ============================================================ */
   App.boot = async function () {
     try {
@@ -220,53 +220,75 @@
       const lang = getAppLang();
       applyAppLanguage(lang);
 
-      const tenant = await (KX.SAAS && KX.SAAS.loadTenantContext(sess));
+      const tenant = await (KX.SAAS && KX.SAAS.loadTenantContext ? KX.SAAS.loadTenantContext(sess) : null);
       if (tenant && tenant.suspended) {
         document.body.innerHTML = '<div style="padding:40px;text-align:center;font-family:Cairo;">⚠️ اشتراك هذه المنشأة موقوف من مالك المنصة.</div>';
         return;
       }
 
       const s = await KX.DB.getSettings();
-      KX.setCurrency(s.currency);
+      const sbSess = KX.Cloud && KX.Cloud.getSession ? KX.Cloud.getSession() : null;
+      const coName = (sbSess && sbSess.tenant && sbSess.tenant.name_ar) || s.companyName || sess.companyName || 'Korvexa Enterprise';
+      const coCurrency = (sbSess && sbSess.tenant && sbSess.tenant.base_currency) || s.currency || 'EGP';
+
+      if (s.companyName !== coName && sbSess && sbSess.tenant && sbSess.tenant.name_ar) {
+        await KX.DB.saveSettings({ companyName: coName, currency: coCurrency });
+      }
+
+      KX.setCurrency(coCurrency);
       KX.currentBranch = localStorage.getItem('kx_branch') || 'br_main';
 
-      document.getElementById('topCompany').textContent = s.companyName;
-      document.getElementById('topSub').textContent = 'Korvexa v15 Cloud • ' + (s.currency || 'EGP');
-      document.getElementById('userName').textContent = sess.fullName || sess.username;
-      document.getElementById('userRole').textContent = KX.ROLES[sess.role] || sess.role;
-      document.getElementById('userAv').textContent = (sess.fullName || sess.username).trim().charAt(0);
+      const displayUser = String(sess.fullName || sess.username || 'مدير النظام').trim();
+      document.getElementById('topCompany').textContent = coName;
+      document.getElementById('topSub').textContent = 'Korvexa v19 Cloud • ' + coCurrency;
+      document.getElementById('userName').textContent = displayUser;
+      document.getElementById('userRole').textContent = KX.ROLES[sess.role] || sess.role || 'مدير';
+      document.getElementById('userAv').textContent = displayUser.charAt(0) || 'K';
+
       const brandLogo = document.getElementById('brandLogoSm');
-      if (s.logoData) brandLogo.src = s.logoData;
+      if (brandLogo && s.logoData) brandLogo.src = s.logoData;
 
-      document.getElementById('btnLogout').onclick = function (e) {
-        e.stopPropagation();
-        if (KX.Cloud) KX.Cloud.logoutUser();
-        KX.Auth.logout();
-      };
+      const btnLogout = document.getElementById('btnLogout');
+      if (btnLogout) {
+        btnLogout.onclick = function (e) {
+          e.stopPropagation();
+          if (KX.Cloud) KX.Cloud.logoutUser();
+          KX.Auth.logout();
+        };
+      }
 
-      document.getElementById('navToggle').onclick = function () {
-        document.getElementById('sidebar').classList.toggle('open');
-        document.getElementById('navOverlay').classList.toggle('show');
-      };
-      document.getElementById('navOverlay').onclick = function () {
-        document.getElementById('sidebar').classList.remove('open');
-        document.getElementById('navOverlay').classList.remove('show');
-      };
+      const navToggle = document.getElementById('navToggle');
+      const navOverlay = document.getElementById('navOverlay');
+      if (navToggle) {
+        navToggle.onclick = function () {
+          document.getElementById('sidebar').classList.toggle('open');
+          if (navOverlay) navOverlay.classList.toggle('show');
+        };
+      }
+      if (navOverlay) {
+        navOverlay.onclick = function () {
+          document.getElementById('sidebar').classList.remove('open');
+          navOverlay.classList.remove('show');
+        };
+      }
 
-      document.getElementById('btnAppLang').onclick = function () {
-        const next = getAppLang() === 'ar' ? 'en' : 'ar';
-        localStorage.setItem('kx_app_lang', next);
-        applyAppLanguage(next);
-        buildSidebar();
-        App.refresh();
-      };
+      const btnAppLang = document.getElementById('btnAppLang');
+      if (btnAppLang) {
+        btnAppLang.onclick = function () {
+          const next = getAppLang() === 'ar' ? 'en' : 'ar';
+          localStorage.setItem('kx_app_lang', next);
+          applyAppLanguage(next);
+          buildSidebar();
+          App.refresh();
+        };
+      }
 
       const selCurr = document.getElementById('selTopCurrency');
       if (selCurr) {
-        if (Array.from(selCurr.options).some(o => o.value === s.currency)) selCurr.value = s.currency;
+        if (Array.from(selCurr.options).some(function (o) { return o.value === coCurrency; })) selCurr.value = coCurrency;
         selCurr.onchange = async function () {
           await KX.DB.saveSettings({ currency: selCurr.value });
-          document.getElementById('topSub').textContent = 'Korvexa v15 Cloud • ' + selCurr.value;
+          document.getElementById('topSub').textContent = 'Korvexa v19 Cloud • ' + selCurr.value;
           UI.toast('تم تغيير العملة المعروضة إلى: ' + selCurr.value, 'info');
           App.refresh();
         };
@@ -279,7 +301,7 @@
           try {
             if (KX.Cloud && KX.Cloud.getSession()) {
               await KX.Cloud.syncWorkspaceDown();
-              UI.toast('✅ تمت مزامنة البيانات مع السحابة بنجاح', 'ok');
+              UI.toast('✅ تمت مزامنة البيانات مع السحابة بنجاح', 'success');
               App.refresh();
             } else {
               UI.toast('أنت تعمل في الوضع المحلي حالياً', 'info');
@@ -299,11 +321,9 @@
       window.addEventListener('hashchange', routeFromHash);
       await routeFromHash();
 
-      // Only force password change if explicitly flagged in cloud session (invited users on 1st login)
       const rawSess = JSON.parse(localStorage.getItem(KX.SESSION_KEY) || sessionStorage.getItem(KX.SESSION_KEY) || 'null');
       const isCloudSession = !!(KX.Cloud && KX.Cloud.getSession());
       if (isCloudSession && (!rawSess || !rawSess.mustChangePassword)) {
-        // Clear legacy local mustChange flag permanently so it never pops up on refresh
         const users = await KX.DB.all('users');
         for (const u of users) {
           if (u.mustChange) { u.mustChange = false; await KX.DB.put('users', u); }
@@ -368,7 +388,6 @@
             phone: phone
           });
         }
-        // Clear mustChange in both localStorage & IndexedDB permanently
         const rawSess = JSON.parse(localStorage.getItem(KX.SESSION_KEY) || 'null');
         if (rawSess) {
           rawSess.mustChangePassword = false;
@@ -383,7 +402,7 @@
         }
 
         if (fullName) document.getElementById('userName').textContent = fullName;
-        UI.toast('✅ تم تحديث بياناتك وتأمين الحساب بنجاح', 'ok');
+        UI.toast('✅ تم تحديث بياناتك وتأمين الحساب بنجاح', 'success');
         m.close();
       } catch (err) {
         UI.toast(err.message || 'تعذر تحديث البيانات', 'error');
@@ -456,7 +475,7 @@
   }
 
   async function subscriptionBanner(tenant) {
-    if (!tenant || !KX.SAAS) return;
+    if (!tenant || !KX.SAAS || !tenant.subscription) return;
     const st = KX.SAAS.status(tenant);
     const box = document.getElementById('subBanner');
     if (!box) return;
@@ -679,4 +698,3 @@
 
   document.addEventListener('DOMContentLoaded', function () { App.boot(); });
 })();
-
