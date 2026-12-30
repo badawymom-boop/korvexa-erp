@@ -13,6 +13,12 @@
       caches.keys().then(function (k) { k.forEach(function (n) { caches.delete(n); }); });
     }
     document.write('<link rel="stylesheet" href="css/korvexa.css?v=' + Date.now() + '">');
+    .topbar { display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 12px !important; padding: 12px 20px !important; flex-wrap: wrap !important; }
+    .tb-actions { display: flex !important; align-items: center !important; gap: 8px !important; flex-wrap: wrap !important; margin-inline-start: auto !important; }
+    .user-pill { display: inline-flex !important; align-items: center !important; gap: 8px !important; padding: 5px 10px !important; border-radius: 12px !important; border: 1.5px solid var(--border) !important; background: var(--card) !important; cursor: pointer !important; }
+    .sb-brand { display: flex !important; align-items: center !important; gap: 10px !important; padding: 14px 16px !important; }
+    .sb-brand img { display: none !important; }
+
   </script>
 
   <style>
