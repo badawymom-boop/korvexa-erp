@@ -129,13 +129,13 @@
     if (btn) btn.textContent = isEn ? 'عربي 🌐' : 'EN 🌐';
 
     const sub = document.getElementById('sbTagline');
-    if (sub) sub.textContent = isEn ? 'Multi-Tenant Cloud ERP' : 'منصة سحابية متعددة المشتركين';
+        if (sub) sub.textContent = isEn ? 'Your Digital Business Partner' : 'شريكك الرقمي لإدارة أعمالك';
 
     const syncSt = document.getElementById('sbSyncStatus');
     if (syncSt) syncSt.textContent = isEn ? 'Cloud Connected' : 'متصل سحابياً';
 
     const topSub = document.getElementById('topSub');
-    if (topSub) topSub.textContent = isEn ? 'Multi-Tenant Cloud ERP System' : 'نظام تخطيط موارد المؤسسات السحابي';
+        if (topSub) topSub.textContent = isEn ? 'Your Digital Business Partner' : 'شريكك الرقمي لإدارة أعمالك';
 
     const lblAcc = document.getElementById('lblAccPrefix');
     if (lblAcc) lblAcc.textContent = isEn ? '🆔 Account:' : '🆔 حساب:';
