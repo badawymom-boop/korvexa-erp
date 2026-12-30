@@ -51,12 +51,10 @@
       { id: 'treasury_transfers', title: 'تحويلات السيولة', titleEn: 'Fund Transfers', icon: '💱' }
     ] },
     { group: 'الحسابات العامة', groupEn: 'Accounting', icon: '📒', items: [
+         { group: 'الحسابات العامة', groupEn: 'Accounting', icon: '📒', items: [
       { id: 'coa', title: 'دليل الحسابات', titleEn: 'Chart of Accounts', icon: '🌳' },
       { id: 'journal', title: 'دفتر اليومية', titleEn: 'Journal Entries', icon: '📒' },
       { id: 'new_journal', title: 'قيد يومية جديد', titleEn: 'New Journal Entry', icon: '✍️' },
-      { id: 'trial_balance', title: 'ميزان المراجعة', titleEn: 'Trial Balance', icon: '⚖️' },
-      { id: 'income_statement', title: 'قائمة الدخل', titleEn: 'Income Statement', icon: '📈' },
-      { id: 'balance_sheet', title: 'الميزانية العمومية', titleEn: 'Balance Sheet', icon: '🏦' },
       { id: 'assets', title: 'الأصول الثابتة', titleEn: 'Fixed Assets', icon: '🏗️' }
     ] },
     { group: 'الموظفون والمرتبات', groupEn: 'HR & Payroll', icon: '👔', items: [
@@ -86,7 +84,10 @@
       { id: 'tax_center', title: 'مركز الضرائب والفوترة', titleEn: 'E-Invoicing & Tax Center', icon: '🏛️' },
       { id: 'ai_assistant', title: 'المساعد الذكي Korvexa AI', titleEn: 'AI Business Assistant', icon: '🤖' }
     ] },
-    { group: 'التقارير (151 تقرير)', groupEn: 'BI Reports (151)', icon: '📊', items: [
+        { group: 'التقارير العامة والقوائم الختامية', groupEn: 'Reports & Statements', icon: '📊', items: [
+      { id: 'trial_balance', title: 'ميزان المراجعة', titleEn: 'Trial Balance', icon: '⚖️' },
+      { id: 'income_statement', title: 'قائمة الدخل (الأرباح والخسائر)', titleEn: 'Income Statement', icon: '📈' },
+      { id: 'balance_sheet', title: 'قائمة المركز المالي (الميزانية)', titleEn: 'Balance Sheet', icon: '🏦' },
       { id: 'reports', title: 'مكتبة التقارير الشاملة (151)', titleEn: 'All 151 BI Reports', icon: '📚' },
       { id: 'sales_analysis', title: 'تقارير المبيعات', titleEn: 'Sales Reports', icon: '🧾' },
       { id: 'top_products', title: 'تقارير مبيعات الأصناف', titleEn: 'Product Sales', icon: '🏅' },
@@ -95,6 +96,7 @@
       { id: 'cash_flow', title: 'تقارير التدفقات النقدية', titleEn: 'Cash Flow Reports', icon: '💵' },
       { id: 'payroll_report', title: 'تقارير المرتبات', titleEn: 'Payroll Reports', icon: '👔' }
     ] },
+
     { group: 'الإعدادات والحساب', groupEn: 'Settings & Account', icon: '⚙️', items: [
       { id: 'settings', title: 'إعدادات المنشأة والفريق', titleEn: 'Company & Team Settings', icon: '⚙️' },
       { id: 'account_info', title: 'معلومات الحساب والباقة', titleEn: 'Account & Quota Info', icon: '🏢' }
