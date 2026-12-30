@@ -1,6 +1,10 @@
 /* ============================================================================
-   Korvexa Cloud ERP v14.0 — Production Double-Entry Accounting Engine
-   Full Replacement: Syncs Chart of Accounts & Journal Entries to PostgreSQL
+   Korvexa Cloud ERP v20.3 — Enterprise Double-Entry Accounting & BI Analytics
+   Full Replacement (Part 1 of 2):
+   - Interactive Analytics Button (📊) in Journal & Chart of Accounts
+   - Smart Row Action Dropdown Menu (•••) with Entry Print, Reverse & Account Ledger
+   - Collapsible Standard Search/Filter/Sort Bar (UI.filterBar) & Numeric Pagination (UI.pagination)
+   - Syncs Chart of Accounts & Journal Entries to PostgreSQL
    ============================================================================ */
 (function () {
   'use strict';
@@ -8,6 +12,7 @@
   const KX = window.KX;
   const Acc = (KX.Acc = {});
   const PAGES = (KX.pages = KX.pages || {});
+  const UI = KX.UI;
 
   /* ============================================================
      ENGINE
@@ -61,7 +66,6 @@
     };
     await KX.DB.put('journal', entry);
 
-    // Sync Journal Entry to PostgreSQL Cloud
     if (KX.Cloud && KX.Cloud.pushJournalEntry) {
       KX.Cloud.pushJournalEntry(entry).catch(function () {});
     }
@@ -148,12 +152,91 @@
     return p;
   };
 
+  /* Helper: Financial BI Analytics Builder */
+  function openFinancialBiModal(accounts, entries) {
+    UI.openAnalytics({
+      title: 'المحاسبة العامة والمركز المالي',
+      getDataset: function (days) {
+        const curStart = new Date(Date.now() - days * 86400000).toISOString().slice(0, 10);
+        const prevStart = new Date(Date.now() - days * 2 * 86400000).toISOString().slice(0, 10);
+
+        const accType = {};
+        const accName = {};
+        accounts.forEach(function (a) { accType[a.code] = a.type; accName[a.code] = a.name; });
+
+        let curRev = 0, prevRev = 0, curExp = 0, prevExp = 0;
+        const bySource = {};
+        const byExpenseAcc = {};
+        const byDay = {};
+
+        entries.forEach(function (e) {
+          if (e.reversed) return;
+          if (e.date >= curStart) {
+            const srcLbl = Acc.SOURCES[e.source] || e.source;
+            const totEntry = KX.sum(e.lines.map(function (l) { return l.debit; }));
+            bySource[srcLbl] = (bySource[srcLbl] || 0) + totEntry;
+
+            const dk = e.date.slice(5);
+            if (!byDay[dk]) byDay[dk] = { rev: 0, exp: 0 };
+
+            e.lines.forEach(function (l) {
+              const t = accType[l.code];
+              if (t === 'إيرادات') {
+                const v = (l.credit - l.debit);
+                curRev += v;
+                byDay[dk].rev += v;
+              } else if (t === 'مصروفات') {
+                const v = (l.debit - l.credit);
+                curExp += v;
+                byDay[dk].exp += v;
+                byExpenseAcc[accName[l.code] || l.code] = (byExpenseAcc[accName[l.code] || l.code] || 0) + v;
+              }
+            });
+          } else if (e.date >= prevStart) {
+            e.lines.forEach(function (l) {
+              const t = accType[l.code];
+              if (t === 'إيرادات') prevRev += (l.credit - l.debit);
+              else if (t === 'مصروفات') prevExp += (l.debit - l.credit);
+            });
+          }
+        });
+
+        const dKeys = Object.keys(byDay).sort().slice(-12);
+        const srcArr = Object.keys(bySource).map(function (k) { return { label: k, val: bySource[k] }; }).sort(function (a, b) { return b.val - a.val; }).slice(0, 7);
+        const expArr = Object.keys(byExpenseAcc).map(function (k) { return { label: k, val: byExpenseAcc[k] }; }).sort(function (a, b) { return b.val - a.val; }).slice(0, 7);
+
+        return {
+          kpis: [
+            { label: 'إجمالي الإيرادات بالفترة', val: curRev, prev: prevRev, color: 'c-green' },
+            { label: 'إجمالي المصروفات بالفترة', val: curExp, prev: prevExp, color: 'c-red' },
+            { label: 'صافي الربح التشغيلي بالفترة', val: curRev - curExp, prev: prevRev - prevExp, color: 'c-cyan' }
+          ],
+          trendTitle: 'الإيرادات اليومية مقابل المصروفات',
+          trendLabels: dKeys.length ? dKeys : [KX.today().slice(5)],
+          trendSeries: [
+            { label: 'الإيرادات', color: '#10b981', data: dKeys.length ? dKeys.map(function (k) { return byDay[k].rev; }) : [curRev] },
+            { label: 'المصروفات', color: '#ef4444', data: dKeys.length ? dKeys.map(function (k) { return byDay[k].exp; }) : [curExp] }
+          ],
+          breakdownTitle: 'حجم القيود حسب المصدر المحاسبي',
+          breakdownItems: srcArr.length ? srcArr : [{ label: 'لا توجد قيود', val: 0 }],
+          sourceTitle: 'أكبر بنود المصروفات',
+          sourceItems: expArr.length ? expArr : [{ label: 'لا توجد مصروفات', val: 0 }],
+          donutTitle: 'توزيع هيكل القيود',
+          donutItems: srcArr.length
+            ? srcArr.map(function (x, i) { return { label: x.label, value: x.val, color: UI.chart.PALETTE[i % UI.chart.PALETTE.length] }; })
+            : [{ label: 'لا توجد بيانات', value: 1, color: '#cbd5e1' }]
+        };
+      }
+    });
+  }
+
   /* ============================================================
-     PAGE: Chart of Accounts
+     PAGE: Chart of Accounts (With 📊 Analytics + ••• Row Menu)
      ============================================================ */
   const TYPE_COLORS = { 'أصول': 'blue', 'خصوم': 'amber', 'حقوق ملكية': 'violet', 'إيرادات': 'green', 'مصروفات': 'red' };
 
   PAGES.coa = async function (root) {
+    const s = await KX.DB.getSettings();
     const accounts = await KX.DB.all('accounts');
     accounts.sort(function (a, b) { return a.code.localeCompare(b.code); });
     const balances = {};
@@ -165,33 +248,116 @@
       });
     });
 
-    root.appendChild(KX.UI.pageHeader('دليل الحسابات (شجرة الحسابات)', '🌳', 'الهيكل المحاسبي الكامل للمنشأة مع الأرصدة الحية', '<button class="btn btn-primary" id="accAdd">+ إضافة حساب</button>'));
+    root.appendChild(UI.pageHeader(
+      'دليل الحسابات (شجرة الحسابات)',
+      '🌳',
+      'الهيكل المحاسبي الكامل للمنشأة مع الأرصدة الحية وكشوف الحسابات',
+      '<div class="flex-row" style="gap:8px;">' +
+        '<button class="btn btn-primary" id="accAdd">+ إضافة حساب</button>' +
+        UI.analyticsBtnHtml('coaAnalyticsBtn') +
+      '</div>'
+    ));
+
+    document.getElementById('coaAnalyticsBtn').onclick = function () {
+      openFinancialBiModal(accounts, entries);
+    };
 
     const byType = KX.groupBy(accounts, function (a) { return a.type; });
     const order = ['أصول', 'خصوم', 'حقوق ملكية', 'إيرادات', 'مصروفات'];
-    const card = KX.UI.el('<div class="card"></div>');
+    const card = UI.el('<div class="card"></div>');
+
+    function viewAccountLedger(acc) {
+      const lines = [];
+      let runBal = 0;
+      const sortedEntries = entries.slice().filter(function (e) { return !e.reversed; }).sort(function (a, b) { return (a.date + a.no).localeCompare(b.date + b.no); });
+      sortedEntries.forEach(function (e) {
+        e.lines.forEach(function (l) {
+          if (l.code === acc.code) {
+            runBal = KX.round2(runBal + (l.debit - l.credit));
+            lines.push({ date: e.date, no: e.no, memo: e.memo, debit: l.debit, credit: l.credit, bal: runBal });
+          }
+        });
+      });
+
+      const bodyHtml = UI.table({
+        columns: [
+          { label: 'التاريخ', key: 'date', fmt: function (v) { return KX.dateAr(v); } },
+          { label: 'رقم القيد', key: 'no', fmt: function (v) { return '<b class="mono">' + KX.esc(v) + '</b>'; } },
+          { label: 'البيان', key: 'memo' },
+          { label: 'مدين', key: 'debit', fmt: function (v) { return v > 0 ? KX.fmt(v) : '—'; }, cls: 'num' },
+          { label: 'دائن', key: 'credit', fmt: function (v) { return v > 0 ? KX.fmt(v) : '—'; }, cls: 'num' },
+          { label: 'الرصيد', key: 'bal', fmt: function (v) { return '<b>' + KX.fmt(Math.abs(v)) + '</b>'; }, cls: 'num' }
+        ],
+        rows: lines,
+        emptyMsg: 'لا توجد قيود مسجلة على هذا الحساب بعد'
+      });
+      const m = UI.modal({ title: '📒 دفتر أستاذ الحساب: ' + acc.code + ' — ' + acc.name, wide: true, body: bodyHtml, footer: true });
+      const printBtn = UI.el('<button class="btn btn-primary">🖨️ طباعة / PDF</button>');
+      printBtn.onclick = function () {
+        UI.printDoc('كشف حساب أستاذ — ' + acc.code + ' ' + acc.name, bodyHtml, { settings: s });
+      };
+      m.foot.appendChild(printBtn);
+    }
+
     order.forEach(function (type) {
       const list = byType[type] || [];
       if (!list.length) return;
-      let html = '<div class="card-title">' + KX.UI.badge(type, TYPE_COLORS[type] || 'gray') + '</div>' +
-        '<div class="table-wrap"><table class="kx-table"><thead><tr><th style="width:130px;">الكود</th><th>اسم الحساب</th><th style="width:120px;">الطبيعة</th><th style="width:150px;" class="num">الرصيد الحالي</th></tr></thead><tbody>';
-      list.forEach(function (a) {
-        const bal = balances[a.code] || 0;
-        const normal = (type === 'أصول' || type === 'مصروفات') ? bal : -bal;
-        html += '<tr><td><b class="mono">' + KX.esc(a.code) + '</b>' + (a.parent ? '<div class="form-hint">فرعي من ' + KX.esc(a.parent) + '</div>' : '') + '</td>' +
-          '<td style="font-weight:700;">' + KX.esc(a.name) + '</td>' +
-          '<td>' + (normal >= 0 ? KX.UI.badge('مدين', 'blue') : KX.UI.badge('دائن', 'amber')) + '</td>' +
-          '<td class="num">' + KX.money(Math.abs(bal)) + '</td></tr>';
+      const secWrap = UI.el('<div style="margin-bottom:18px;"><div class="card-title">' + UI.badge(type, TYPE_COLORS[type] || 'gray') + '</div><div class="sec-tbl"></div></div>');
+      secWrap.querySelector('.sec-tbl').innerHTML = UI.table({
+        columns: [
+          { label: 'الكود', key: 'code', fmt: function (v, a) { return '<b class="mono">' + KX.esc(v) + '</b>' + (a.parent ? '<div class="form-hint">فرعي من ' + KX.esc(a.parent) + '</div>' : ''); } },
+          { label: 'اسم الحساب', key: 'name', fmt: function (v) { return '<b>' + KX.esc(v) + '</b>'; } },
+          {
+            label: 'الطبيعة',
+            fmt: function (v, a) {
+              const bal = balances[a.code] || 0;
+              const normal = (type === 'أصول' || type === 'مصروفات') ? bal : -bal;
+              return normal >= 0 ? UI.badge('مدين', 'blue') : UI.badge('دائن', 'amber');
+            }
+          },
+          {
+            label: 'الرصيد الحالي',
+            cls: 'num',
+            fmt: function (v, a) { return '<b>' + KX.money(Math.abs(balances[a.code] || 0)) + '</b>'; }
+          },
+          {
+            label: 'الإجراءات',
+            cls: 'num',
+            actions: function (a) {
+              return [
+                { icon: '📒', label: 'كشف حركة الحساب (دفتر الأستاذ)', onClick: function () { viewAccountLedger(a); } },
+                {
+                  icon: '✏️',
+                  label: 'تعديل اسم الحساب',
+                  onClick: async function () {
+                    await UI.formModal({
+                      title: 'تعديل اسم الحساب: ' + a.code,
+                      fields: [{ name: 'name', label: 'اسم الحساب', type: 'text', value: a.name, required: true }],
+                      submitLabel: 'حفظ',
+                      onSubmit: async function (v) {
+                        a.name = v.name.trim();
+                        await KX.DB.put('accounts', a);
+                        UI.toast('✅ تم تحديث اسم الحساب', 'success');
+                        KX.App.refresh();
+                      }
+                    });
+                  }
+                }
+              ];
+            }
+          }
+        ],
+        rows: list,
+        emptyMsg: ''
       });
-      html += '</tbody></table></div>';
-      card.appendChild(KX.UI.el(html));
+      card.appendChild(secWrap);
     });
     root.appendChild(card);
 
     document.getElementById('accAdd').onclick = async function () {
       const typeOpts = order.map(function (t) { return { value: t, label: t }; });
       const typeMap = { 'أصول': 'asset', 'خصوم': 'liability', 'حقوق ملكية': 'equity', 'إيرادات': 'revenue', 'مصروفات': 'expense' };
-      await KX.UI.formModal({
+      await UI.formModal({
         title: 'إضافة حساب جديد',
         fields: [
           { name: 'code', label: 'كود الحساب', type: 'text', required: true, hint: 'مثال: 1103 أو 1103-02 للحسابات الفرعية' },
@@ -212,21 +378,21 @@
             }, 'tenant_id,code');
           }
           await KX.DB.audit('account_create', 'إضافة حساب ' + code + ' — ' + name);
-          KX.UI.toast('تم إضافة الحساب ومزامنته سحابياً', 'success');
+          UI.toast('تم إضافة الحساب ومزامنته سحابياً', 'success');
           KX.App.navigate('coa');
         }
       });
     };
   };
   /* ============================================================
-     PAGE: Journal list + entry viewer
+     PAGE: Journal list + entry viewer (With 📊 + ••• + FilterBar + Pager)
      ============================================================ */
   Acc.viewEntry = function (entry, settings) {
     let html = '<div class="meta" style="margin-bottom:10px;">' +
       '<span>القيد: <b class="mono">' + KX.esc(entry.no) + '</b></span><span>التاريخ: <b>' + KX.dateAr(entry.date) + '</b></span>' +
       '<span>المصدر: <b>' + KX.esc(KX.Acc.SOURCES[entry.source] || entry.source) + '</b></span>' +
       (entry.ref ? '<span>المرجع: <b class="mono">' + KX.esc(entry.ref) + '</b></span>' : '') +
-      (entry.reversed ? '<span>' + KX.UI.badge('معكوس', 'red') + '</span>' : '') + '</div>' +
+      (entry.reversed ? '<span>' + UI.badge('معكوس', 'red') + '</span>' : '') + '</div>' +
       (entry.memo ? '<p style="font-weight:700;margin-bottom:10px;">📌 ' + KX.esc(entry.memo) + '</p>' : '') +
       '<table class="kx-table"><thead><tr><th>الحساب</th><th style="width:130px;" class="num">مدين</th><th style="width:130px;" class="num">دائن</th></tr></thead><tbody>';
     entry.lines.forEach(function (l) {
@@ -237,15 +403,23 @@
     const totC = KX.sum(entry.lines.map(function (l) { return l.credit; }));
     html += '</tbody><tfoot><tr><td>الإجمالي</td><td class="num">' + KX.fmt(totD) + '</td><td class="num">' + KX.fmt(totC) + '</td></tr></tfoot></table>' +
       '<div class="form-hint">أُنشئ بواسطة: ' + KX.esc(entry.createdBy || '-') + ' في ' + KX.dateTimeAr(entry.createdAt) + '</div>';
-    const m = KX.UI.modal({ title: '📋 تفاصيل القيد اليومي', wide: true, body: html, footer: true });
+    const m = UI.modal({ title: '📋 تفاصيل القيد اليومي', wide: true, body: html, footer: true });
+
+    const printBtn = UI.el('<button class="btn btn-primary">🖨️ طباعة / PDF</button>');
+    printBtn.onclick = async function () {
+      const s = settings || (await KX.DB.getSettings());
+      UI.printDoc('قيد يومية — ' + entry.no, html, { settings: s });
+    };
+    m.foot.appendChild(printBtn);
+
     if (!entry.reversed && KX.can('journal')) {
-      const btn = KX.UI.el('<button class="btn btn-danger-soft">↩️ إنشاء قيد عكسي</button>');
+      const btn = UI.el('<button class="btn btn-danger-soft">↩️ إنشاء قيد عكسي</button>');
       btn.onclick = async function () {
         m.close();
-        const ok = await KX.UI.confirm('سيتم إنشاء قيد عكسي لهذا القيد وإلغاء أثره. متابعة؟');
+        const ok = await UI.confirm('سيتم إنشاء قيد عكسي لهذا القيد وإلغاء أثره. متابعة؟');
         if (!ok) return;
         await KX.Acc.reverse(entry.id);
-        KX.UI.toast('تم إنشاء القيد العكسي', 'success');
+        UI.toast('تم إنشاء القيد العكسي', 'success');
         KX.App.navigate('journal');
       };
       m.foot.appendChild(btn);
@@ -253,78 +427,117 @@
   };
 
   PAGES.journal = async function (root) {
+    const s = await KX.DB.getSettings();
+    const accounts = await KX.DB.all('accounts');
     const entries = await KX.DB.all('journal');
     entries.sort(function (a, b) { return (b.date + b.no).localeCompare(a.date + a.no); });
-    root.appendChild(KX.UI.pageHeader('دفتر اليومية العامة', '📒', 'جميع القيود المرحلة — لا يمكن تعديل قيد مرحل، فقط عكسه',
-      '<button class="btn btn-primary" id="jrNew">+ قيد جديد</button>'));
 
-    const card = KX.UI.el('<div class="card"><div class="filters">' +
-      '<div class="form-group"><label>من تاريخ</label><input type="date" class="form-control" id="fFrom"></div>' +
-      '<div class="form-group"><label>إلى تاريخ</label><input type="date" class="form-control" id="fTo"></div>' +
-      '<div class="form-group"><label>المصدر</label><select class="form-control" id="fSrc"><option value="">الكل</option>' +
-      Object.keys(Acc.SOURCES).map(function (k) { return '<option value="' + k + '">' + KX.esc(Acc.SOURCES[k]) + '</option>'; }).join('') +
-      '</select></div>' +
-      '<div class="form-group" style="min-width:180px;"><label>بحث</label><input class="form-control" id="fText" placeholder="رقم / مرجع / بيان"></div>' +
-      '</div><div id="jrTable"></div></div>');
+    root.appendChild(UI.pageHeader(
+      'دفتر اليومية العامة',
+      '📒',
+      'جميع القيود المرحلة — لا يمكن تعديل قيد مرحل، فقط عكسه',
+      '<div class="flex-row" style="gap:8px;">' +
+        '<button class="btn btn-primary" id="jrNew">+ قيد جديد</button>' +
+        UI.analyticsBtnHtml('jrAnalyticsBtn') +
+      '</div>'
+    ));
+
+    document.getElementById('jrAnalyticsBtn').onclick = function () {
+      openFinancialBiModal(accounts, entries);
+    };
+
+    let curPage = 1;
+    const pageSize = 20;
+    let fState = { q: '', src: '', from: '', to: '', sort: 'date_desc' };
+
+    const fb = UI.filterBar({
+      searchPlaceholder: 'بحث برقم القيد أو المرجع أو البيان…',
+      expanded: false,
+      sortOptions: [
+        { value: 'date_desc', label: 'الأحدث أولاً' },
+        { value: 'date_asc', label: 'الأقدم أولاً' }
+      ],
+      filters: [
+        { name: 'src', label: 'المصدر', type: 'select', options: [{ value: '', label: 'الكل' }].concat(Object.keys(Acc.SOURCES).map(function (k) { return { value: k, label: Acc.SOURCES[k] }; })) },
+        { name: 'from', label: 'من تاريخ', type: 'date' },
+        { name: 'to', label: 'إلى تاريخ', type: 'date' }
+      ],
+      onFilter: function (st) { fState = st; curPage = 1; render(); },
+      onReset: function (st) { fState = st; curPage = 1; render(); }
+    });
+    root.appendChild(fb.el);
+
+    const card = UI.el('<div class="card"><div id="jrTable"></div><div id="jrPager"></div></div>');
     root.appendChild(card);
 
     function render() {
-      const from = document.getElementById('fFrom').value, to = document.getElementById('fTo').value;
-      const src = document.getElementById('fSrc').value;
-      const q = (document.getElementById('fText').value || '').trim().toLowerCase();
-      const rows = entries.filter(function (e) {
-        if (from && e.date < from) return false;
-        if (to && e.date > to) return false;
-        if (src && e.source !== src) return false;
-        if (q && !(e.no + ' ' + (e.ref || '') + ' ' + e.memo).toLowerCase().includes(q)) return false;
+      let rows = entries.filter(function (e) {
+        if (fState.from && e.date < fState.from) return false;
+        if (fState.to && e.date > fState.to) return false;
+        if (fState.src && e.source !== fState.src) return false;
+        if (fState.q && !(e.no + ' ' + (e.ref || '') + ' ' + e.memo).toLowerCase().includes(fState.q)) return false;
         return true;
-      }).slice(0, 300);
-      document.getElementById('jrTable').innerHTML = KX.UI.table({
+      });
+      if (fState.sort === 'date_asc') rows = rows.slice().reverse();
+
+      const slice = rows.slice((curPage - 1) * pageSize, curPage * pageSize);
+
+      document.getElementById('jrTable').innerHTML = UI.table({
         columns: [
           { label: 'رقم القيد', key: 'no', fmt: function (v) { return '<b class="mono">' + KX.esc(v) + '</b>'; } },
           { label: 'التاريخ', key: 'date', fmt: function (v) { return KX.dateAr(v); } },
           { label: 'البيان', key: 'memo', fmt: function (v, r) { return KX.esc(v || '-') + '<div class="form-hint">' + KX.esc(Acc.SOURCES[r.source] || r.source) + (r.ref ? ' — ' + KX.esc(r.ref) : '') + '</div>'; } },
           { label: 'الحسابات', fmt: function (v, r) { return r.lines.map(function (l) { return '<span class="badge gray mono" style="margin:1px;">' + KX.esc(l.code) + '</span>'; }).join(' '); } },
           { label: 'القيمة', fmt: function (v, r) { return '<b class="num">' + KX.money(KX.sum(r.lines.map(function (l) { return l.debit; }))) + '</b>'; }, cls: 'num' },
-          { label: 'الحالة', fmt: function (v, r) { return r.reversed ? KX.UI.badge('معكوس', 'red') : KX.UI.badge('مرحّل', 'green'); } },
-          { label: 'إجراء', fmt: function (v, r) { return '<button class="btn btn-outline btn-sm" data-view="' + r.id + '">👁️ عرض</button>'; } }
+          { label: 'الحالة', fmt: function (v, r) { return r.reversed ? UI.badge('معكوس', 'red') : UI.badge('مرحّل', 'green'); } },
+          {
+            label: 'الإجراءات',
+            cls: 'num',
+            actions: function (r) {
+              const items = [
+                { icon: '👁️', label: 'عرض وطباعة القيد', onClick: function () { Acc.viewEntry(r, s); } }
+              ];
+              if (!r.reversed && KX.can('journal')) {
+                items.push({ divider: true });
+                items.push({
+                  icon: '↩️',
+                  label: 'إنشاء قيد عكسي',
+                  danger: true,
+                  onClick: async function () {
+                    const ok = await UI.confirm('سيتم إنشاء قيد عكسي لهذا القيد وإلغاء أثره. متابعة؟');
+                    if (!ok) return;
+                    await KX.Acc.reverse(r.id);
+                    UI.toast('تم إنشاء القيد العكسي', 'success');
+                    KX.App.navigate('journal');
+                  }
+                });
+              }
+              return items;
+            }
+          }
         ],
-        rows: rows,
+        rows: slice,
         emptyMsg: 'لا توجد قيود مطابقة',
-        onRow: function (r) { KX.App.navigate('journal_detail', r.id); }
+        onRow: function (r) { Acc.viewEntry(r, s); }
       });
-      document.querySelectorAll('#jrTable [data-view]').forEach(function (b) {
-        b.onclick = function () {
-          const e = entries.find(function (x) { return x.id === b.getAttribute('data-view'); });
-          if (e) Acc.viewEntry(e);
-        };
-      });
-    }
-    ['fFrom', 'fTo', 'fSrc', 'fText'].forEach(function (id) {
-      const el = document.getElementById(id);
-      el.oninput = render; el.onchange = render;
-    });
-    render();
-    root.appendChild(KX.UI.reportBar(
-      function () {
-        KX.UI.csv('journal', ['رقم القيد', 'التاريخ', 'المصدر', 'المرجع', 'البيان', 'القيمة', 'الحالة'],
-          entries.map(function (e) { return [e.no, e.date, Acc.SOURCES[e.source] || e.source, e.ref || '', e.memo || '', KX.sum(e.lines.map(function (l) { return l.debit; })), e.reversed ? 'معكوس' : 'مرحّل']; }));
-      },
-      null
-    ));
 
+      const ph = document.getElementById('jrPager');
+      ph.innerHTML = '';
+      ph.appendChild(UI.pagination({ total: rows.length, pageSize: pageSize, page: curPage, onPage: function (p) { curPage = p; render(); } }));
+    }
+    render();
     document.getElementById('jrNew').onclick = function () { KX.App.navigate('new_journal'); };
   };
 
   /* ============================================================
-     PAGE: New manual journal (dynamic balanced lines)
+     PAGE: New manual journal
      ============================================================ */
   PAGES.new_journal = async function (root) {
     const accounts = await KX.DB.all('accounts');
     accounts.sort(function (a, b) { return a.code.localeCompare(b.code); });
-    root.appendChild(KX.UI.pageHeader('إنشاء قيد يومية يدوي', '✍️', 'أدخل سطور المدين والدائن — لا يُقبل الحفظ إلا إذا كان القيد متوازناً'));
+    root.appendChild(UI.pageHeader('إنشاء قيد يومية يدوي', '✍️', 'أدخل سطور المدين والدائن — لا يُقبل الحفظ إلا إذا كان القيد متوازناً'));
 
-    const card = KX.UI.el('<div class="card">' +
+    const card = UI.el('<div class="card">' +
       '<div class="form-grid" style="margin-bottom:14px;">' +
       '<div class="form-group"><label>التاريخ *</label><input type="date" class="form-control" id="jrDate" value="' + KX.today() + '"></div>' +
       '<div class="form-group"><label>المرجع</label><input class="form-control" id="jrRef" placeholder="رقم مستند / إشارة"></div>' +
@@ -368,7 +581,6 @@
     }
     lineRow();
     document.getElementById('jrAddLine').onclick = lineRow;
-
     document.getElementById('jrCancel').onclick = function () { KX.App.navigate('journal'); };
     document.getElementById('jrSave').onclick = async function () {
       const lines = [];
@@ -377,7 +589,7 @@
         if (!code) return;
         lines.push({ code: code, debit: Number(tr.querySelector('.lD').value || 0), credit: Number(tr.querySelector('.lC').value || 0) });
       });
-      if (!lines.length) { KX.UI.toast('أضف سطراً واحداً على الأقل بحساب صحيح', 'warn'); return; }
+      if (!lines.length) { UI.toast('أضف سطراً واحداً على الأقل بحساب صحيح', 'warn'); return; }
       try {
         const entry = await Acc.post({
           date: document.getElementById('jrDate').value || KX.today(),
@@ -387,14 +599,14 @@
           lines: lines
         });
         await KX.DB.audit('journal_post', 'قيد يدوي ' + entry.no);
-        KX.UI.toast('تم ترحيل القيد ' + entry.no, 'success');
+        UI.toast('تم ترحيل القيد ' + entry.no, 'success');
         KX.App.navigate('journal');
-      } catch (e) { KX.UI.toast(e.message, 'error'); }
+      } catch (e) { UI.toast(e.message, 'error'); }
     };
   };
 
   /* ============================================================
-     Financial statements
+     Financial statements (With Print + PDF Dropdown)
      ============================================================ */
   async function netBalances(toDate) {
     const entries = await KX.DB.all('journal');
@@ -408,9 +620,10 @@
   }
 
   PAGES.trial_balance = async function (root) {
+    const s = await KX.DB.getSettings();
     const accounts = await KX.DB.all('accounts');
     const bal = await netBalances();
-    root.appendChild(KX.UI.pageHeader('ميزان المراجعة', '⚖️', 'أرصدة جميع الحسابات مدين/دائن — يجب أن يتساوى الإجماليان'));
+    root.appendChild(UI.pageHeader('ميزان المراجعة', '⚖️', 'أرصدة جميع الحسابات مدين/دائن — يجب أن يتساوى الإجماليان', '<div id="tbTopAct"></div>'));
 
     let rowsHtml = '', totD = 0, totC = 0;
     accounts.sort(function (a, b) { return a.code.localeCompare(b.code); });
@@ -419,45 +632,24 @@
       if (!b) return;
       const d = b > 0 ? b : 0, c = b < 0 ? -b : 0;
       totD += d; totC += c;
-      rowsHtml += '<tr><td><b class="mono">' + KX.esc(a.code) + '</b></td><td style="font-weight:700;">' + KX.esc(a.name) + '</td><td>' + KX.UI.badge(a.type, TYPE_COLORS[a.type]) + '</td><td class="num">' + (d ? KX.fmt(d) : '—') + '</td><td class="num">' + (c ? KX.fmt(c) : '—') + '</td></tr>';
+      rowsHtml += '<tr><td><b class="mono">' + KX.esc(a.code) + '</b></td><td style="font-weight:700;">' + KX.esc(a.name) + '</td><td>' + UI.badge(a.type, TYPE_COLORS[a.type]) + '</td><td class="num">' + (d ? KX.fmt(d) : '—') + '</td><td class="num">' + (c ? KX.fmt(c) : '—') + '</td></tr>';
     });
     totD = KX.round2(totD); totC = KX.round2(totC);
     const okMsg = Math.abs(totD - totC) < 0.01
       ? '<span class="badge green">✅ الميزان متوازن</span>'
       : '<span class="badge red">⛔ اختلال في الميزان بمقدار ' + KX.fmt(Math.abs(totD - totC)) + '</span>';
 
-    const card = KX.UI.el('<div class="card">' + okMsg + KX.UI.table({
-      columns: [
-        { label: 'الكود', key: 'code' }, { label: 'الحساب', key: 'name' }, { label: 'التصنيف' },
-        { label: 'مدين', cls: 'num' }, { label: 'دائن', cls: 'num' }
-      ],
-      rows: [], emptyMsg: ''
-    }) + '<div style="margin-top:12px;" id="tbActions"></div></div>');
-    const wrap = card.querySelector('.table-wrap');
-    wrap.innerHTML = '<table class="kx-table"><thead><tr><th style="width:110px;">الكود</th><th>اسم الحساب</th><th style="width:110px;">التصنيف</th><th style="width:140px;" class="num">مدين</th><th style="width:140px;" class="num">دائن</th></tr></thead><tbody>' +
+    const tblHtml = '<table class="kx-table"><thead><tr><th style="width:110px;">الكود</th><th>اسم الحساب</th><th style="width:110px;">التصنيف</th><th style="width:140px;" class="num">مدين</th><th style="width:140px;" class="num">دائن</th></tr></thead><tbody>' +
       rowsHtml + '</tbody><tfoot><tr><td colspan="3">الإجمالي</td><td class="num">' + KX.fmt(totD) + '</td><td class="num">' + KX.fmt(totC) + '</td></tr></tfoot></table>';
-    root.appendChild(card);
 
-    const s = await KX.DB.getSettings();
-    const act = KX.UI.reportBar(
-      function () {
-        KX.UI.csv('trial_balance', ['الكود', 'الحساب', 'التصنيف', 'مدين', 'دائن'], accounts.filter(function (a) { return bal[a.code]; }).map(function (a) {
-          const b = bal[a.code];
-          return [a.code, a.name, a.type, b > 0 ? b : 0, b < 0 ? -b : 0];
-        }));
-      },
-      function () {
-        KX.UI.printDoc('ميزان المراجعة', '<table><thead><tr><th>الكود</th><th>الحساب</th><th>مدين</th><th>دائن</th></tr></thead><tbody>' +
-          accounts.filter(function (a) { return bal[a.code]; }).map(function (a) {
-            const b = bal[a.code];
-            return '<tr><td>' + a.code + '</td><td>' + KX.esc(a.name) + '</td><td>' + (b > 0 ? KX.fmt(b) : '—') + '</td><td>' + (b < 0 ? KX.fmt(-b) : '—') + '</td></tr>';
-          }).join('') + '</tbody><tfoot><tr><td colspan="2">الإجمالي</td><td>' + KX.fmt(totD) + '</td><td>' + KX.fmt(totC) + '</td></tr></tfoot></table>', { settings: s });
-      }
-    );
-    card.querySelector('#tbActions').appendChild(act);
+    root.appendChild(UI.el('<div class="card"><div style="margin-bottom:10px;">' + okMsg + '</div><div class="table-wrap">' + tblHtml + '</div></div>'));
+
+    const doPrint = function () { UI.printDoc('ميزان المراجعة', tblHtml, { settings: s }); };
+    document.getElementById('tbTopAct').appendChild(UI.createPrintMenuBtn(doPrint, doPrint));
   };
 
   PAGES.income_statement = async function (root) {
+    const s = await KX.DB.getSettings();
     const accounts = await KX.DB.all('accounts');
     const bal = await netBalances();
     const get = function (code) { return bal[code] || 0; };
@@ -467,7 +659,7 @@
     const totExp = KX.round2(KX.sum(expenses.map(function (a) { return get(a.code); })));
     const profit = KX.round2(totRev - totExp);
 
-    root.appendChild(KX.UI.pageHeader('قائمة الدخل (الأداء المالي)', '📈', 'الإيرادات ناقص المصروفات = صافي الربح أو الخسارة'));
+    root.appendChild(UI.pageHeader('قائمة الدخل (الأداء المالي)', '📈', 'الإيرادات ناقص المصروفات = صافي الربح أو الخسارة', '<div id="isTopAct"></div>'));
 
     function section(title, list, fn) {
       let html = '<div class="card-title">' + title + '</div><div class="table-wrap"><table class="kx-table"><thead><tr><th>الحساب</th><th style="width:160px;" class="num">القيمة</th></tr></thead><tbody>';
@@ -479,28 +671,28 @@
       html += '</tbody></table></div>';
       return html;
     }
-    const card = KX.UI.el('<div class="card">' +
+    const card = UI.el('<div class="card">' +
       section('الإيرادات', revenues, function (a) { return -get(a.code); }) +
       '<div style="text-align:start;font-weight:800;margin:8px 0;">إجمالي الإيرادات: <span class="text-green">' + KX.money(totRev) + '</span></div>' +
       section('المصروفات', expenses, function (a) { return get(a.code); }) +
       '<div style="font-weight:800;margin:8px 0;">إجمالي المصروفات: <span class="text-red">' + KX.money(totExp) + '</span></div>' +
-      '<div class="stat-card ' + (profit >= 0 ? 'c-green' : 'c-red') + '" style="max-width:380px;"><div class="s-label">صافي ' + (profit >= 0 ? 'الربح' : 'الخسارة') + '</div><div class="s-value">' + KX.money(Math.abs(profit)) + '</div><div class="s-hint">' + (profit >= 0 ? 'أداء مربح' : 'أداء خاسر — راجع هيكل التكاليف') + '</div></div>' +
-      '<div style="margin-top:12px;" id="isActions"></div></div>');
+      '<div class="stat-card ' + (profit >= 0 ? 'c-green' : 'c-red') + '" style="max-width:380px;"><div class="s-label">صافي ' + (profit >= 0 ? 'الربح' : 'الخسارة') + '</div><div class="s-value">' + KX.money(Math.abs(profit)) + '</div></div></div>');
     root.appendChild(card);
 
-    const s = await KX.DB.getSettings();
-    card.querySelector('#isActions').appendChild(KX.UI.reportBar(null, function () {
-      KX.UI.printDoc('قائمة الدخل', '<table><thead><tr><th>البند</th><th>القيمة</th></tr></thead><tbody>' +
+    const doPrint = function () {
+      UI.printDoc('قائمة الدخل', '<table><thead><tr><th>البند</th><th>القيمة</th></tr></thead><tbody>' +
         revenues.map(function (a) { return '<tr><td>' + KX.esc(a.name) + '</td><td>' + KX.fmt(-get(a.code)) + '</td></tr>'; }).join('') +
         '<tr><td><b>إجمالي الإيرادات</b></td><td><b>' + KX.fmt(totRev) + '</b></td></tr>' +
         expenses.map(function (a) { return '<tr><td>' + KX.esc(a.name) + '</td><td>' + KX.fmt(get(a.code)) + '</td></tr>'; }).join('') +
         '<tr><td><b>إجمالي المصروفات</b></td><td><b>' + KX.fmt(totExp) + '</b></td></tr>' +
         '<tr><td class="grand">' + (profit >= 0 ? 'صافي الربح' : 'صافي الخسارة') + '</td><td class="grand">' + KX.fmt(Math.abs(profit)) + '</td></tr>' +
         '</tbody></table>', { settings: s });
-    }));
+    };
+    document.getElementById('isTopAct').appendChild(UI.createPrintMenuBtn(doPrint, doPrint));
   };
 
   PAGES.balance_sheet = async function (root) {
+    const s = await KX.DB.getSettings();
     const accounts = await KX.DB.all('accounts');
     const bal = await netBalances();
     const get = function (code) { return bal[code] || 0; };
@@ -518,7 +710,7 @@
     profit = KX.round2(profit);
     const right = KX.round2(totLiab + totEquity + profit);
 
-    root.appendChild(KX.UI.pageHeader('الميزانية العمومية (المركز المالي)', '🏦', 'الأصول = الخصوم + حقوق الملكية + أرباح الفترة'));
+    root.appendChild(UI.pageHeader('الميزانية العمومية (المركز المالي)', '🏦', 'الأصول = الخصوم + حقوق الملكية + أرباح الفترة', '<div id="bsTopAct"></div>'));
 
     function side(title, list, fn) {
       let html = '<div class="card"><div class="card-title">' + title + '</div><div class="table-wrap"><table class="kx-table"><thead><tr><th>الحساب</th><th style="width:160px;" class="num">الرصيد</th></tr></thead><tbody>';
@@ -540,9 +732,12 @@
     const okMsg = Math.abs(totAssets - right) < 0.01
       ? '<span class="badge green">✅ الميزانية متوازنة</span>'
       : '<span class="badge amber">⚖️ فرق: ' + KX.fmt(Math.abs(totAssets - right)) + ' ' + KX.currency() + '</span>';
-    root.appendChild(KX.UI.el('<div style="margin-bottom:12px;">' + okMsg + '</div>'));
+    root.appendChild(UI.el('<div style="margin-bottom:12px;">' + okMsg + '</div>'));
     const grid = KX.UI.el('<div class="grid-2">' + left + rightHtml + '</div>');
     root.appendChild(grid);
+
+    const doPrint = function () { UI.printDoc('الميزانية العمومية', grid.innerHTML, { settings: s }); };
+    document.getElementById('bsTopAct').appendChild(UI.createPrintMenuBtn(doPrint, doPrint));
   };
 
   Acc.TYPE_COLORS = TYPE_COLORS;
