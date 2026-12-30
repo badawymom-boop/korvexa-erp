@@ -1,4 +1,4 @@
-/* Korvexa Cloud ERP v21.1 — Unified Application Shell & Complete User Menu (Part 1 of 2) */
+/* Korvexa Cloud ERP v23.0 — Unified Application Shell & Complete Navigation (Part 1 of 2) */
 (function () {
   'use strict';
 
@@ -38,6 +38,7 @@
     ] },
     { group: 'المالية والخزينة', groupEn: 'Treasury & Cash', icon: '💰', items: [
       { id: 'treasuries', title: 'الخزائن والبنوك', titleEn: 'Treasuries & Banks', icon: '🏦' },
+      { id: 'payment_methods', title: 'وسائل الدفع الديناميكية', titleEn: 'Payment Methods', icon: '💳' },
       { id: 'vouchers', title: 'سندات القبض والصرف', titleEn: 'Payment Vouchers', icon: '🧾' },
       { id: 'checks', title: 'دورة الشيكات', titleEn: 'Checks Lifecycle', icon: '📑' },
       { id: 'expenses', title: 'المصروفات', titleEn: 'Expenses', icon: '💸' },
@@ -45,12 +46,14 @@
     ] },
     { group: 'الحسابات العامة', groupEn: 'Accounting', icon: '📒', items: [
       { id: 'coa', title: 'دليل الحسابات', titleEn: 'Chart of Accounts', icon: '🌳' },
+      { id: 'acc_mapping', title: 'توجيه الحسابات الافتراضية', titleEn: 'Accounting Mapping', icon: '🧭' },
       { id: 'journal', title: 'دفتر اليومية', titleEn: 'Journal Entries', icon: '📒' },
       { id: 'new_journal', title: 'قيد يومية جديد', titleEn: 'New Journal Entry', icon: '✍️' },
       { id: 'assets', title: 'الأصول الثابتة', titleEn: 'Fixed Assets', icon: '🏗️' }
     ] },
     { group: 'الموظفون والمرتبات', groupEn: 'HR & Payroll', icon: '👔', items: [
       { id: 'employees', title: 'سجل الموظفين', titleEn: 'Employees', icon: '👔' },
+      { id: 'hr_org_gps', title: 'الهيكل التنظيمي والحضور الجغرافي', titleEn: 'Org Tree & GPS Attendance', icon: '📍' },
       { id: 'bfp_devices', title: 'أجهزة البصمة', titleEn: 'Biometric Devices', icon: '📟' },
       { id: 'bfp_punch', title: 'كشك البصمة', titleEn: 'Attendance Kiosk', icon: '🖐️' },
       { id: 'bfp_sheet', title: 'كشف البصمة الشهري', titleEn: 'Monthly Attendance', icon: '📋' },
@@ -87,7 +90,8 @@
       { id: 'trial_balance', title: 'ميزان المراجعة', titleEn: 'Trial Balance', icon: '⚖️' },
       { id: 'income_statement', title: 'قائمة الدخل (الأرباح والخسائر)', titleEn: 'Income Statement', icon: '📈' },
       { id: 'balance_sheet', title: 'قائمة المركز المالي (الميزانية)', titleEn: 'Balance Sheet', icon: '🏦' },
-      { id: 'reports', title: 'مكتبة التقارير الشاملة (151)', titleEn: 'All 151 BI Reports', icon: '📚' },
+      { id: 'custom_reports', title: 'مولد التقارير الذكي والمنشئ البصري', titleEn: 'Smart & Visual Report Builder', icon: '🤖' },
+      { id: 'reports', title: 'مكتبة التقارير الشاملة', titleEn: 'All BI Reports', icon: '📚' },
       { id: 'sales_analysis', title: 'تقارير المبيعات', titleEn: 'Sales Reports', icon: '🧾' },
       { id: 'top_products', title: 'تقارير مبيعات الأصناف', titleEn: 'Product Sales', icon: '🏅' },
       { id: 'stock_valuation', title: 'تقارير تقييم المخزون', titleEn: 'Stock Valuation', icon: '📦' },
@@ -97,6 +101,7 @@
     ] },
     { group: 'الإعدادات والحساب', groupEn: 'Settings & Account', icon: '⚙️', items: [
       { id: 'settings', title: 'إعدادات المنشأة والفريق', titleEn: 'Company & Team Settings', icon: '⚙️' },
+      { id: 'print_templates', title: 'استوديو قوالب الطباعة', titleEn: 'Print Templates Studio', icon: '🖨️' },
       { id: 'account_info', title: 'معلومات الحساب والباقة', titleEn: 'Account & Quota Info', icon: '🏢' }
     ] }
   ];
@@ -129,13 +134,13 @@
     if (btn) btn.textContent = isEn ? 'عربي 🌐' : 'EN 🌐';
 
     const sub = document.getElementById('sbTagline');
-        if (sub) sub.textContent = isEn ? 'Your Digital Business Partner' : 'شريكك الرقمي لإدارة أعمالك';
+    if (sub) sub.textContent = isEn ? 'Your Digital Business Partner' : 'شريكك الرقمي لإدارة أعمالك';
 
     const syncSt = document.getElementById('sbSyncStatus');
     if (syncSt) syncSt.textContent = isEn ? 'Cloud Connected' : 'متصل سحابياً';
 
     const topSub = document.getElementById('topSub');
-        if (topSub) topSub.textContent = isEn ? 'Your Digital Business Partner' : 'شريكك الرقمي لإدارة أعمالك';
+    if (topSub) topSub.textContent = isEn ? 'Your Digital Business Partner' : 'شريكك الرقمي لإدارة أعمالك';
 
     const lblAcc = document.getElementById('lblAccPrefix');
     if (lblAcc) lblAcc.textContent = isEn ? '🆔 Account:' : '🆔 حساب:';
@@ -171,7 +176,7 @@
     if (mOut) mOut.textContent = isEn ? '🚪 Sign Out' : '🚪 تسجيل الخروج';
   }
   /* ============================================================
-     Part 2 of 2: Modals, User Menu, Support Ticker, Boot & Dashboard
+     Part 2 of 2: Modals, User Menu, Unified Support PIN, Boot & Dashboard
      ============================================================ */
   App.openUpgradeModal = function () {
     const isEn = getAppLang() === 'en';
@@ -185,10 +190,10 @@
       return '<div style="border:1.5px solid ' + (isCurrent ? '#10b981' : 'var(--border)') + ';border-radius:12px;padding:14px;background:var(--card);">' +
         '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">' +
           '<b style="font-size:1rem;">' + KX.esc(p.name) + '</b>' +
-          (isCurrent ? '<span class="badge green">باقتك الحالية</span>' : '<span class="badge blue">' + p.users + ' مستخدم</span>') +
+          (isCurrent ? '<span class="badge green">باقتك الحالية</span>' : '<span class="badge blue">1 مستخدم أساسي + إضافي</span>') +
         '</div>' +
         '<div style="font-size:1.35rem;font-weight:900;color:var(--primary);margin-bottom:8px;">$' + KX.fmt(p.monthlyUSD) + ' <small style="font-size:.75rem;color:var(--muted);">/ شهرياً</small></div>' +
-        '<div class="form-hint" style="margin-bottom:10px;">فروع: ' + p.branches + ' • فواتير/شهر: ' + KX.num(p.invoicesPerMonth) + '</div>' +
+        '<div class="form-hint" style="margin-bottom:10px;">فروع: ' + p.branches + ' • فواتير وخزائن: غير محدود</div>' +
         '<button type="button" class="btn ' + (isCurrent ? 'btn-green' : 'btn-primary') + ' btn-sm" style="width:100%;" data-req-plan="' + p.id + '" data-plan-name="' + KX.esc(p.name) + '">' +
           (isCurrent ? '🔄 طلب تجديد الباقة' : '🚀 طلب الترقية لهذه الباقة') +
         '</button>' +
@@ -213,6 +218,14 @@
         const pName = btn.getAttribute('data-plan-name');
         const note = (document.getElementById('upgNote') || {}).value || '';
         await KX.DB.audit('subscription_request', 'طلب باقة: ' + pName + ' — ' + note);
+        if (KX.PlatformPro && KX.PlatformPro.addPipelineLead) {
+          await KX.PlatformPro.addPipelineLead({
+            company: document.getElementById('topCompany').textContent || 'منشأة',
+            phone: '',
+            sector: 'ترقية / تجديد',
+            plan: pName + ' (' + note + ')'
+          });
+        }
         UI.toast('✅ تم تسجيل طلبك (' + pName + ') بنجاح! سيتواصل معك فريق المبيعات لتفعيل الاشتراك وإصدار الفاتورة.', 'success');
         m.close();
       };
@@ -298,9 +311,13 @@
     const accEl = document.getElementById('topAccountNo');
     if (accEl) accEl.textContent = accNo;
 
-    function computeSlotPin() {
+    function getUnifiedPin() {
+      if (KX.getSupportPinData) {
+        const d = KX.getSupportPinData(accNo);
+        return { code: d.pin, timer: d.remainingText };
+      }
       const slot = Math.floor(Date.now() / 600000);
-      const seedStr = accNo + ':' + slot;
+      const seedStr = accNo + '|KORVEXA_SUPPORT_V22|' + slot;
       let h = 2166136261;
       for (let i = 0; i < seedStr.length; i++) {
         h ^= seedStr.charCodeAt(i);
@@ -314,7 +331,7 @@
     }
 
     function tick() {
-      const info = computeSlotPin();
+      const info = getUnifiedPin();
       const pinEl = document.getElementById('topSupportPin');
       const timEl = document.getElementById('topPinTimer');
       if (pinEl) pinEl.textContent = info.code;
@@ -328,7 +345,7 @@
     const supBtn = document.getElementById('btnSupportPill');
     if (supBtn) {
       supBtn.onclick = function () {
-        const info = computeSlotPin();
+        const info = getUnifiedPin();
         const isEn = getAppLang() === 'en';
         UI.modal({
           title: isEn ? '🛡️ Support Access Credentials' : '🛡️ بيانات الدعم الفني المباشر',
@@ -411,21 +428,12 @@
         };
       }
 
-      const selCurr = document.getElementById('selTopCurrency');
-      if (selCurr) {
-        if (Array.from(selCurr.options).some(function (o) { return o.value === coCurrency; })) selCurr.value = coCurrency;
-        selCurr.onchange = async function () {
-          await KX.DB.saveSettings({ currency: selCurr.value });
-          UI.toast('تم تغيير العملة المعروضة إلى: ' + selCurr.value, 'info');
-          App.refresh();
-        };
-      }
-
       const btnSync = document.getElementById('btnCloudSync');
       if (btnSync) {
         btnSync.onclick = async function () {
           btnSync.textContent = '⏳';
           try {
+            if (KX.OfflineQueue) await KX.OfflineQueue.flush();
             if (KX.Cloud && KX.Cloud.getSession()) {
               await KX.Cloud.syncWorkspaceDown();
               UI.toast('✅ تمت مزامنة البيانات مع السحابة بنجاح', 'success');
@@ -703,7 +711,7 @@
     const supps = partners.filter(function (p) { return p.kind === 'supplier'; });
     const ar = KX.sum(custs.map(function (p) { return Math.max(0, p.balance || 0); }));
     const ap = KX.sum(supps.map(function (p) { return Math.max(0, p.balance || 0); }));
-    const cash = KX.sum(trs.map(function (t) { return t.balance; }));
+    const cash = KX.sum(trs.map(function (t) { return Number(t.balance || 0) * (Number(t.rate) || 1); }));
     const stockVal = KX.sum(prods.map(function (p) { return (p.qtyAll || 0) * (p.cost || 0); }));
     const lowStock = prods.filter(function (p) { return p.minQty > 0 && (p.qtyAll || 0) <= p.minQty; });
 
@@ -728,7 +736,7 @@
       byMonth[m] = KX.round2((byMonth[m] || 0) + d.totals.total);
     });
     const months = Object.keys(byMonth).sort().slice(-6);
-    const grid = UI.el('<div class="grid-2"><div class="card"><div class="card-title">📈 ' + (lang === 'en' ? 'Sales — Last 6 Months' : 'المبيعات — آخر 6 أشهر') + '</div>' +
+    const grid = UI.el('<div class="grid-2"><div class="card"><div class="card-title">📈 ' + (lang === 'en' ? 'Sales Trend' : 'تحليل المبيعات الشهرية') + '</div>' +
       UI.chart.bar(months.length ? months : ['-'], [{ label: lang === 'en' ? 'Sales' : 'المبيعات', color: '#2563eb', data: months.map(function (m) { return byMonth[m]; }) }]) + '</div>' +
       '<div class="card"><div class="card-title">⚡ ' + (lang === 'en' ? 'Quick Actions' : 'إجراءات سريعة') + '</div><div class="app-tiles" id="quickTiles"></div></div></div>');
     root.appendChild(grid);
@@ -742,7 +750,8 @@
       ['vouchers', '🧾', lang === 'en' ? 'Vouchers' : 'سندات قبض/صرف', '#0ea5e9'],
       ['journal', '📒', lang === 'en' ? 'Journal' : 'دفتر اليومية', '#1e40af'],
       ['payroll', '💵', lang === 'en' ? 'Payroll' : 'المرتبات', '#7c3aed'],
-      ['reports', '📊', lang === 'en' ? 'BI Reports' : 'التقارير (151)', '#d97706'],
+      ['custom_reports', '🤖', lang === 'en' ? 'Smart Reports' : 'مولد التقارير الذكي', '#059669'],
+      ['reports', '📊', lang === 'en' ? 'BI Reports' : 'مكتبة التقارير', '#d97706'],
       ['settings', '⚙️', lang === 'en' ? 'Settings' : 'الإعدادات', '#64748b']
     ];
     const qt = grid.querySelector('#quickTiles');
@@ -764,10 +773,14 @@
       '</div>' +
       '<div class="card"><div class="card-title">🕐 ' + (lang === 'en' ? 'Latest Sales' : 'آخر مستندات البيع') + '</div>' +
       (latest.length ? latest.map(function (d) {
-        return '<div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px dashed var(--border);font-weight:700;font-size:.85rem;">' +
+        return '<div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px dashed var(--border);font-weight:700;font-size:.85rem;cursor:pointer;" data-doc="' + d.id + '">' +
           '<span>' + KX.esc(d.no) + ' — ' + KX.esc(d.partnerName) + '</span><span><b>' + KX.money(d.totals.total) + '</b></span></div>';
       }).join('') : '<div class="table-empty">' + (lang === 'en' ? 'No documents yet' : 'لا توجد مستندات بعد') + '</div>') +
       '</div></div>'));
+
+    root.querySelectorAll('[data-doc]').forEach(function (row) {
+      row.onclick = function () { App.navigate('doc_detail', row.getAttribute('data-doc')); };
+    });
   };
 
   document.addEventListener('DOMContentLoaded', function () { App.boot(); });
