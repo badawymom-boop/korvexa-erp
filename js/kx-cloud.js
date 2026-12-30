@@ -212,7 +212,7 @@
     return {
       select: function (qs) { return req('GET', qs || '?select=*'); },
       insert: function (rows) { return req('POST', '', rows); },
-      upsert: function (rows, conflictCol) { return req('POST', conflictCol ? '?on_conflict=' + conflictCol : '', rows, 'resolution=merge-duplicates,return=representation'); },
+           upsert: function (rows) { return req('POST', '', rows, 'resolution=ignore-duplicates,return=representation'); },
       update: function (matchQs, patch) { return req('PATCH', matchQs, patch); },
       remove: function (matchQs) { return req('DELETE', matchQs, null, 'return=minimal'); }
     };
