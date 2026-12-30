@@ -1,8 +1,11 @@
-/* =========================================================
-   Korvexa Cloud ERP v9 — kx-hr.js
-   Employees, attendance, leaves, payroll runs with automatic
-   journal posting and payment slips.
-   ========================================================= */
+/* ============================================================================
+   Korvexa Cloud ERP v20.4 — Enterprise HR, Attendance & Payroll + BI Analytics
+   Full Replacement (Part 1 of 2):
+   - Interactive Analytics Button (📊) in Employees & Payroll Runs
+   - Smart Row Action Dropdown Menu (•••) with Edit Employee, Details, Approve, Pay & Delete
+   - Collapsible Standard Search/Filter/Sort Bar (UI.filterBar) & Numeric Pagination (UI.pagination)
+   - Automatic Double-Entry Journal Posting & Treasury Disbursement
+   ============================================================================ */
 (function () {
   'use strict';
 
@@ -10,14 +13,76 @@
   const PAGES = KX.pages;
   const UI = KX.UI;
 
+  /* Helper: HR & Payroll BI Analytics */
+  function openHrBiModal(emps, runs) {
+    UI.openAnalytics({
+      title: 'الموارد البشرية ومسيرات الرواتب',
+      getDataset: function () {
+        const activeEmps = emps.filter(function (e) { return e.active !== false && e.status !== 'موقوف'; });
+        const totBasic = KX.sum(activeEmps.map(function (e) { return Number(e.basic || 0); }));
+        const totAllow = KX.sum(activeEmps.map(function (e) { return Number(e.housing || 0) + Number(e.transport || 0); }));
+        const monthlyEst = totBasic + totAllow;
+        const paidRuns = runs.filter(function (r) { return r.status === 'مدفوع'; });
+        const totPaid = KX.sum(paidRuns.map(function (r) { return Number(r.net || 0); }));
+
+        const byDept = {};
+        activeEmps.forEach(function (e) {
+          const d = e.dept || 'الإدارة العامة';
+          byDept[d] = (byDept[d] || 0) + (Number(e.basic || 0) + Number(e.housing || 0) + Number(e.transport || 0));
+        });
+
+        const deptItems = Object.keys(byDept).map(function (k) { return { label: k, val: byDept[k] }; }).sort(function (a, b) { return b.val - a.val; });
+        const topPaidEmps = activeEmps.slice()
+          .map(function (e) { return { label: e.name, val: Number(e.basic || 0) + Number(e.housing || 0) + Number(e.transport || 0) }; })
+          .sort(function (a, b) { return b.val - a.val; }).slice(0, 7);
+
+        const sortedRuns = runs.slice().sort(function (a, b) { return String(a.period).localeCompare(String(b.period)); }).slice(-6);
+
+        return {
+          kpis: [
+            { label: 'التكلفة الشهرية التقديرية للرواتب', val: monthlyEst, prev: 0, color: 'c-cyan' },
+            { label: 'إجمالي الرواتب المصروفة فعلياً', val: totPaid, prev: 0, color: 'c-green' },
+            { label: 'إجمالي البدلات الشهرية', val: totAllow, prev: 0, color: 'c-amber' }
+          ],
+          trendTitle: 'تطور مسيرات الرواتب الشهرية',
+          trendLabels: sortedRuns.length ? sortedRuns.map(function (r) { return r.period; }) : [KX.monthOf(KX.today())],
+          trendSeries: [
+            { label: 'صافي الرواتب', color: '#2563eb', data: sortedRuns.length ? sortedRuns.map(function (r) { return r.net; }) : [monthlyEst] }
+          ],
+          breakdownTitle: 'توزيع تكلفة الرواتب حسب القسم',
+          breakdownItems: deptItems.length ? deptItems : [{ label: 'لا يوجد موظفون', val: 0 }],
+          sourceTitle: 'أعلى الموظفين أجراً',
+          sourceItems: topPaidEmps.length ? topPaidEmps : [{ label: 'لا يوجد موظفون', val: 0 }],
+          donutTitle: 'توزيع الرواتب على الأقسام',
+          donutItems: deptItems.length
+            ? deptItems.map(function (x, i) { return { label: x.label, value: x.val, color: UI.chart.PALETTE[i % UI.chart.PALETTE.length] }; })
+            : [{ label: 'لا يوجد بيانات', value: 1, color: '#cbd5e1' }]
+        };
+      }
+    });
+  }
+
   /* ============================================================
-     PAGE: Employees
+     PAGE: Employees (With 📊 Analytics + ••• Row Menu + FilterBar + Pager)
      ============================================================ */
   PAGES.employees = async function (root) {
     const s = await KX.DB.getSettings();
     const rows = (await KX.DB.all('employees')).sort(function (a, b) { return a.code.localeCompare(b.code); });
+    const runs = await KX.DB.all('payrollRuns');
 
-    root.appendChild(UI.pageHeader('ملفات الموظفين', '👔', 'قاعدة بيانات الموظفين وبيانات رواتبهم الأساسية', '<button class="btn btn-primary" id="empAdd">+ موظف جديد</button>'));
+    root.appendChild(UI.pageHeader(
+      'ملفات الموظفين',
+      '👔',
+      'قاعدة بيانات الموظفين، الأقسام، وبيانات رواتبهم الأساسية والبدلات',
+      '<div class="flex-row" style="gap:8px;">' +
+        '<button class="btn btn-primary" id="empAdd">+ موظف جديد</button>' +
+        UI.analyticsBtnHtml('empAnalyticsBtn') +
+      '</div>'
+    ));
+
+    document.getElementById('empAnalyticsBtn').onclick = function () {
+      openHrBiModal(rows, runs);
+    };
 
     const active = rows.filter(function (r) { return r.active !== false && r.status !== 'موقوف'; });
     root.appendChild(UI.el('<div class="kpi-row">' +
@@ -26,14 +91,43 @@
       UI.stat('تكلفة الرواتب الشهرية التقديرية', KX.money(KX.sum(active.map(function (r) { return r.basic + (r.housing || 0) + (r.transport || 0); }))), 'c-amber', 'أساسي + بدلات') +
       '</div>'));
 
-    const card = UI.el('<div class="card"><div class="filters">' +
-      '<div class="form-group" style="min-width:220px;"><label>بحث</label><input class="form-control" id="emQ" placeholder="الاسم / الكود / القسم"></div>' +
-      '</div><div id="emTable"></div></div>');
+    let curPage = 1;
+    const pageSize = 20;
+    let fState = { q: '', dept: '', status: '', sort: 'code_asc' };
+
+    const fb = UI.filterBar({
+      searchPlaceholder: 'بحث بالاسم أو الكود أو المسمى الوظيفي…',
+      expanded: false,
+      sortOptions: [
+        { value: 'code_asc', label: 'الكود (تصاعدي)' },
+        { value: 'salary_desc', label: 'الأعلى راتباً' },
+        { value: 'name_asc', label: 'الاسم (أ-ي)' }
+      ],
+      filters: [
+        { name: 'dept', label: 'القسم', type: 'select', options: [{ value: '', label: 'جميع الأقسام' }].concat((s.departments || []).map(function (d) { return { value: d, label: d }; })) },
+        { name: 'status', label: 'الحالة', type: 'select', options: [{ value: '', label: 'الكل' }, { value: 'نشط', label: 'نشط' }, { value: 'موقوف', label: 'موقوف' }] }
+      ],
+      onFilter: function (st) { fState = st; curPage = 1; render(); },
+      onReset: function (st) { fState = st; curPage = 1; render(); }
+    });
+    root.appendChild(fb.el);
+
+    const card = UI.el('<div class="card"><div id="emTable"></div><div id="emPager"></div></div>');
     root.appendChild(card);
 
     function render() {
-      const q = (document.getElementById('emQ').value || '').trim().toLowerCase();
-      const list = rows.filter(function (r) { return !q || (r.name + ' ' + r.code + ' ' + (r.dept || '')).toLowerCase().includes(q); });
+      let list = rows.filter(function (r) {
+        if (fState.q && !(r.name + ' ' + r.code + ' ' + (r.dept || '') + ' ' + (r.jobTitle || '')).toLowerCase().includes(fState.q)) return false;
+        if (fState.dept && r.dept !== fState.dept) return false;
+        if (fState.status && (r.status || 'نشط') !== fState.status) return false;
+        return true;
+      });
+
+      if (fState.sort === 'salary_desc') list.sort(function (a, b) { return (b.basic || 0) - (a.basic || 0); });
+      else if (fState.sort === 'name_asc') list.sort(function (a, b) { return a.name.localeCompare(b.name, 'ar'); });
+
+      const slice = list.slice((curPage - 1) * pageSize, curPage * pageSize);
+
       document.getElementById('emTable').innerHTML = UI.table({
         columns: [
           { label: 'الكود', key: 'code', fmt: function (v) { return '<b class="mono">' + KX.esc(v) + '</b>'; } },
@@ -43,22 +137,72 @@
           { label: 'الأساسي', key: 'basic', fmt: function (v) { return KX.money(v); }, cls: 'num' },
           { label: 'البدلات', fmt: function (v, r) { return KX.money((r.housing || 0) + (r.transport || 0)); }, cls: 'num' },
           { label: 'الحالة', key: 'status', fmt: function (v) { return UI.badge(v || 'نشط', v === 'نشط' || !v ? 'green' : 'red'); } },
-          { label: 'إجراء', fmt: function (v, r) { return '<button class="btn btn-danger-soft btn-sm" data-del="' + r.id + '">حذف</button>'; } }
+          {
+            label: 'الإجراءات',
+            cls: 'num',
+            actions: function (r) {
+              return [
+                { icon: '👁️', label: 'بطاقة تفاصيل الموظف', onClick: function () { KX.App.navigate('employee_detail', r.id); } },
+                {
+                  icon: '✏️',
+                  label: 'تعديل بيانات الموظف والراتب',
+                  onClick: async function () {
+                    await UI.formModal({
+                      title: 'تعديل بيانات موظف: ' + r.name,
+                      fields: [
+                        { name: 'name', label: 'الاسم الكامل', type: 'text', value: r.name, required: true },
+                        { name: 'dept', label: 'القسم', type: 'select', value: r.dept || '', options: s.departments },
+                        { name: 'jobTitle', label: 'المسمى الوظيفي', type: 'text', value: r.jobTitle || '' },
+                        { name: 'basic', label: 'الراتب الأساسي', type: 'number', value: r.basic, required: true, min: 0, step: 0.01 },
+                        { name: 'housing', label: 'بدل سكن', type: 'number', value: r.housing || 0, min: 0, step: 0.01 },
+                        { name: 'transport', label: 'بدل انتقال', type: 'number', value: r.transport || 0, min: 0, step: 0.01 },
+                        { name: 'phone', label: 'الهاتف', type: 'text', value: r.phone || '' },
+                        { name: 'status', label: 'حالة الموظف', type: 'select', value: r.status || 'نشط', options: ['نشط', 'موقوف'] }
+                      ],
+                      submitLabel: 'حفظ التعديلات',
+                      onSubmit: async function (v) {
+                        r.name = v.name.trim();
+                        r.dept = v.dept;
+                        r.jobTitle = v.jobTitle || '';
+                        r.basic = Number(v.basic) || 0;
+                        r.housing = Number(v.housing) || 0;
+                        r.transport = Number(v.transport) || 0;
+                        r.phone = v.phone || '';
+                        r.status = v.status;
+                        r.active = v.status === 'نشط';
+                        await KX.DB.put('employees', r);
+                        UI.toast('✅ تم تحديث بيانات الموظف بنجاح', 'success');
+                        render();
+                      }
+                    });
+                  }
+                },
+                { divider: true },
+                {
+                  icon: '🗑️',
+                  label: 'حذف ملف الموظف',
+                  danger: true,
+                  onClick: async function () {
+                    const ok = await UI.confirm('حذف ملف الموظف؟', { danger: true });
+                    if (!ok) return;
+                    await KX.DB.del('employees', r.id);
+                    UI.toast('تم الحذف', 'success');
+                    KX.App.refresh();
+                  }
+                }
+              ];
+            }
+          }
         ],
-        rows: list, emptyMsg: 'لا يوجد موظفون — أضف أول موظف',
+        rows: slice,
+        emptyMsg: 'لا يوجد موظفون مطابقون — أضف أول موظف',
         onRow: function (r) { KX.App.navigate('employee_detail', r.id); }
       });
-      root.querySelectorAll('[data-del]').forEach(function (b) {
-        b.onclick = async function () {
-          const ok = await UI.confirm('حذف ملف الموظف؟', { danger: true });
-          if (!ok) return;
-          await KX.DB.del('employees', b.getAttribute('data-del'));
-          UI.toast('تم الحذف', 'success');
-          KX.App.refresh();
-        };
-      });
+
+      const ph = document.getElementById('emPager');
+      ph.innerHTML = '';
+      ph.appendChild(UI.pagination({ total: list.length, pageSize: pageSize, page: curPage, onPage: function (p) { curPage = p; render(); } }));
     }
-    document.getElementById('emQ').oninput = render;
     render();
 
     document.getElementById('empAdd').onclick = async function () {
@@ -93,9 +237,8 @@
       });
     };
   };
-
   /* ============================================================
-     PAGE: Attendance
+     PAGE: Attendance (With FilterBar & Pagination)
      ============================================================ */
   PAGES.attendance = async function (root) {
     const rows = await KX.DB.all('attendance');
@@ -111,19 +254,37 @@
       UI.stat('إجمالي سجلات الحضور', KX.num(rows.length), 'c-cyan') +
       '</div>'));
 
-    const card = UI.el('<div class="card"><div class="filters">' +
-      '<div class="form-group"><label>من تاريخ</label><input type="date" class="form-control" id="atFrom" value="' + today + '"></div>' +
-      '<div class="form-group"><label>إلى تاريخ</label><input type="date" class="form-control" id="atTo" value="' + today + '"></div>' +
-      '</div><div id="atTable"></div></div>');
+    let curPage = 1;
+    const pageSize = 20;
+    let fState = { q: '', status: '', from: '', to: '' };
+
+    const fb = UI.filterBar({
+      searchPlaceholder: 'بحث باسم الموظف…',
+      expanded: false,
+      filters: [
+        { name: 'status', label: 'الحالة', type: 'select', options: [{ value: '', label: 'الكل' }, { value: 'حاضر', label: 'حاضر' }, { value: 'غائب', label: 'غائب' }, { value: 'متأخر', label: 'متأخر' }, { value: 'إجازة', label: 'إجازة' }] },
+        { name: 'from', label: 'من تاريخ', type: 'date' },
+        { name: 'to', label: 'إلى تاريخ', type: 'date' }
+      ],
+      onFilter: function (st) { fState = st; curPage = 1; render(); },
+      onReset: function (st) { fState = st; curPage = 1; render(); }
+    });
+    root.appendChild(fb.el);
+
+    const card = UI.el('<div class="card"><div id="atTable"></div><div id="atPager"></div></div>');
     root.appendChild(card);
 
     function render() {
-      const from = document.getElementById('atFrom').value, to = document.getElementById('atTo').value;
       const list = rows.filter(function (r) {
-        if (from && r.date < from) return false;
-        if (to && r.date > to) return false;
+        if (fState.from && r.date < fState.from) return false;
+        if (fState.to && r.date > fState.to) return false;
+        if (fState.status && r.status !== fState.status) return false;
+        if (fState.q && !(r.empName || '').toLowerCase().includes(fState.q)) return false;
         return true;
       }).sort(function (a, b) { return (b.date + b.createdAt).localeCompare(a.date + a.createdAt); });
+
+      const slice = list.slice((curPage - 1) * pageSize, curPage * pageSize);
+
       document.getElementById('atTable').innerHTML = UI.table({
         columns: [
           { label: 'التاريخ', key: 'date', fmt: function (v) { return KX.dateAr(v); } },
@@ -133,10 +294,14 @@
           { label: 'الانصراف', key: 'checkOut', fmt: function (v) { return v || '—'; } },
           { label: 'ملاحظة', key: 'note', fmt: function (v) { return KX.esc(v || '—'); } }
         ],
-        rows: list.slice(0, 200), emptyMsg: 'لا توجد سجلات في الفترة'
+        rows: slice,
+        emptyMsg: 'لا توجد سجلات في الفترة المحددة'
       });
+
+      const ph = document.getElementById('atPager');
+      ph.innerHTML = '';
+      ph.appendChild(UI.pagination({ total: list.length, pageSize: pageSize, page: curPage, onPage: function (p) { curPage = p; render(); } }));
     }
-    ['atFrom', 'atTo'].forEach(function (id) { document.getElementById(id).onchange = render; });
     render();
 
     document.getElementById('atAdd').onclick = async function () {
@@ -216,17 +381,31 @@
   };
 
   /* ============================================================
-     PAGE: Payroll
+     PAGE: Payroll (With 📊 Analytics + ••• Row Menu)
      ============================================================ */
   PAGES.payroll = async function (root) {
     const s = await KX.DB.getSettings();
     const runs = (await KX.DB.all('payrollRuns')).sort(function (a, b) { return (b.period || '').localeCompare(a.period || ''); });
-    const emps = (await KX.DB.all('employees')).filter(function (e) { return e.active !== false; });
+    const allEmps = await KX.DB.all('employees');
+    const emps = allEmps.filter(function (e) { return e.active !== false; });
 
-    root.appendChild(UI.pageHeader('المرتبات والأجور', '💵', 'مسيرات الرواتب الشهرية مع قيد محاسبي آلي وسداد من الخزينة', '<button class="btn btn-primary" id="prNew">+ مسير رواتب جديد</button>'));
+    root.appendChild(UI.pageHeader(
+      'المرتبات والأجور',
+      '💵',
+      'مسيرات الرواتب الشهرية مع قيد محاسبي آلي وسداد من الخزينة',
+      '<div class="flex-row" style="gap:8px;">' +
+        '<button class="btn btn-primary" id="prNew">+ مسير رواتب جديد</button>' +
+        UI.analyticsBtnHtml('prAnalyticsBtn') +
+      '</div>'
+    ));
+
+    document.getElementById('prAnalyticsBtn').onclick = function () {
+      openHrBiModal(allEmps, runs);
+    };
 
     const card = UI.el('<div class="card"><div id="prTable"></div></div>');
     root.appendChild(card);
+
     function render() {
       document.getElementById('prTable').innerHTML = UI.table({
         columns: [
@@ -235,73 +414,87 @@
           { label: 'الإجمالي المستحق', key: 'gross', fmt: function (v) { return KX.money(v); }, cls: 'num' },
           { label: 'الاستقطاعات', key: 'deductions', fmt: function (v) { return KX.money(v); }, cls: 'num' },
           { label: 'الصافي', key: 'net', fmt: function (v) { return '<b>' + KX.money(v) + '</b>'; }, cls: 'num' },
-          { label: 'الحالة', key: 'status', fmt: function (v, r) { return UI.badge(v === 'مدفوع' ? 'مدفوع' : (v === 'معتمد' ? 'معتمد - غير مدفوع' : 'مسودة'), v === 'مدفوع' ? 'green' : v === 'معتمد' ? 'amber' : 'gray'); } },
-          { label: 'إجراء', fmt: function (v, r) {
-              let h = '<button class="btn btn-outline btn-sm" data-v="' + r.id + '">👁️ تفاصيل</button> ';
-              if (r.status === 'مسودة') h += '<button class="btn btn-primary btn-sm" data-ap="' + r.id + '">✅ اعتماد وترحيل</button> <button class="btn btn-danger-soft btn-sm" data-x="' + r.id + '">حذف</button>';
-              if (r.status === 'معتمد') h += '<button class="btn btn-green btn-sm" data-pay="' + r.id + '">💸 صرف من الخزينة</button>';
-              return h;
-            } }
-        ],
-        rows: runs, emptyMsg: 'لا توجد مسيرات رواتب — أنشئ أول مسير'
-      });
-      root.querySelectorAll('[data-v]').forEach(function (b) { b.onclick = function () { viewRun(runs.find(function (r) { return r.id === b.getAttribute('data-v'); }), s); }; });
-      root.querySelectorAll('[data-ap]').forEach(function (b) {
-        b.onclick = async function () {
-          const run = runs.find(function (r) { return r.id === b.getAttribute('data-ap'); });
-          const ok = await UI.confirm('اعتماد مسير ' + run.period + ' بصافي ' + KX.money(run.net) + '؟ سيتم الترحيل: 5103 مدين / 2105 دائن.');
-          if (!ok) return;
-          await KX.Acc.post({
-            date: KX.today(), ref: 'PAY-' + run.period, memo: 'مسير رواتب شهر ' + run.period, source: 'payroll', sourceId: run.id,
-            lines: [{ code: '5103', debit: run.gross, credit: 0 }, { code: '2105', debit: 0, credit: run.net }]
-          });
-          run.status = 'معتمد'; run.approvedAt = KX.now();
-          await KX.DB.put('payrollRuns', run);
-          await KX.DB.audit('payroll_approve', 'اعتماد مسير ' + run.period);
-          UI.toast('تم اعتماد المسير وترحيل القيد', 'success');
-          KX.App.refresh();
-        };
-      });
-      root.querySelectorAll('[data-pay]').forEach(function (b) {
-        b.onclick = async function () {
-          const run = runs.find(function (r) { return r.id === b.getAttribute('data-pay'); });
-          const trs = (await KX.DB.all('treasuries')).filter(function (t) { return t.active !== false; });
-          const v = await UI.formModal({
-            title: 'صرف رواتب ' + run.period,
-            fields: [
-              { name: 'treasuryId', label: 'ادفع من', type: 'select', required: true, options: trs.map(function (t) { return { value: t.id, label: t.name + ' (' + KX.fmt(t.balance) + ')' }; }) }
-            ],
-            submitLabel: 'صرف ' + KX.money(run.net),
-            onSubmit: async function (vv) {
-              const tr = await KX.DB.get('treasuries', vv.treasuryId);
-              await KX.Acc.post({
-                date: KX.today(), ref: 'PAY-' + run.period, memo: 'صرف رواتب شهر ' + run.period + ' من ' + tr.name, source: 'payroll', sourceId: run.id,
-                lines: [{ code: '2105', debit: run.net, credit: 0 }, { code: tr.accountCode, debit: 0, credit: run.net }]
-              });
-              await KX.Acc.adjustTreasury(tr.id, -run.net);
-              run.status = 'مدفوع'; run.paidAt = KX.now(); run.paidFrom = tr.name;
-              await KX.DB.put('payrollRuns', run);
-              await KX.DB.audit('payroll_pay', 'صرف رواتب ' + run.period);
-              UI.toast('تم صرف الرواتب', 'success');
+          { label: 'الحالة', key: 'status', fmt: function (v) { return UI.badge(v === 'مدفوع' ? 'مدفوع' : (v === 'معتمد' ? 'معتمد - غير مدفوع' : 'مسودة'), v === 'مدفوع' ? 'green' : v === 'معتمد' ? 'amber' : 'gray'); } },
+          {
+            label: 'الإجراءات',
+            cls: 'num',
+            actions: function (r) {
+              const items = [
+                { icon: '👁️', label: 'تفاصيل وطباعة المسير', onClick: function () { viewRun(r, s); } }
+              ];
+              if (r.status === 'مسودة') {
+                items.push({
+                  icon: '✅',
+                  label: 'اعتماد وترحيل القيد المحاسبي',
+                  onClick: async function () {
+                    const ok = await UI.confirm('اعتماد مسير ' + r.period + ' بصافي ' + KX.money(r.net) + '؟ سيتم الترحيل: 5103 مدين / 2105 دائن.');
+                    if (!ok) return;
+                    await KX.Acc.post({
+                      date: KX.today(), ref: 'PAY-' + r.period, memo: 'مسير رواتب شهر ' + r.period, source: 'payroll', sourceId: r.id,
+                      lines: [{ code: '5103', debit: r.gross, credit: 0 }, { code: '2105', debit: 0, credit: r.net }]
+                    });
+                    r.status = 'معتمد'; r.approvedAt = KX.now();
+                    await KX.DB.put('payrollRuns', r);
+                    await KX.DB.audit('payroll_approve', 'اعتماد مسير ' + r.period);
+                    UI.toast('تم اعتماد المسير وترحيل القيد', 'success');
+                    KX.App.refresh();
+                  }
+                });
+                items.push({ divider: true });
+                items.push({
+                  icon: '🗑️',
+                  label: 'حذف المسودة',
+                  danger: true,
+                  onClick: async function () {
+                    const ok = await UI.confirm('حذف المسيرة (مسودة)؟', { danger: true });
+                    if (!ok) return;
+                    await KX.DB.del('payrollRuns', r.id);
+                    KX.App.refresh();
+                  }
+                });
+              } else if (r.status === 'معتمد') {
+                items.push({
+                  icon: '💸',
+                  label: 'صرف الرواتب من الخزينة',
+                  onClick: async function () {
+                    const trs = (await KX.DB.all('treasuries')).filter(function (t) { return t.active !== false; });
+                    const v = await UI.formModal({
+                      title: 'صرف رواتب ' + r.period,
+                      fields: [
+                        { name: 'treasuryId', label: 'ادفع من', type: 'select', required: true, options: trs.map(function (t) { return { value: t.id, label: t.name + ' (' + KX.fmt(t.balance) + ')' }; }) }
+                      ],
+                      submitLabel: 'صرف ' + KX.money(r.net),
+                      onSubmit: async function (vv) {
+                        const tr = await KX.DB.get('treasuries', vv.treasuryId);
+                        await KX.Acc.post({
+                          date: KX.today(), ref: 'PAY-' + r.period, memo: 'صرف رواتب شهر ' + r.period + ' من ' + tr.name, source: 'payroll', sourceId: r.id,
+                          lines: [{ code: '2105', debit: r.net, credit: 0 }, { code: tr.accountCode, debit: 0, credit: r.net }]
+                        });
+                        await KX.Acc.adjustTreasury(tr.id, -r.net);
+                        r.status = 'مدفوع'; r.paidAt = KX.now(); r.paidFrom = tr.name;
+                        await KX.DB.put('payrollRuns', r);
+                        await KX.DB.audit('payroll_pay', 'صرف رواتب ' + r.period);
+                        UI.toast('تم صرف الرواتب', 'success');
+                      }
+                    });
+                    if (v) KX.App.refresh();
+                  }
+                });
+              }
+              return items;
             }
-          });
-          if (v) KX.App.refresh();
-        };
-      });
-      root.querySelectorAll('[data-x]').forEach(function (b) {
-        b.onclick = async function () {
-          const ok = await UI.confirm('حذف المسيرة (مسودة)؟', { danger: true });
-          if (!ok) return;
-          await KX.DB.del('payrollRuns', b.getAttribute('data-x'));
-          KX.App.refresh();
-        };
+          }
+        ],
+        rows: runs,
+        emptyMsg: 'لا توجد مسيرات رواتب — أنشئ أول مسير',
+        onRow: function (r) { viewRun(r, s); }
       });
     }
     render();
 
     document.getElementById('prNew').onclick = async function () {
       if (!emps.length) return UI.toast('أضف موظفين أولاً', 'warn');
-      const v = await UI.formModal({
+      await UI.formModal({
         title: 'مسير رواتب جديد',
         fields: [
           { name: 'period', label: 'شهر الفترة (YYYY-MM)', type: 'text', value: KX.monthOf(KX.today()), required: true, hint: 'مثال: 2026-01' },
@@ -311,7 +504,6 @@
         onSubmit: async function (vv) {
           const exists = runs.find(function (r) { return r.period === vv.period && r.status !== 'مسودة'; });
           if (exists) throw new Error('يوجد مسير معتمد/مدفوع لنفس الشهر');
-          // v10: attendance variables from the biometric module (absence / lateness / overtime)
           let vars = {};
           if (KX.BFP && KX.BFP.vars) {
             try { vars = (await KX.BFP.vars(vv.period)) || {}; } catch (e) { vars = {}; }
@@ -388,7 +580,7 @@
       };
       m.foot.appendChild(save);
     }
-    const print = UI.el('<button class="btn btn-cyan">🖨️ طباعة المسير</button>');
+    const print = UI.el('<button class="btn btn-cyan">🖨️ طباعة / PDF</button>');
     print.onclick = function () {
       UI.printDoc('مسير رواتب شهر ' + run.period, '<table><thead><tr><th>الكود</th><th>الموظف</th><th>الأساسي</th><th>بدلات</th><th>مكافأة</th><th>خصم</th><th>تأمينات</th><th>الصافي</th></tr></thead><tbody>' +
         run.lines.map(function (l) { return '<tr><td>' + KX.esc(l.code) + '</td><td>' + KX.esc(l.name) + '</td><td>' + KX.fmt(l.basic) + '</td><td>' + KX.fmt(l.allowances) + '</td><td>' + KX.fmt(l.bonus) + '</td><td>' + KX.fmt(l.deduction) + '</td><td>' + KX.fmt(l.insurance) + '</td><td><b>' + KX.fmt(l.net) + '</b></td></tr>'; }).join('') +
