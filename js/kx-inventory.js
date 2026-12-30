@@ -1,6 +1,10 @@
 /* ============================================================================
-   Korvexa Cloud ERP v14.0 — Production Inventory & WAC Costing Engine
-   Full Replacement: Auto-syncs Products, Stock Qty & WAC Cost to PostgreSQL
+   Korvexa Cloud ERP v19.9 — Enterprise Inventory, WAC Costing & BI Analytics
+   Full Replacement (Part 1 of 2):
+   - Interactive Analytics Button (📊) in Products & Stock Levels
+   - Smart Row Action Dropdown Menu (•••) with Edit Product, Stock Card, Quick Adjust & Delete
+   - Collapsible Standard Search/Filter/Sort Bar (UI.filterBar) & Numeric Pagination (UI.pagination)
+   - Auto-syncs Products, Stock Qty & WAC Cost to PostgreSQL
    ============================================================================ */
 (function () {
   'use strict';
@@ -20,8 +24,10 @@
     if (!KX.Cloud || !KX.Cloud.getTenantId || !KX.Cloud.getTenantId() || !product) return;
     if (product.id && product.id.length === 36) {
       KX.Cloud.table('products').update('?id=eq.' + product.id, {
+        name_ar: product.name,
         cost_price: Number(product.cost || 0),
         sale_price: Number(product.price || 0),
+        min_stock: Number(product.minQty || 0),
         stock_qty: Number(product.qtyAll || 0)
       }).catch(function () {});
     }
@@ -159,73 +165,217 @@
   };
 
   /* ============================================================
-     PAGE: Products
+     PAGE: Products (With 📊 Analytics + ••• Row Menu + FilterBar + Pager)
      ============================================================ */
   PAGES.products = async function (root) {
     const s = await KX.DB.getSettings();
     const cats = await KX.DB.all('categories');
     const whs = await KX.DB.all('warehouses');
     const prods = await KX.DB.all('products');
+    const moves = await KX.DB.all('stockMoves');
     prods.sort(function (a, b) { return a.name.localeCompare(b.name, 'ar'); });
 
-    root.appendChild(UI.pageHeader('الأصناف والمخزون', '📦', 'إدارة كتالوج الأصناف مع أسعار التكلفة والبيع والكميات',
-      '<button class="btn btn-primary" id="pAdd">+ صنف جديد</button>' +
-      '<button class="btn btn-outline" id="catAdd">🏷️ التصنيفات</button>'));
+    root.appendChild(UI.pageHeader(
+      'الأصناف والمخزون',
+      '📦',
+      'إدارة كتالوج الأصناف مع أسعار التكلفة والبيع، التحليلات، وكروت الصنف',
+      '<div class="flex-row" style="gap:8px;">' +
+        '<button class="btn btn-primary" id="pAdd">+ صنف جديد</button>' +
+        '<button class="btn btn-outline" id="catAdd">🏷️ التصنيفات</button>' +
+        UI.analyticsBtnHtml('prodAnalyticsBtn') +
+      '</div>'
+    ));
 
+    // BI Analytics Dashboard (📊)
+    document.getElementById('prodAnalyticsBtn').onclick = function () {
+      UI.openAnalytics({
+        title: 'المخزون والأصناف',
+        getDataset: function (days) {
+          const curStart = new Date(Date.now() - days * 86400000).toISOString().slice(0, 10);
+          const costVal = KX.sum(prods.map(function (p) { return (Number(p.qtyAll) || 0) * (Number(p.cost) || 0); }));
+          const saleVal = KX.sum(prods.map(function (p) { return (Number(p.qtyAll) || 0) * (Number(p.price) || 0); }));
+          const potProfit = Math.max(0, saleVal - costVal);
+
+          let inVal = 0, outVal = 0;
+          const byCat = {}, byWh = {};
+          moves.forEach(function (m) {
+            if (m.date >= curStart) {
+              if (m.dir === 'in') inVal += Number(m.value || 0);
+              else outVal += Number(m.value || 0);
+            }
+          });
+
+          prods.forEach(function (p) {
+            const cObj = cats.find(function (c) { return c.id === p.categoryId; });
+            const cName = cObj ? cObj.name : 'بدون تصنيف';
+            byCat[cName] = (byCat[cName] || 0) + ((Number(p.qtyAll) || 0) * (Number(p.cost) || 0));
+
+            whs.forEach(function (w) {
+              const q = Number((p.qty || {})[w.id] || 0);
+              byWh[w.name] = (byWh[w.name] || 0) + (q * (Number(p.cost) || 0));
+            });
+          });
+
+          const topProds = prods.slice()
+            .map(function (p) { return { label: p.name, val: (Number(p.qtyAll) || 0) * (Number(p.cost) || 0) }; })
+            .sort(function (a, b) { return b.val - a.val; }).slice(0, 7);
+
+          const catItems = Object.keys(byCat).map(function (k) { return { label: k, val: byCat[k] }; }).sort(function (a, b) { return b.val - a.val; });
+          const whItems = Object.keys(byWh).map(function (k, i) { return { label: k, value: byWh[k], color: UI.chart.PALETTE[i % UI.chart.PALETTE.length] }; });
+
+          return {
+            kpis: [
+              { label: 'قيمة المخزون بالتكلفة (WAC)', val: costVal, prev: 0, color: 'c-cyan' },
+              { label: 'القيمة السوقية بسعر البيع', val: saleVal, prev: 0, color: 'c-green' },
+              { label: 'الأرباح الكامنة المتوقعة', val: potProfit, prev: 0, color: 'c-violet' }
+            ],
+            trendTitle: 'حركة الوارد مقابل المنصرف بالفترة',
+            trendLabels: ['الوارد للمخازن', 'المنصرف من المخازن'],
+            trendSeries: [
+              { label: 'القيمة', color: '#2563eb', data: [inVal, outVal] }
+            ],
+            breakdownTitle: 'أعلى الأصناف قيمةً في المخزون',
+            breakdownItems: topProds.length ? topProds : [{ label: 'لا توجد أصناف', val: 0 }],
+            sourceTitle: 'توزيع قيمة المخزون حسب التصنيف',
+            sourceItems: catItems.length ? catItems : [{ label: 'عام', val: costVal }],
+            donutTitle: 'توزيع المخزون على المخازن',
+            donutItems: whItems.length ? whItems : [{ label: 'المخزن الرئيسي', value: costVal, color: '#2563eb' }]
+          };
+        }
+      });
+    };
+
+    const lowStockCount = prods.filter(function (p) { return (Number(p.qtyAll) || 0) <= (Number(p.minQty) || 0) && p.minQty > 0; }).length;
     root.appendChild(UI.el('<div class="kpi-row">' +
       UI.stat('عدد الأصناف', KX.num(prods.length), '', 'نشط في الكتالوج') +
       UI.stat('قيمة المخزون (بالتكلفة)', KX.money(KX.sum(prods.map(function (p) { return (Number(p.qtyAll) || 0) * (Number(p.cost) || 0); }))), 'c-cyan', 'WAC × الكميات') +
-      UI.stat('أصناف تحت الحد الأدنى', KX.num(prods.filter(function (p) { return (Number(p.qtyAll) || 0) <= (Number(p.minQty) || 0) && p.minQty > 0; }).length), 'c-amber', 'تحتاج إعادة شراء') +
+      UI.stat('أصناف تحت الحد الأدنى', KX.num(lowStockCount), 'c-amber', 'تحتاج إعادة شراء') +
       '</div>'));
 
-    const card = UI.el('<div class="card"><div class="filters">' +
-      '<div class="form-group" style="min-width:220px;"><label>بحث</label><input class="form-control" id="pSearch" placeholder="اسم / كود الصنف"></div>' +
-      '<div class="form-group"><label>التصنيف</label><select class="form-control" id="pCat"><option value="">الكل</option>' +
-      cats.map(function (c) { return '<option value="' + c.id + '">' + KX.esc(c.name) + '</option>'; }).join('') + '</select></div>' +
-      '</div><div id="pTable"></div></div>');
+    let curPage = 1;
+    const pageSize = 20;
+    let fState = { q: '', cat: '', stockState: '', sort: 'name_asc' };
+
+    const fb = UI.filterBar({
+      searchPlaceholder: 'بحث باسم الصنف أو الكود أو الباركود…',
+      expanded: false,
+      sortOptions: [
+        { value: 'name_asc', label: 'الاسم (أ-ي)' },
+        { value: 'qty_desc', label: 'الأكثر رصيداً' },
+        { value: 'qty_asc', label: 'الأقل رصيداً' },
+        { value: 'price_desc', label: 'الأعلى سعراً' }
+      ],
+      filters: [
+        { name: 'cat', label: 'التصنيف', type: 'select', options: [{ value: '', label: 'جميع التصنيفات' }].concat(cats.map(function (c) { return { value: c.id, label: c.name }; })) },
+        { name: 'stockState', label: 'حالة الرصيد', type: 'select', options: [{ value: '', label: 'الكل' }, { value: 'low', label: '⚠️ تحت الحد الأدنى' }, { value: 'zero', label: '🔴 نفد المخزون (0)' }, { value: 'avail', label: '🟢 متاح بالمخزن' }] }
+      ],
+      onFilter: function (st) { fState = st; curPage = 1; render(); },
+      onReset: function (st) { fState = st; curPage = 1; render(); }
+    });
+    root.appendChild(fb.el);
+
+    const card = UI.el('<div class="card"><div id="pTable"></div><div id="pPager"></div></div>');
     root.appendChild(card);
 
     function render() {
-      const q = (document.getElementById('pSearch').value || '').trim().toLowerCase();
-      const cat = document.getElementById('pCat').value;
-      const rows = prods.filter(function (p) {
-        if (q && !(p.name + ' ' + p.code).toLowerCase().includes(q)) return false;
-        if (cat && p.categoryId !== cat) return false;
+      let rows = prods.filter(function (p) {
+        if (fState.q && !(p.name + ' ' + p.code + ' ' + (p.barcode || '')).toLowerCase().includes(fState.q)) return false;
+        if (fState.cat && p.categoryId !== fState.cat) return false;
+        const qty = Number(p.qtyAll) || 0;
+        if (fState.stockState === 'low' && !(p.minQty > 0 && qty <= p.minQty)) return false;
+        if (fState.stockState === 'zero' && qty > 0) return false;
+        if (fState.stockState === 'avail' && qty <= 0) return false;
         return true;
       });
+
+      if (fState.sort === 'qty_desc') rows.sort(function (a, b) { return (b.qtyAll || 0) - (a.qtyAll || 0); });
+      else if (fState.sort === 'qty_asc') rows.sort(function (a, b) { return (a.qtyAll || 0) - (b.qtyAll || 0); });
+      else if (fState.sort === 'price_desc') rows.sort(function (a, b) { return (b.price || 0) - (a.price || 0); });
+
+      const slice = rows.slice((curPage - 1) * pageSize, curPage * pageSize);
+
       document.getElementById('pTable').innerHTML = UI.table({
         columns: [
           { label: 'الكود', key: 'code', fmt: function (v) { return '<b class="mono">' + KX.esc(v) + '</b>'; } },
-          { label: 'الصنف', key: 'name', fmt: function (v, r) { return '<b>' + KX.esc(v) + '</b><div class="form-hint">' + KX.esc(r.unit) + '</div>'; } },
+          { label: 'الصنف', key: 'name', fmt: function (v, r) { return '<b>' + KX.esc(v) + '</b><div class="form-hint">' + KX.esc(r.unit) + (r.barcode ? ' • ' + KX.esc(r.barcode) : '') + '</div>'; } },
           { label: 'التصنيف', fmt: function (v, r) { const c = cats.find(function (x) { return x.id === r.categoryId; }); return KX.esc(c ? c.name : '—'); } },
           { label: 'التكلفة (WAC)', fmt: function (v, r) { return KX.money(r.cost); }, cls: 'num' },
           { label: 'سعر البيع', fmt: function (v, r) { const m = r.cost > 0 ? Math.round((r.price - r.cost) / r.cost * 100) : 0; return '<b>' + KX.money(r.price) + '</b><div class="form-hint">' + (m > 0 ? 'هامش ' + m + '%' : '') + '</div>'; }, cls: 'num' },
           { label: 'الرصيد', fmt: function (v, r) { return '<b>' + KX.fmt(r.qtyAll) + '</b>' + (r.minQty > 0 && r.qtyAll <= r.minQty ? ' ' + UI.badge('تحت الحد', 'amber') : ''); }, cls: 'num' },
-          { label: 'إجراء', fmt: function (v, r) { return '<button class="btn btn-outline btn-sm" data-card="' + r.id + '">🧾 كارت الصنف</button> <button class="btn btn-danger-soft btn-sm" data-del="' + r.id + '">حذف</button>'; } }
+          {
+            label: 'الإجراءات',
+            cls: 'num',
+            actions: function (r) {
+              return [
+                { icon: '🧾', label: 'كارت حركة الصنف', onClick: function () { KX.App.navigate('stock_card', r.id); } },
+                { icon: '👁️', label: 'بطاقة تفاصيل الصنف', onClick: function () { KX.App.navigate('product_detail', r.id); } },
+                {
+                  icon: '✏️',
+                  label: 'تعديل الصنف والأسعار',
+                  onClick: async function () {
+                    await UI.formModal({
+                      title: 'تعديل صنف: ' + r.name,
+                      fields: [
+                        { name: 'name', label: 'اسم الصنف', type: 'text', value: r.name, required: true },
+                        { name: 'barcode', label: 'الباركود', type: 'text', value: r.barcode || '' },
+                        { name: 'categoryId', label: 'التصنيف', type: 'select', value: r.categoryId || '', options: cats.map(function (c) { return { value: c.id, label: c.name }; }) },
+                        { name: 'unit', label: 'الوحدة', type: 'select', value: r.unit, options: s.units },
+                        { name: 'cost', label: 'سعر التكلفة', type: 'number', value: r.cost, min: 0, step: 0.01 },
+                        { name: 'price', label: 'سعر البيع', type: 'number', value: r.price, min: 0, step: 0.01 },
+                        { name: 'minQty', label: 'الحد الأدنى للتنبيه', type: 'number', value: r.minQty || 0, min: 0 }
+                      ],
+                      submitLabel: 'حفظ التعديلات',
+                      onSubmit: async function (v) {
+                        r.name = v.name.trim();
+                        r.barcode = v.barcode || r.code;
+                        r.categoryId = v.categoryId;
+                        r.unit = v.unit;
+                        r.cost = Number(v.cost) || 0;
+                        r.price = Number(v.price) || 0;
+                        r.minQty = Number(v.minQty) || 0;
+                        await KX.DB.put('products', r);
+                        syncProductCloud(r);
+                        UI.toast('✅ تم تحديث بيانات الصنف بنجاح', 'success');
+                        render();
+                      }
+                    });
+                  }
+                },
+                { divider: true },
+                {
+                  icon: '🗑️',
+                  label: 'حذف الصنف',
+                  danger: true,
+                  onClick: async function () {
+                    const ok = await UI.confirm('حذف الصنف لا يمسح حركاته السابقة من كارت الصنف. متابعة الحذف؟', { danger: true });
+                    if (!ok) return;
+                    await KX.DB.del('products', r.id);
+                    if (KX.Cloud && KX.Cloud.getTenantId && KX.Cloud.getTenantId() && r.id.length === 36) {
+                      KX.Cloud.table('products').remove('?id=eq.' + r.id).catch(function () {});
+                    }
+                    UI.toast('تم حذف الصنف', 'success');
+                    KX.App.navigate('products');
+                  }
+                }
+              ];
+            }
+          }
         ],
-        rows: rows, emptyMsg: 'لا توجد أصناف — أضف صنفك الأول',
+        rows: slice,
+        emptyMsg: 'لا توجد أصناف مطابقة — أضف صنفك الأول',
         onRow: function (p) { KX.App.navigate('product_detail', p.id); }
       });
-      root.querySelectorAll('[data-card]').forEach(function (b) {
-        b.onclick = function (e) { e.stopPropagation(); KX.App.navigate('stock_card', b.getAttribute('data-card')); };
-      });
-      root.querySelectorAll('[data-del]').forEach(function (b) {
-        b.onclick = async function (e) {
-          e.stopPropagation();
-          const ok = await UI.confirm('حذف الصنف لا يمسح حركاته السابقة من كارت الصنف. متابعة الحذف؟', { danger: true });
-          if (!ok) return;
-          const delId = b.getAttribute('data-del');
-          await KX.DB.del('products', delId);
-          if (KX.Cloud && KX.Cloud.getTenantId && KX.Cloud.getTenantId() && delId.length === 36) {
-            KX.Cloud.table('products').remove('?id=eq.' + delId).catch(function () {});
-          }
-          UI.toast('تم حذف الصنف', 'success');
-          KX.App.navigate('products');
-        };
-      });
+
+      const pagerHost = document.getElementById('pPager');
+      pagerHost.innerHTML = '';
+      pagerHost.appendChild(UI.pagination({
+        total: rows.length,
+        pageSize: pageSize,
+        page: curPage,
+        onPage: function (p) { curPage = p; render(); }
+      }));
     }
-    document.getElementById('pSearch').oninput = render;
-    document.getElementById('pCat').onchange = render;
+
     render();
 
     document.getElementById('pAdd').onclick = async function () {
@@ -267,12 +417,12 @@
     };
   };
   /* ============================================================
-     PAGE: Warehouses
+     PAGE: Warehouses (With ••• Action Menu)
      ============================================================ */
   PAGES.warehouses = async function (root) {
     const whs = await KX.DB.all('warehouses');
     const prods = await KX.DB.all('products');
-    root.appendChild(UI.pageHeader('المخازن', '🏭', 'مخازن المنشأة وقيمة المخزون في كل مخزن', '<button class="btn btn-primary" id="whAdd">+ إضافة مخزن</button>'));
+    root.appendChild(UI.pageHeader('المخازن والمستودعات', '🏭', 'مخازن المنشأة وقيمة المخزون في كل مخزن', '<button class="btn btn-primary" id="whAdd">+ إضافة مخزن</button>'));
 
     const card = UI.el('<div class="card"><div id="whTable"></div></div>');
     root.appendChild(card);
@@ -292,9 +442,41 @@
           { label: 'المخزن', fmt: function (r) { return '<b>' + KX.esc(r.w.name) + '</b><div class="form-hint">' + KX.esc(r.w.location || '') + '</div>'; } },
           { label: 'عدد الأصناف', fmt: function (r) { return KX.num(r.cnt); }, cls: 'num' },
           { label: 'قيمة المخزون', fmt: function (r) { return '<b>' + KX.money(r.val) + '</b>'; }, cls: 'num' },
-          { label: 'الحالة', fmt: function (r) { return r.w.active === false ? UI.badge('موقوف', 'red') : UI.badge('نشط', 'green'); } }
+          { label: 'الحالة', fmt: function (r) { return r.w.active === false ? UI.badge('موقوف', 'red') : UI.badge('نشط', 'green'); } },
+          {
+            label: 'الإجراءات',
+            cls: 'num',
+            actions: function (r) {
+              return [
+                {
+                  icon: '✏️',
+                  label: 'تعديل بيانات المخزن',
+                  onClick: async function () {
+                    await UI.formModal({
+                      title: 'تعديل مخزن: ' + r.w.name,
+                      fields: [
+                        { name: 'name', label: 'اسم المخزن', type: 'text', value: r.w.name, required: true },
+                        { name: 'location', label: 'الموقع / العنوان', type: 'text', value: r.w.location || '' },
+                        { name: 'active', label: 'المخزن نشط', type: 'checkbox', value: r.w.active !== false }
+                      ],
+                      submitLabel: 'حفظ التعديلات',
+                      onSubmit: async function (v) {
+                        r.w.name = v.name.trim();
+                        r.w.location = v.location || '';
+                        r.w.active = !!v.active;
+                        await KX.DB.put('warehouses', r.w);
+                        UI.toast('✅ تم تحديث بيانات المخزن', 'success');
+                        render();
+                      }
+                    });
+                  }
+                }
+              ];
+            }
+          }
         ],
-        rows: rows, emptyMsg: 'لا توجد مخازن'
+        rows: rows,
+        emptyMsg: 'لا توجد مخازن'
       });
     }
     render();
@@ -377,29 +559,67 @@
   };
 
   /* ============================================================
-     PAGE: Stock levels (balance snapshot)
+     PAGE: Stock levels (With FilterBar & Pagination)
      ============================================================ */
   PAGES.stock_levels = async function (root) {
     const prods = await KX.DB.all('products');
     const whs = await KX.DB.all('warehouses');
     prods.sort(function (a, b) { return a.name.localeCompare(b.name, 'ar'); });
+
+    const totVal = KX.sum(prods.map(function (p) { return (Number(p.qtyAll) || 0) * (Number(p.cost) || 0); }));
     root.appendChild(UI.pageHeader('أرصدة المخزون', '📊', 'الكميات المتاحة في كل مخزن وقيمة المخزون الحالية'));
 
-    let rowsHtml = '', totVal = 0;
-    prods.forEach(function (p) {
-      totVal += (Number(p.qtyAll) || 0) * (Number(p.cost) || 0);
-      rowsHtml += '<tr><td><b class="mono">' + KX.esc(p.code) + '</b></td><td><b>' + KX.esc(p.name) + '</b></td><td>' + KX.esc(p.unit) + '</td>' +
-        whs.map(function (w) { return '<td class="num">' + KX.fmt((p.qty || {})[w.id] || 0) + '</td>'; }).join('') +
-        '<td class="num"><b>' + KX.fmt(p.qtyAll) + '</b></td><td class="num">' + KX.money((Number(p.qtyAll) || 0) * (Number(p.cost) || 0)) + '</td></tr>';
+    root.appendChild(UI.el('<div class="kpi-row">' +
+      UI.stat('إجمالي قيمة المخزون', KX.money(totVal), 'c-cyan', 'مقيّم بالتكلفة WAC') +
+      UI.stat('إجمالي وحدات المخزون', KX.fmt(KX.sum(prods.map(function (p) { return Number(p.qtyAll) || 0; }))), 'c-green', prods.length + ' صنف') +
+      '</div>'));
+
+    let curPage = 1;
+    const pageSize = 20;
+    let fState = { q: '' };
+
+    const fb = UI.filterBar({
+      searchPlaceholder: 'بحث باسم الصنف أو الكود…',
+      expanded: false,
+      onFilter: function (st) { fState = st; curPage = 1; render(); },
+      onReset: function (st) { fState = st; curPage = 1; render(); }
     });
-    const card = UI.el('<div class="card">' +
-      UI.stat('إجمالي قيمة المخزون', KX.money(totVal), 'c-cyan', 'عند آخر حركة') +
-      '<div style="height:12px;"></div>' +
-      '<div class="table-wrap"><table class="kx-table"><thead><tr><th>الكود</th><th>الصنف</th><th>الوحدة</th>' +
-      whs.map(function (w) { return '<th>' + KX.esc(w.name) + '</th>'; }).join('') + '<th>الإجمالي</th><th>القيمة بالتكلفة</th></tr></thead><tbody>' +
-      (prods.length ? rowsHtml : '<tr><td colspan="' + (5 + whs.length) + '">' + UI.empty('📦', 'لا توجد أصناف') + '</td></tr>') +
-      '</tbody></table></div></div>');
+    root.appendChild(fb.el);
+
+    const card = UI.el('<div class="card"><div id="slvHost"></div><div id="slvPager"></div></div>');
     root.appendChild(card);
+
+    function render() {
+      const list = prods.filter(function (p) {
+        if (fState.q && !(p.name + ' ' + p.code).toLowerCase().includes(fState.q)) return false;
+        return true;
+      });
+      const slice = list.slice((curPage - 1) * pageSize, curPage * pageSize);
+
+      let rowsHtml = '';
+      slice.forEach(function (p) {
+        rowsHtml += '<tr><td><b class="mono">' + KX.esc(p.code) + '</b></td><td><b>' + KX.esc(p.name) + '</b></td><td>' + KX.esc(p.unit) + '</td>' +
+          whs.map(function (w) { return '<td class="num">' + KX.fmt((p.qty || {})[w.id] || 0) + '</td>'; }).join('') +
+          '<td class="num"><b>' + KX.fmt(p.qtyAll) + '</b></td><td class="num">' + KX.money((Number(p.qtyAll) || 0) * (Number(p.cost) || 0)) + '</td></tr>';
+      });
+
+      document.getElementById('slvHost').innerHTML =
+        '<div class="table-wrap"><table class="kx-table"><thead><tr><th>الكود</th><th>الصنف</th><th>الوحدة</th>' +
+        whs.map(function (w) { return '<th>' + KX.esc(w.name) + '</th>'; }).join('') + '<th>الإجمالي</th><th>القيمة بالتكلفة</th></tr></thead><tbody>' +
+        (slice.length ? rowsHtml : '<tr><td colspan="' + (5 + whs.length) + '">' + UI.empty('📦', 'لا توجد أصناف') + '</td></tr>') +
+        '</tbody></table></div>';
+
+      const pagerHost = document.getElementById('slvPager');
+      pagerHost.innerHTML = '';
+      pagerHost.appendChild(UI.pagination({
+        total: list.length,
+        pageSize: pageSize,
+        page: curPage,
+        onPage: function (p) { curPage = p; render(); }
+      }));
+    }
+
+    render();
   };
 
   /* ============================================================
