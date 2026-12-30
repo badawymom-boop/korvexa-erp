@@ -16,7 +16,7 @@
   </script>
 
   <style>
-    /* 1. Strict Layout: Zero Overlap in Both RTL & LTR */
+    /* Core Application Shell Layout (RTL & LTR Consistent) */
     html, body { margin: 0; padding: 0; overflow-x: hidden; }
     .app-shell {
       display: flex !important;
@@ -70,28 +70,26 @@
       .main, html[dir="rtl"] .main, html[dir="ltr"] .main { width: 100% !important; }
     }
 
-    /* 2. Brand Logo Visibility & Size */
+    /* Sidebar Brand & Vector Emblem */
     .sb-brand {
       display: flex !important;
       align-items: center !important;
       gap: 11px !important;
-      padding: 14px 16px !important;
+      padding: 15px 16px !important;
     }
-    .sb-brand img {
-      display: block !important;
-      width: 38px !important;
-      height: 38px !important;
-      min-width: 38px !important;
-      max-width: 38px !important;
-      max-height: 38px !important;
-      object-fit: contain !important;
-      border-radius: 9px !important;
-      flex-shrink: 0 !important;
-      background: rgba(255, 255, 255, 0.08);
-      padding: 3px;
+    .sb-emblem {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #2563eb, #06b6d4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
     }
 
-    /* 3. Topbar & Full Unclipped Support Pill */
+    /* Topbar & Unified Action Pills */
     .topbar {
       display: flex !important;
       align-items: center !important;
@@ -113,7 +111,7 @@
     .kx-support-pill {
       display: inline-flex !important;
       align-items: center !important;
-      gap: 6px !important;
+      gap: 7px !important;
       padding: 6px 12px !important;
       border-radius: 10px !important;
       background: rgba(16, 185, 129, 0.12) !important;
@@ -124,58 +122,59 @@
       cursor: pointer !important;
       white-space: nowrap !important;
       flex-shrink: 0 !important;
-      width: auto !important;
-      max-width: none !important;
-      overflow: visible !important;
       font-family: inherit !important;
     }
     .kx-support-pill:hover { background: rgba(16, 185, 129, 0.22) !important; }
-    .kx-lang-pill {
-      display: inline-flex; align-items: center; gap: 6px;
-      padding: 6px 12px; border-radius: 10px; border: 1.5px solid var(--border);
-      background: var(--card); color: var(--text); font-weight: 800; font-size: .8rem;
-      cursor: pointer; white-space: nowrap;
+    .kx-lang-pill, .kx-currency-sel, .topbar .icon-btn {
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      height: 36px !important;
+      padding: 0 11px !important;
+      border-radius: 10px !important;
+      border: 1.5px solid var(--border, #e2e8f0) !important;
+      background: var(--card, #ffffff) !important;
+      color: var(--text, #0f172a) !important;
+      font-weight: 800 !important;
+      font-size: .8rem !important;
+      font-family: inherit !important;
+      cursor: pointer !important;
+      white-space: nowrap !important;
     }
-    .kx-lang-pill:hover { border-color: var(--primary); color: var(--primary); }
-    .kx-currency-sel {
-      padding: 6px 10px; border-radius: 10px; border: 1.5px solid var(--border);
-      background: var(--card); color: var(--text); font-weight: 800; font-size: .8rem;
-      font-family: inherit; cursor: pointer;
+    .kx-lang-pill:hover, .kx-currency-sel:hover, .topbar .icon-btn:hover {
+      border-color: var(--primary, #2563eb) !important;
+      color: var(--primary, #2563eb) !important;
     }
 
-    /* 4. User Profile Dropdown Menu (Guaranteed Click & Layering) */
+    /* User Profile Dropdown Menu */
     .kx-user-wrap { position: relative !important; z-index: 500 !important; }
     .user-pill {
       display: inline-flex !important;
       align-items: center !important;
-      gap: 8px !important;
-      padding: 5px 12px !important;
-      border-radius: 12px !important;
-      border: 1.5px solid var(--border) !important;
-      background: var(--card) !important;
+      gap: 9px !important;
+      height: 38px !important;
+      padding: 0 12px !important;
+      border-radius: 11px !important;
+      border: 1.5px solid var(--border, #e2e8f0) !important;
+      background: var(--card, #ffffff) !important;
       cursor: pointer !important;
       user-select: none !important;
       white-space: nowrap !important;
     }
-    .user-pill:hover { border-color: var(--primary) !important; }
+    .user-pill:hover { border-color: var(--primary, #2563eb) !important; }
     .kx-user-menu {
       position: absolute !important;
       top: calc(100% + 8px) !important;
       inset-inline-end: 0 !important;
       width: 250px !important;
-      background: #ffffff !important;
-      color: #0f172a !important;
-      border: 1.5px solid #cbd5e1 !important;
+      background: var(--card, #ffffff) !important;
+      color: var(--text, #0f172a) !important;
+      border: 1.5px solid var(--border, #cbd5e1) !important;
       border-radius: 14px !important;
       box-shadow: 0 20px 45px rgba(15, 23, 42, .22) !important;
       padding: 8px !important;
       z-index: 9999 !important;
       display: none !important;
-    }
-    html[data-theme="dark"] .kx-user-menu {
-      background: #1e293b !important;
-      color: #f8fafc !important;
-      border-color: #334155 !important;
     }
     .kx-user-menu.open { display: block !important; }
     .kx-user-menu button {
@@ -213,16 +212,20 @@
   <div class="app-shell">
     <aside class="sidebar" id="sidebar">
       <div class="sb-brand">
-        <img src="assets/logo-icon.png" onerror="this.onerror=null;this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://w3.org viewBox=%220 0 40 40%22><rect width=%2240%22 height=%2240%22 rx=%2210%22 fill=%22%232563eb%22/><path d=%22M11 10h5v9l8-9h6l-9 10 9 10h-6l-8-9v9h-5z%22 fill=%22%23fff%22/></svg>';" alt="Korvexa" id="brandLogoSm">
+        <div class="sb-emblem" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+            <path d="M5 4h3.5v6.5L14.5 4H19l-7 7.8L19.5 20H15l-6.5-7.2V20H5V4z" fill="#ffffff"/>
+          </svg>
+        </div>
         <div>
           <div class="sb-name">Korvexa ERP</div>
-          <div class="sb-sub" id="sbTagline">شريكك الرقمى لادارة اعمالك</div>
+          <div class="sb-sub" id="sbTagline">منصة سحابية متعددة المشتركين</div>
         </div>
       </div>
       <nav class="sb-nav" id="sidebarNav"></nav>
       <div class="sb-foot">
         <span class="sb-status"><span class="dot-live"></span><span id="sbSyncStatus">متصل سحابياً</span></span>
-        <span>Korvexa Cloud v20.9</span>
+        <span>Korvexa Cloud v21.0</span>
       </div>
     </aside>
 
@@ -236,9 +239,10 @@
 
         <div class="tb-actions">
           <button type="button" class="kx-support-pill" id="btnSupportPill" title="رقم الحساب ورمز الدعم الفني المؤقت">
-            <span>🆔 حساب: <b class="mono" id="topAccountNo">—</b></span>
+            <span id="lblAccPrefix">🆔 حساب:</span> <b class="mono" id="topAccountNo">—</b>
             <span style="opacity:.45;">|</span>
-            <span>🛡️ الدعم: <b class="mono" id="topSupportPin">----</b> <small id="topPinTimer" style="opacity:.8;">(10:00)</small></span>
+            <span id="lblPinPrefix">🛡️ الدعم:</span> <b class="mono" id="topSupportPin">----</b>
+            <small id="topPinTimer" style="opacity:.8;">(10:00)</small>
           </button>
 
           <select id="selTopCurrency" class="kx-currency-sel" title="العملة المعروضة">
@@ -255,16 +259,16 @@
           <select id="selBranch" class="form-control" style="width:auto;padding:6px 10px;font-size:.82rem;display:none;" title="الفرع الحالي"></select>
 
           <button type="button" class="kx-lang-pill" id="btnAppLang" title="تبديل لغة الواجهة">EN 🌐</button>
-          <button class="icon-btn" id="btnCloudSync" title="مزامنة البيانات مع السحابة">☁️</button>
-          <button class="icon-btn" id="btnPalette" title="بحث سريع (Ctrl+K)">⌘</button>
-          <button class="icon-btn" id="btnTheme" title="تبديل الوضع الليلي/النهاري">🌓</button>
+          <button type="button" class="icon-btn" id="btnCloudSync" title="مزامنة البيانات مع السحابة">☁️</button>
+          <button type="button" class="icon-btn" id="btnPalette" title="بحث سريع (Ctrl+K)">⌘</button>
+          <button type="button" class="icon-btn" id="btnTheme" title="تبديل الوضع الليلي/النهاري">🌓</button>
 
           <div class="kx-user-wrap" id="userMenuWrap">
-            <div class="user-pill" id="userPill" role="button" tabindex="0" title="خيارات الحساب والملف الشخصي">
+            <div class="user-pill" id="userPill" role="button" tabindex="0">
               <div class="u-av" id="userAv">م</div>
               <div>
                 <div class="u-name" id="userName">مستخدم</div>
-                <div class="u-role" id="userRole">مدير النظام</div>
+                <div class="u-role" id="userRole">مالك المنشأة</div>
               </div>
               <span style="font-size:.75rem;color:var(--muted);">▾</span>
             </div>
@@ -321,43 +325,6 @@
         document.write('<script src="' + src + '?t=' + v + '"><\/script>');
       });
     })();
-  </script>
-
-  <!-- Event Delegation for User Dropdown Menu (100% Guaranteed) -->
-  <script>
-    document.addEventListener('click', function (e) {
-      var menu = document.getElementById('userDropdown');
-      if (!menu) return;
-
-      if (e.target.closest('#userPill')) {
-        e.stopPropagation();
-        menu.classList.toggle('open');
-        return;
-      }
-
-      if (e.target.closest('#mnuMyProfile')) {
-        menu.classList.remove('open');
-        if (window.KX && KX.App && KX.App.openMyProfileModal) KX.App.openMyProfileModal(false);
-        return;
-      }
-
-      if (e.target.closest('#mnuSupportInfo')) {
-        menu.classList.remove('open');
-        var supBtn = document.getElementById('btnSupportPill');
-        if (supBtn) supBtn.click();
-        return;
-      }
-
-      if (e.target.closest('#mnuOrgSettings')) {
-        menu.classList.remove('open');
-        if (window.KX && KX.App) KX.App.navigate('settings');
-        return;
-      }
-
-      if (!e.target.closest('#userDropdown')) {
-        menu.classList.remove('open');
-      }
-    });
   </script>
 </body>
 </html>
