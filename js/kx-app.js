@@ -1,4 +1,4 @@
-/* Korvexa Cloud ERP v20.8 — Production Application Shell */
+/* Korvexa Cloud ERP v21.0 — Unified Application Shell & Bilingual Engine */
 (function () {
   'use strict';
 
@@ -111,13 +111,170 @@
 
   function getAppLang() { return localStorage.getItem('kx_app_lang') || 'ar'; }
 
+  function formatDisplayDate(iso, lang) {
+    if (!iso) return '-';
+    const d = new Date(iso.length <= 10 ? iso + 'T00:00:00' : iso);
+    if (isNaN(d)) return String(iso);
+    return lang === 'en'
+      ? d.toLocaleDateString('en-US', { day: '2-digit', month: 'short', year: 'numeric' })
+      : d.toLocaleDateString('ar-EG', { day: '2-digit', month: 'short', year: 'numeric' });
+  }
+
   function applyAppLanguage(lang) {
+    const isEn = lang === 'en';
     const root = document.getElementById('appHtmlRoot');
-    if (root) { root.lang = lang; root.dir = lang === 'en' ? 'ltr' : 'rtl'; }
+    if (root) { root.lang = lang; root.dir = isEn ? 'ltr' : 'rtl'; }
+
     const btn = document.getElementById('btnAppLang');
-    if (btn) btn.textContent = lang === 'en' ? 'عربي 🌐' : 'EN 🌐';
+    if (btn) btn.textContent = isEn ? 'عربي 🌐' : 'EN 🌐';
+
     const sub = document.getElementById('sbTagline');
-    if (sub) sub.textContent = lang === 'en' ? 'Multi-Tenant Cloud ERP' : 'شريكك الرقمي لإدارة أعمالك';
+    if (sub) sub.textContent = isEn ? 'Multi-Tenant Cloud ERP' : 'منصة سحابية متعددة المشتركين';
+
+    const syncSt = document.getElementById('sbSyncStatus');
+    if (syncSt) syncSt.textContent = isEn ? 'Cloud Connected' : 'متصل سحابياً';
+
+    const topSub = document.getElementById('topSub');
+    if (topSub) topSub.textContent = isEn ? 'Multi-Tenant Cloud ERP System' : 'نظام تخطيط موارد المؤسسات السحابي';
+
+    const lblAcc = document.getElementById('lblAccPrefix');
+    if (lblAcc) lblAcc.textContent = isEn ? '🆔 Account:' : '🆔 حساب:';
+
+    const lblPin = document.getElementById('lblPinPrefix');
+    if (lblPin) lblPin.textContent = isEn ? '🛡️ Support:' : '🛡️ الدعم:';
+
+    const roleEl = document.getElementById('userRole');
+    if (roleEl && KX.session) {
+      const enRoles = {
+        owner: 'Owner',
+        admin: 'System Admin',
+        accountant: 'Accountant',
+        cashier: 'Cashier',
+        storekeeper: 'Storekeeper',
+        hr: 'HR Manager',
+        viewer: 'Viewer'
+      };
+      roleEl.textContent = isEn ? (enRoles[KX.session.role] || KX.session.role) : (KX.ROLES[KX.session.role] || KX.session.role);
+    }
+
+    const mProf = document.getElementById('mnuMyProfile');
+    if (mProf) mProf.textContent = isEn ? '👤 Profile & Password' : '👤 الملف الشخصي وتغيير كلمة المرور';
+    const mSup = document.getElementById('mnuSupportInfo');
+    if (mSup) mSup.textContent = isEn ? '🛡️ Support PIN & Account ID' : '🛡️ رمز الدعم الفني ورقم الحساب';
+    const mSet = document.getElementById('mnuOrgSettings');
+    if (mSet) mSet.textContent = isEn ? '⚙️ Organization & Team Settings' : '⚙️ إعدادات المنشأة والفريق';
+    const mOut = document.getElementById('btnLogout');
+    if (mOut) mOut.textContent = isEn ? '🚪 Sign Out' : '🚪 تسجيل الخروج';
+  }
+
+  function setupUserMenu() {
+    const pill = document.getElementById('userPill');
+    const menu = document.getElementById('userDropdown');
+    if (!pill || !menu) return;
+
+    pill.onclick = function (e) {
+      e.stopPropagation();
+      menu.classList.toggle('open');
+    };
+
+    document.addEventListener('click', function (e) {
+      if (!menu.contains(e.target) && !pill.contains(e.target)) {
+        menu.classList.remove('open');
+      }
+    });
+
+    const mProf = document.getElementById('mnuMyProfile');
+    if (mProf) {
+      mProf.onclick = function () {
+        menu.classList.remove('open');
+        App.openMyProfileModal(false);
+      };
+    }
+
+    const mSup = document.getElementById('mnuSupportInfo');
+    if (mSup) {
+      mSup.onclick = function () {
+        menu.classList.remove('open');
+        const supBtn = document.getElementById('btnSupportPill');
+        if (supBtn) supBtn.click();
+      };
+    }
+
+    const mSet = document.getElementById('mnuOrgSettings');
+    if (mSet) {
+      mSet.onclick = function () {
+        menu.classList.remove('open');
+        App.navigate('settings');
+      };
+    }
+
+    const btnLogout = document.getElementById('btnLogout');
+    if (btnLogout) {
+      btnLogout.onclick = function (e) {
+        e.stopPropagation();
+        menu.classList.remove('open');
+        if (KX.Cloud) KX.Cloud.logoutUser();
+        KX.Auth.logout();
+      };
+    }
+  }
+
+  function setupAccountAndSupportTicker() {
+    const sbSess = KX.Cloud && KX.Cloud.getSession ? KX.Cloud.getSession() : null;
+    const rawSess = JSON.parse(localStorage.getItem(KX.SESSION_KEY) || 'null');
+    const accNo = (sbSess && sbSess.tenant && sbSess.tenant.account_no) ||
+      (rawSess && rawSess.tenantCode) ||
+      (KX.session && KX.session.tenantCode) ||
+      'KX-1001';
+
+    const accEl = document.getElementById('topAccountNo');
+    if (accEl) accEl.textContent = accNo;
+
+    function computeSlotPin() {
+      const slot = Math.floor(Date.now() / 600000);
+      const seedStr = accNo + ':' + slot;
+      let h = 2166136261;
+      for (let i = 0; i < seedStr.length; i++) {
+        h ^= seedStr.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      const code = String(1000 + (Math.abs(h) % 9000));
+      const remMs = 600000 - (Date.now() % 600000);
+      const mm = String(Math.floor(remMs / 60000)).padStart(2, '0');
+      const ss = String(Math.floor((remMs % 60000) / 1000)).padStart(2, '0');
+      return { code: code, timer: '(' + mm + ':' + ss + ')' };
+    }
+
+    function tick() {
+      const info = computeSlotPin();
+      const pinEl = document.getElementById('topSupportPin');
+      const timEl = document.getElementById('topPinTimer');
+      if (pinEl) pinEl.textContent = info.code;
+      if (timEl) timEl.textContent = info.timer;
+    }
+
+    tick();
+    if (App._pinInterval) clearInterval(App._pinInterval);
+    App._pinInterval = setInterval(tick, 1000);
+
+    const supBtn = document.getElementById('btnSupportPill');
+    if (supBtn) {
+      supBtn.onclick = function () {
+        const info = computeSlotPin();
+        const isEn = getAppLang() === 'en';
+        UI.modal({
+          title: isEn ? '🛡️ Support Access Credentials' : '🛡️ بيانات الدعم الفني المباشر',
+          body:
+            '<div style="background:var(--primary-50);border:1px solid var(--border);border-radius:12px;padding:16px;text-align:center;">' +
+              '<div style="font-size:.85rem;color:var(--muted);margin-bottom:4px;">' + (isEn ? 'Account Number' : 'رقم حساب المنشأة') + '</div>' +
+              '<div class="mono" style="font-size:1.4rem;font-weight:900;color:var(--primary);margin-bottom:14px;">' + KX.esc(accNo) + '</div>' +
+              '<div style="font-size:.85rem;color:var(--muted);margin-bottom:4px;">' + (isEn ? 'Temporary Support PIN (Rotates every 10 min)' : 'رمز الدعم المؤقت (يتجدد كل 10 دقائق)') + '</div>' +
+              '<div class="mono" style="font-size:1.8rem;font-weight:900;letter-spacing:5px;color:#059669;">' + info.code + '</div>' +
+            '</div>',
+          footer: false
+        });
+      };
+    }
   }
 
   App.boot = async function () {
@@ -130,6 +287,8 @@
 
       const lang = getAppLang();
       applyAppLanguage(lang);
+      setupUserMenu();
+      setupAccountAndSupportTicker();
 
       const tenant = await (KX.SAAS && KX.SAAS.loadTenantContext ? KX.SAAS.loadTenantContext(sess) : null);
       if (tenant && tenant.suspended) {
@@ -151,22 +310,9 @@
 
       const displayUser = String(sess.fullName || sess.username || 'مدير النظام').trim();
       document.getElementById('topCompany').textContent = coName;
-      document.getElementById('topSub').textContent = 'Korvexa v20 Cloud • ' + coCurrency;
       document.getElementById('userName').textContent = displayUser;
-      document.getElementById('userRole').textContent = KX.ROLES[sess.role] || sess.role || 'مدير';
       document.getElementById('userAv').textContent = displayUser.charAt(0) || 'K';
-
-      const brandLogo = document.getElementById('brandLogoSm');
-      if (brandLogo && s.logoData) brandLogo.src = s.logoData;
-
-      const btnLogout = document.getElementById('btnLogout');
-      if (btnLogout) {
-        btnLogout.onclick = function (e) {
-          e.stopPropagation();
-          if (KX.Cloud) KX.Cloud.logoutUser();
-          KX.Auth.logout();
-        };
-      }
+      applyAppLanguage(lang);
 
       const navToggle = document.getElementById('navToggle');
       const navOverlay = document.getElementById('navOverlay');
@@ -199,7 +345,6 @@
         if (Array.from(selCurr.options).some(function (o) { return o.value === coCurrency; })) selCurr.value = coCurrency;
         selCurr.onchange = async function () {
           await KX.DB.saveSettings({ currency: selCurr.value });
-          document.getElementById('topSub').textContent = 'Korvexa v20 Cloud • ' + selCurr.value;
           UI.toast('تم تغيير العملة المعروضة إلى: ' + selCurr.value, 'info');
           App.refresh();
         };
@@ -235,6 +380,47 @@
       document.body.innerHTML = '<div style="padding:40px;text-align:center;font-family:Cairo;">تعذر بدء النظام: ' + KX.esc(e.message) + '</div>';
       console.error(e);
     }
+  };
+
+  App.openMyProfileModal = function (forced) {
+    const sbSess = KX.Cloud && KX.Cloud.getSession();
+    const currentEmail = (sbSess && sbSess.user && sbSess.user.email) || '';
+    const currentName = document.getElementById('userName').textContent || '';
+
+    const m = UI.modal({
+      title: forced ? '🔐 تفعيل الحساب وتعيين كلمة مرور خاصة' : '👤 الملف الشخصي وإعدادات الدخول',
+      body:
+        '<div class="form-group" style="margin-bottom:12px;"><label>الاسم الكامل</label><input class="form-control" id="profFullName" value="' + KX.esc(currentName) + '"></div>' +
+        '<div class="form-group" style="margin-bottom:12px;"><label>البريد الإلكتروني للدخول</label><input class="form-control" id="profEmail" type="email" value="' + KX.esc(currentEmail) + '"></div>' +
+        '<div class="form-group" style="margin-bottom:12px;"><label>كلمة مرور جديدة (اتركها فارغة لعدم التغيير)</label><input class="form-control" id="profNewPass" type="password" placeholder="••••••••"></div>' +
+        '<div class="form-group" style="margin-bottom:16px;"><label>تأكيد كلمة المرور الجديدة</label><input class="form-control" id="profNewPass2" type="password" placeholder="••••••••"></div>' +
+        '<button class="btn btn-green" id="btnSaveProfile" style="width:100%;padding:11px;">💾 حفظ التعديلات وتأمين الحساب</button>',
+      footer: false
+    });
+
+    document.getElementById('btnSaveProfile').onclick = async function () {
+      const fullName = document.getElementById('profFullName').value.trim();
+      const newEmail = document.getElementById('profEmail').value.trim().toLowerCase();
+      const p1 = document.getElementById('profNewPass').value;
+      const p2 = document.getElementById('profNewPass2').value;
+      if (p1 && p1.length < 6) return UI.toast('كلمة المرور يجب أن تكون 6 أحرف على الأقل', 'error');
+      if (p1 && p1 !== p2) return UI.toast('كلمتا المرور غير متطابقتين', 'error');
+
+      try {
+        if (KX.Cloud && KX.Cloud.getSession()) {
+          await KX.Cloud.updateMyCredentials({
+            newPassword: p1 || undefined,
+            newEmail: newEmail || undefined,
+            fullName: fullName || undefined
+          });
+        }
+        if (fullName) document.getElementById('userName').textContent = fullName;
+        UI.toast('✅ تم تحديث بياناتك بنجاح', 'success');
+        m.close();
+      } catch (err) {
+        UI.toast(err.message || 'تعذر تحديث البيانات', 'error');
+      }
+    };
   };
 
   function setupTheme() {
@@ -452,7 +638,7 @@
 
     root.appendChild(UI.el(
       '<div class="page-header"><div><h2 class="page-title"><span class="t-ico">🏠</span>' + (lang === 'en' ? 'Dashboard — ' : 'لوحة التحكم — ') + KX.esc(s.companyName) + '</h2>' +
-      '<div class="page-desc">' + KX.dateAr(today) + '</div></div>' +
+      '<div class="page-desc">' + formatDisplayDate(today, lang) + '</div></div>' +
       '<div class="page-actions"><button class="btn btn-primary" data-go="new_invoice">🧾 ' + (lang === 'en' ? 'New Invoice' : 'فاتورة جديدة') + '</button>' +
       '<button class="btn btn-cyan" data-go="pos">🛒 POS</button>' +
       '<button class="btn btn-outline" data-go="new_purchase">🚚 ' + (lang === 'en' ? 'New Purchase' : 'فاتورة شراء') + '</button></div></div>'));
