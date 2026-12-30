@@ -1,10 +1,10 @@
 /* ============================================================================
-   Korvexa Cloud ERP v19.6 — Enterprise SaaS Platform Owner Console
+   Korvexa Cloud ERP v20.1 — Enterprise SaaS Platform Owner Console
    Full Replacement (Part 1 of 2):
+   - Live Editable Plan Base Prices & Sector Multipliers (Saved to Platform DB)
+   - Accurate Day-Consumption Progress Bar (1/14 Used, 13 Days Left)
    - Tracks Paid, Partial-Paid, Trial, Grace Period & Expired Tenants
-   - Visual Time-Consumption Progress Bar (Days Used / Total & Days Left)
    - Issue Official Subscription Invoices & Price Quotes (Print / PDF)
-   - Direct Support Impersonation by Account No + 10-Min PIN
    ============================================================================ */
 (function () {
   'use strict';
@@ -59,8 +59,71 @@
   PDB.byIndex = async function (store, ix, val) { await PDB.open(); return (await pp(ptx(store, 'readonly').objectStore(store).index(ix).getAll(val))) || []; };
   PDB.clear = async function (store) { await PDB.open(); return pp(ptx(store, 'readwrite').objectStore(store).clear()); };
 
+  /* ============================================================
+     PLANS, DURATIONS & SECTORS (With Live Custom Pricing Overrides)
+     ============================================================ */
+  const DEFAULT_PLANS = [
+    { id: 'trial', name: 'تجربة مجانية', monthlyUSD: 0, users: 3, branches: 1, color: '#06b6d4', modules: KX.MODULES, trial: true, desc: '14 يوماً بكل الوحدات' },
+    { id: 'basic', name: 'أساسي', monthlyUSD: 12, users: 3, branches: 1, color: '#2563eb', modules: ['sales', 'purchases', 'inventory', 'accounting'], desc: 'مبيعات، مشتريات، مخازن ومحاسبة' },
+    { id: 'pro', name: 'احترافي', monthlyUSD: 25, users: 10, branches: 3, color: '#7c3aed', popular: true, modules: ['sales', 'purchases', 'inventory', 'accounting', 'treasury', 'hr', 'tax', 'ai'], desc: 'خزينة، موارد بشرية، ضرائب وذكاء اصطناعي' },
+    { id: 'business', name: 'أعمال', monthlyUSD: 45, users: 25, branches: 10, color: '#0d9488', modules: KX.MODULES, desc: 'أسطول، تسويق، وموقع إلكتروني' },
+    { id: 'enterprise', name: 'مؤسسي', monthlyUSD: 90, users: 100, branches: 50, color: '#b45309', modules: KX.MODULES, desc: 'المستوى الأعلى للشركات الكبرى' }
+  ];
+
+  const DEFAULT_SECTORS = [
+    { id: 'retail', name: 'تجزئة وسوبر ماركت', icon: '🛒', mult: 1.0 },
+    { id: 'trading', name: 'تجارة عامة وجملة', icon: '📦', mult: 1.0 },
+    { id: 'fnb', name: 'مطاعم وكافيهات', icon: '🍽️', mult: 1.15 },
+    { id: 'pharma', name: 'صيدليات', icon: '💊', mult: 1.25 },
+    { id: 'clinic', name: 'عيادات ومراكز طبية', icon: '🩺', mult: 1.3 },
+    { id: 'hospital', name: 'مستشفيات وخدمات طبية', icon: '🏥', mult: 1.35 },
+    { id: 'contracting', name: 'مقاولات وإنشاءات', icon: '🏗️', mult: 1.4 },
+    { id: 'realestate', name: 'عقارات وتطوير', icon: '🏢', mult: 1.5 },
+    { id: 'manufac', name: 'تصنيع وإنتاج', icon: '🏭', mult: 1.3 },
+    { id: 'logistics', name: 'لوجستيات وشحن', icon: '🚛', mult: 1.3 },
+    { id: 'transport', name: 'نقل ومواصلات', icon: '🚌', mult: 1.2 },
+    { id: 'edu', name: 'تعليم ومدارس', icon: '🎓', mult: 1.2 },
+    { id: 'legal', name: 'محاماة وخدمات قانونية', icon: '⚖️', mult: 1.3 },
+    { id: 'accounting', name: 'محاسبة ومراجعة', icon: '🧾', mult: 1.25 },
+    { id: 'hotel', name: 'فنادق وسياحة', icon: '🏨', mult: 1.35 },
+    { id: 'carrental', name: 'تأجير سيارات', icon: '🚗', mult: 1.35 },
+    { id: 'gold', name: 'ذهب ومجوهرات', icon: '💎', mult: 1.4 },
+    { id: 'agri', name: 'زراعة وأغذية', icon: '🌾', mult: 1.05 },
+    { id: 'nonprofit', name: 'مؤسسات خيرية', icon: '🤲', mult: 0.75 },
+    { id: 'beauty', name: 'صالونات وتجميل', icon: '💅', mult: 1.15 },
+    { id: 'auto', name: 'ورش وقطع غيار', icon: '🔧', mult: 1.1 },
+    { id: 'import', name: 'استيراد وتصدير', icon: '🚢', mult: 1.2 }
+  ];
+
+  SAAS.PLANS = JSON.parse(JSON.stringify(DEFAULT_PLANS));
+  SAAS.SECTORS = JSON.parse(JSON.stringify(DEFAULT_SECTORS));
+
+  SAAS.loadCustomPricing = async function () {
+    await PDB.open();
+    const saved = await PDB.get('pset', 'pricing_cfg');
+    if (saved) {
+      if (saved.planPrices) {
+        SAAS.PLANS.forEach(function (p) {
+          if (saved.planPrices[p.id] != null) p.monthlyUSD = Number(saved.planPrices[p.id]);
+        });
+      }
+      if (saved.sectorMults) {
+        SAAS.SECTORS.forEach(function (s) {
+          if (saved.sectorMults[s.id] != null) s.mult = Number(saved.sectorMults[s.id]);
+        });
+      }
+    }
+  };
+
+  SAAS.resetPricingDefaults = async function () {
+    SAAS.PLANS = JSON.parse(JSON.stringify(DEFAULT_PLANS));
+    SAAS.SECTORS = JSON.parse(JSON.stringify(DEFAULT_SECTORS));
+    await PDB.del('pset', 'pricing_cfg');
+  };
+
   SAAS.seedPlatform = async function () {
     await PDB.open();
+    await SAAS.loadCustomPricing();
     if (!(await PDB.get('pset', 'about'))) {
       await PDB.put('pset', {
         key: 'about',
@@ -105,16 +168,6 @@
     return { ok: true, user: user };
   };
 
-  /* ============================================================
-     PLANS, DURATIONS & SECTORS
-     ============================================================ */
-  SAAS.PLANS = [
-    { id: 'trial', name: 'تجربة مجانية', monthlyUSD: 0, users: 3, branches: 1, color: '#06b6d4', modules: KX.MODULES, trial: true, desc: '14 يوماً بكل الوحدات' },
-    { id: 'basic', name: 'أساسي', monthlyUSD: 12, users: 3, branches: 1, color: '#2563eb', modules: ['sales', 'purchases', 'inventory', 'accounting'], desc: 'مبيعات، مشتريات، مخازن ومحاسبة' },
-    { id: 'pro', name: 'احترافي', monthlyUSD: 25, users: 10, branches: 3, color: '#7c3aed', popular: true, modules: ['sales', 'purchases', 'inventory', 'accounting', 'treasury', 'hr', 'tax', 'ai'], desc: 'خزينة، موارد بشرية، ضرائب وذكاء اصطناعي' },
-    { id: 'business', name: 'أعمال', monthlyUSD: 45, users: 25, branches: 10, color: '#0d9488', modules: KX.MODULES, desc: 'أسطول، تسويق، وموقع إلكتروني' },
-    { id: 'enterprise', name: 'مؤسسي', monthlyUSD: 90, users: 100, branches: 50, color: '#b45309', modules: KX.MODULES, desc: 'المستوى الأعلى للشركات الكبرى' }
-  ];
   SAAS.plan = function (id) { return SAAS.PLANS.find(function (p) { return p.id === id; }) || SAAS.PLANS[1]; };
 
   SAAS.DURATIONS = [
@@ -124,31 +177,6 @@
     { id: 'y', label: 'سنوي', months: 12, days: 365, disc: 0.20 }
   ];
   SAAS.duration = function (id) { return SAAS.DURATIONS.find(function (d) { return d.id === id; }) || SAAS.DURATIONS[0]; };
-
-  SAAS.SECTORS = [
-    { id: 'retail', name: 'تجزئة وسوبر ماركت', icon: '🛒', mult: 1.0 },
-    { id: 'trading', name: 'تجارة عامة وجملة', icon: '📦', mult: 1.0 },
-    { id: 'fnb', name: 'مطاعم وكافيهات', icon: '🍽️', mult: 1.15 },
-    { id: 'pharma', name: 'صيدليات', icon: '💊', mult: 1.25 },
-    { id: 'clinic', name: 'عيادات ومراكز طبية', icon: '🩺', mult: 1.3 },
-    { id: 'hospital', name: 'مستشفيات وخدمات طبية', icon: '🏥', mult: 1.35 },
-    { id: 'contracting', name: 'مقاولات وإنشاءات', icon: '🏗️', mult: 1.4 },
-    { id: 'realestate', name: 'عقارات وتطوير', icon: '🏢', mult: 1.5 },
-    { id: 'manufac', name: 'تصنيع وإنتاج', icon: '🏭', mult: 1.3 },
-    { id: 'logistics', name: 'لوجستيات وشحن', icon: '🚛', mult: 1.3 },
-    { id: 'transport', name: 'نقل ومواصلات', icon: '🚌', mult: 1.2 },
-    { id: 'edu', name: 'تعليم ومدارس', icon: '🎓', mult: 1.2 },
-    { id: 'legal', name: 'محاماة وخدمات قانونية', icon: '⚖️', mult: 1.3 },
-    { id: 'accounting', name: 'محاسبة ومراجعة', icon: '🧾', mult: 1.25 },
-    { id: 'hotel', name: 'فنادق وسياحة', icon: '🏨', mult: 1.35 },
-    { id: 'carrental', name: 'تأجير سيارات', icon: '🚗', mult: 1.35 },
-    { id: 'gold', name: 'ذهب ومجوهرات', icon: '💎', mult: 1.4 },
-    { id: 'agri', name: 'زراعة وأغذية', icon: '🌾', mult: 1.05 },
-    { id: 'nonprofit', name: 'مؤسسات خيرية', icon: '🤲', mult: 0.75 },
-    { id: 'beauty', name: 'صالونات وتجميل', icon: '💅', mult: 1.15 },
-    { id: 'auto', name: 'ورش وقطع غيار', icon: '🔧', mult: 1.1 },
-    { id: 'import', name: 'استيراد وتصدير', icon: '🚢', mult: 1.2 }
-  ];
   SAAS.sector = function (id) { return SAAS.SECTORS.find(function (s) { return s.id === id; }) || SAAS.SECTORS[0]; };
 
   SAAS.monthlyUSD = function (planId, sectorId) {
@@ -166,7 +194,7 @@
 
   SAAS.status = function (t) {
     const end = t && t.subscription ? new Date(t.subscription.endsAt).getTime() : 0;
-    const days = Math.ceil((end - Date.now()) / 86400000);
+    const days = Math.floor((end - Date.now()) / 86400000);
     if (days > 0) return { st: 'نشط', days: days, cls: 'green' };
     if (days >= -7) return { st: 'فترة سماح', days: days, cls: 'amber' };
     return { st: 'منتهي', days: days, cls: 'red' };
@@ -186,7 +214,7 @@
   };
 
   /* ============================================================
-     HELPER: Compute Time Consumption & Payment Status per Tenant
+     HELPER: Compute Accurate Day Consumption & Payment Status
      ============================================================ */
   SAAS.analyzeTenant = function (t, billingMeta, tenantDocs) {
     const now = Date.now();
@@ -195,8 +223,9 @@
 
     const startMs = (billingMeta && billingMeta.periodStartMs) ? billingMeta.periodStartMs : createdMs;
     const totalDays = Math.max(1, Math.round((expMs - startMs) / 86400000));
-    const daysLeft = Math.floor((expMs - now) / 86400000);
-    const daysUsed = Math.max(0, Math.min(totalDays, totalDays - Math.max(0, daysLeft)));
+    const daysLeft = Math.max(0, Math.floor((expMs - now) / 86400000));
+    const isExpired = expMs <= now;
+    const daysUsed = isExpired ? totalDays : Math.max(1, Math.min(totalDays, totalDays - daysLeft));
     const pctUsed = Math.min(100, Math.max(0, Math.round((daysUsed / totalDays) * 100)));
 
     const invs = (tenantDocs || []).filter(function (d) { return d.docKind === 'invoice'; });
@@ -208,7 +237,7 @@
     let payLabel = '🔵 تجريبي (14 يوم)';
     let payBadge = 'cyan';
 
-    if (daysLeft <= 0) {
+    if (isExpired) {
       payState = 'expired';
       payLabel = '🔴 منتهي الاشتراك';
       payBadge = 'red';
@@ -235,7 +264,7 @@
     return {
       totalDays: totalDays,
       daysUsed: daysUsed,
-      daysLeft: daysLeft,
+      daysLeft: isExpired ? -Math.ceil((now - expMs) / 86400000) : daysLeft,
       pctUsed: pctUsed,
       totBilled: totBilled,
       totPaid: totPaid,
@@ -296,9 +325,11 @@
      ============================================================ */
   SAAS.renderConsole = async function (root) {
     const UI = KX.UI;
+    await SAAS.loadCustomPricing();
+
     root.appendChild(UI.el(
       '<div class="page-header"><div><h2 class="page-title"><span class="t-ico">🛰️</span>لوحة تحكم مالك المنصة</h2>' +
-      '<div class="page-desc">متابعة المشتركين (التجريبي / المدفوع / المدفوع جزئياً)، استهلاك المدة، إصدار الفواتير وعروض الأسعار، وتمديد أيام السماح</div></div>' +
+      '<div class="page-desc">متابعة المشتركين، استهلاك المدة، إصدار الفواتير وعروض الأسعار، وإدارة أسعار الباقات والقطاعات</div></div>' +
       '<div class="page-actions" style="display:flex;gap:8px;flex-wrap:wrap;">' +
         '<button class="btn btn-primary" id="ptDirectSupport">🛡️ جلسة دعم برقم الحساب</button>' +
         '<button class="btn btn-outline" id="ptLogout">خروج ⏻</button>' +
@@ -307,7 +338,7 @@
     const tabs = UI.el('<div><div class="tabs">' +
       '<button class="tab-btn active" data-t="cloud_tenants">☁️ المشتركون والاشتراكات</button>' +
       '<button class="tab-btn" data-t="billing_docs">🧾 الفواتير وعروض الأسعار</button>' +
-      '<button class="tab-btn" data-t="plan">💳 الباقات والقطاعات</button>' +
+      '<button class="tab-btn" data-t="plan">💳 الباقات والقطاعات (تعديل الأسعار)</button>' +
       '<button class="tab-btn" data-t="set">⚙️ إعدادات المنصة</button>' +
       '</div><div id="ptPane"></div></div>');
     root.appendChild(tabs);
@@ -390,7 +421,7 @@
             startedAt: KX.now()
           }));
 
-                   localStorage.setItem(KX.SESSION_KEY, JSON.stringify({
+          localStorage.setItem(KX.SESSION_KEY, JSON.stringify({
             token: sessToken,
             userId: adminU.id,
             username: 'support_admin',
@@ -474,7 +505,7 @@
         });
         if (!res.ok) {
           const err = await res.json().catch(function () { return {}; });
-          throw new Error(err.message || 'تأكد من إضافة بريدك في جدول platform_admins في Supabase');
+          throw new Error(err.message || 'تأكد من صلاحيات مالك المنصة في Supabase');
         }
         const tenants = await res.json();
         const allDocs = await PDB.all('subInv');
@@ -582,10 +613,10 @@
                 '</div>' +
                 '<div class="form-group"><label>الباقة</label>' +
                   '<select class="form-control" id="sdPlan">' +
-                    '<option value="basic" ' + (t.plan === 'basic' ? 'selected' : '') + '>الأساسية (Basic)</option>' +
-                    '<option value="pro" ' + (t.plan === 'pro' || t.plan === 'trial' ? 'selected' : '') + '>الاحترافية (Pro)</option>' +
-                    '<option value="business" ' + (t.plan === 'business' ? 'selected' : '') + '>الأعمال (Business)</option>' +
-                    '<option value="enterprise" ' + (t.plan === 'enterprise' ? 'selected' : '') + '>المؤسسية (Enterprise)</option>' +
+                    '<option value="basic" ' + (t.plan === 'basic' ? 'selected' : '') + '>الأساسية (Basic — $' + SAAS.plan('basic').monthlyUSD + '/شهر)</option>' +
+                    '<option value="pro" ' + (t.plan === 'pro' || t.plan === 'trial' ? 'selected' : '') + '>الاحترافية (Pro — $' + SAAS.plan('pro').monthlyUSD + '/شهر)</option>' +
+                    '<option value="business" ' + (t.plan === 'business' ? 'selected' : '') + '>الأعمال (Business — $' + SAAS.plan('business').monthlyUSD + '/شهر)</option>' +
+                    '<option value="enterprise" ' + (t.plan === 'enterprise' ? 'selected' : '') + '>المؤسسية (Enterprise — $' + SAAS.plan('enterprise').monthlyUSD + '/شهر)</option>' +
                   '</select>' +
                 '</div>' +
                 '<div class="form-group"><label>مدة الاشتراك</label>' +
@@ -605,10 +636,10 @@
                     '<option value="AED">AED (د.إ)</option>' +
                   '</select>' +
                 '</div>' +
-                '<div class="form-group"><label>المبلغ الأساسي *</label><input type="number" class="form-control num" id="sdSub" value="240" min="0" step="0.01"></div>' +
-                '<div class="form-group"><label>الخصم</label><input type="number" class="form-control num" id="sdDisc" value="0" min="0" step="0.01"></div>' +
+                '<div class="form-group"><label>المبلغ الأساسي *</label><input type="number" class="form-control num" id="sdSub" value="' + (SAAS.plan('pro').monthlyUSD * 12) + '" min="0" step="0.01"></div>' +
+                '<div class="form-group"><label>الخصم</label><input type="number" class="form-control num" id="sdDisc" value="' + Math.round(SAAS.plan('pro').monthlyUSD * 12 * 0.2) + '" min="0" step="0.01"></div>' +
                 '<div class="form-group"><label>الضريبة (إن وجدت)</label><input type="number" class="form-control num" id="sdTax" value="0" min="0" step="0.01"></div>' +
-                '<div class="form-group"><label>المبلغ المدفوع الآن (للفاتورة الكاملة أو الجزئية)</label><input type="number" class="form-control num" id="sdPaid" value="240" min="0" step="0.01"></div>' +
+                '<div class="form-group"><label>المبلغ المدفوع الآن (للفاتورة الكاملة أو الجزئية)</label><input type="number" class="form-control num" id="sdPaid" value="' + Math.round(SAAS.plan('pro').monthlyUSD * 12 * 0.8) + '" min="0" step="0.01"></div>' +
               '</div>' +
               '<div class="form-group" style="margin-top:10px;"><label>ملاحظات / تفاصيل العرض</label><input class="form-control" id="sdNotes" placeholder="يشمل التدريب والدعم الفني السحابي"></div>' +
               '<div style="margin-top:10px;"><label class="check-line"><input type="checkbox" id="sdActivateNow" checked> تفعيل الباقة وإضافة الأيام للمشترك فوراً عند حفظ الفاتورة</label></div>',
@@ -925,20 +956,115 @@
     }
 
     /* ============================================================
-       TAB 3: Plans & Sectors Reference
+       TAB 3: Live Editable Plans & Sectors Pricing Manager
        ============================================================ */
     function tabPlans(pane) {
-      pane.appendChild(UI.el('<div class="card"><div class="card-title">الباقات والقطاعات المعتمدة</div>' +
-        UI.table({
-          columns: [
-            { label: 'القطاع', fmt: function (v, r) { return r.icon + ' <b>' + r.name + '</b>'; } },
-            { label: 'المضاعف', key: 'mult', fmt: function (v) { return '<b>×' + v.toFixed(2) + '</b>'; }, cls: 'num' },
-            { label: 'الأساسية', fmt: function (r) { return '$' + KX.fmt(SAAS.monthlyUSD('basic', r.id)); }, cls: 'num' },
-            { label: 'الاحترافية', fmt: function (r) { return '$' + KX.fmt(SAAS.monthlyUSD('pro', r.id)); }, cls: 'num' },
-            { label: 'الأعمال', fmt: function (r) { return '$' + KX.fmt(SAAS.monthlyUSD('business', r.id)); }, cls: 'num' }
-          ],
-          rows: SAAS.SECTORS, emptyMsg: ''
-        }) + '</div>'));
+      const paidPlans = SAAS.PLANS.filter(function (p) { return !p.trial; });
+
+      const planEditorCard = UI.el(
+        '<div class="card" style="margin-bottom:16px;">' +
+          '<div class="card-title">💳 تعديل الأسعار الأساسية للباقات (شهري بالدولار USD)' +
+            '<div class="flex-row" style="gap:8px;">' +
+              '<button type="button" class="btn btn-outline btn-sm" id="btnResetPricing">↺ استعادة الافتراضي</button>' +
+              '<button type="button" class="btn btn-green btn-sm" id="btnSavePricing">💾 حفظ الأسعار والمضاعفات</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="form-grid">' +
+            paidPlans.map(function (p) {
+              return '<div class="form-group">' +
+                '<label>' + KX.esc(p.name) + ' (' + p.id.toUpperCase() + ' — ' + p.users + ' مستخدم)</label>' +
+                '<input type="number" class="form-control num" data-plan-price="' + p.id + '" value="' + p.monthlyUSD + '" min="0" step="0.5">' +
+              '</div>';
+            }).join('') +
+          '</div>' +
+        '</div>'
+      );
+      pane.appendChild(planEditorCard);
+
+      const sectorCard = UI.el(
+        '<div class="card">' +
+          '<div class="card-title">🏭 تعديل مضاعفات القطاعات والأسعار النهائية المحسوبة</div>' +
+          '<div class="table-wrap"><table class="kx-table" id="secPricingTbl">' +
+            '<thead><tr>' +
+              '<th>القطاع</th>' +
+              '<th style="width:130px;">المضاعف (×)</th>' +
+              '<th class="num">الأساسية (Basic)</th>' +
+              '<th class="num">الاحترافية (Pro)</th>' +
+              '<th class="num">الأعمال (Business)</th>' +
+              '<th class="num">المؤسسية (Enterprise)</th>' +
+            '</tr></thead>' +
+            '<tbody>' +
+              SAAS.SECTORS.map(function (sec) {
+                return '<tr data-sec-row="' + sec.id + '">' +
+                  '<td>' + sec.icon + ' <b>' + KX.esc(sec.name) + '</b></td>' +
+                  '<td><input type="number" class="form-control num" data-sec-mult="' + sec.id + '" value="' + sec.mult.toFixed(2) + '" min="0.1" max="10" step="0.05" style="padding:5px 8px;"></td>' +
+                  '<td class="num" data-cell-plan="basic">$' + KX.fmt(SAAS.monthlyUSD('basic', sec.id)) + '</td>' +
+                  '<td class="num" data-cell-plan="pro">$' + KX.fmt(SAAS.monthlyUSD('pro', sec.id)) + '</td>' +
+                  '<td class="num" data-cell-plan="business">$' + KX.fmt(SAAS.monthlyUSD('business', sec.id)) + '</td>' +
+                  '<td class="num" data-cell-plan="enterprise">$' + KX.fmt(SAAS.monthlyUSD('enterprise', sec.id)) + '</td>' +
+                '</tr>';
+              }).join('') +
+            '</tbody>' +
+          '</table></div>' +
+        '</div>'
+      );
+      pane.appendChild(sectorCard);
+
+      function recalcPreview() {
+        const prices = {};
+        pane.querySelectorAll('[data-plan-price]').forEach(function (inp) {
+          prices[inp.getAttribute('data-plan-price')] = Math.max(0, Number(inp.value) || 0);
+        });
+
+        pane.querySelectorAll('[data-sec-row]').forEach(function (tr) {
+          const mult = Math.max(0.1, Number(tr.querySelector('[data-sec-mult]').value) || 1);
+          ['basic', 'pro', 'business', 'enterprise'].forEach(function (pid) {
+            const val = Math.round((prices[pid] || 0) * mult * 100) / 100;
+            const td = tr.querySelector('[data-cell-plan="' + pid + '"]');
+            if (td) td.textContent = '$' + KX.fmt(val);
+          });
+        });
+      }
+
+      pane.querySelectorAll('[data-plan-price], [data-sec-mult]').forEach(function (inp) {
+        inp.oninput = recalcPreview;
+      });
+
+      document.getElementById('btnSavePricing').onclick = async function () {
+        const planPrices = {};
+        pane.querySelectorAll('[data-plan-price]').forEach(function (inp) {
+          const pid = inp.getAttribute('data-plan-price');
+          const val = Math.max(0, Number(inp.value) || 0);
+          planPrices[pid] = val;
+          const pObj = SAAS.plan(pid);
+          if (pObj) pObj.monthlyUSD = val;
+        });
+
+        const sectorMults = {};
+        pane.querySelectorAll('[data-sec-mult]').forEach(function (inp) {
+          const sid = inp.getAttribute('data-sec-mult');
+          const val = Math.max(0.1, Number(inp.value) || 1);
+          sectorMults[sid] = val;
+          const sObj = SAAS.sector(sid);
+          if (sObj) sObj.mult = val;
+        });
+
+        await PDB.put('pset', {
+          key: 'pricing_cfg',
+          planPrices: planPrices,
+          sectorMults: sectorMults,
+          updatedAt: KX.now()
+        });
+        UI.toast('✅ تم حفظ أسعار الباقات ومضاعفات القطاعات بنجاح', 'success');
+      };
+
+      document.getElementById('btnResetPricing').onclick = async function () {
+        const ok = await UI.confirm('استعادة جميع أسعار الباقات ومضاعفات القطاعات إلى القيم الافتراضية؟');
+        if (!ok) return;
+        await SAAS.resetPricingDefaults();
+        UI.toast('↺ تمت استعادة الأسعار الافتراضية', 'success');
+        tabPlans(pane);
+      };
     }
 
     /* ============================================================
