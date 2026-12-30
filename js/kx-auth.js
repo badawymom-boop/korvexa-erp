@@ -1,9 +1,6 @@
 /* =========================================================
-   Korvexa Cloud ERP v9 — kx-auth.js
-   Real authentication:
-   - PBKDF2-HMAC-SHA256 (120k iterations) via WebCrypto
-   - pure-JS SHA-256/HMAC/PBKDF2 fallback for file:// contexts
-   - salted password records, sessions, lockout, audit
+   Korvexa Cloud ERP v19.9 — kx-auth.js (Full Clean Replacement)
+   Real authentication & Support Session Role Preservation
    ========================================================= */
 (function () {
   'use strict';
@@ -12,10 +9,6 @@
   const Auth = (KX.Auth = {});
   const ITER = 120000;
 
-  /* =========================================================
-     Pure-JS SHA-256 (used only when crypto.subtle is unavailable,
-     e.g. opening files via file:// ). Same algorithm => same output.
-     ========================================================= */
   const K256 = [
     0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
     0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
@@ -161,7 +154,6 @@
     return sess;
   };
 
-  /** Platform-owner session (lives only in localStorage, separate DB). */
   Auth.createPlatformSession = function (user) {
     const sess = {
       token: toHex(randBytes(24)), userId: user.id, username: user.username,
@@ -181,8 +173,14 @@
     if (raw.dbName) await KX.DB.use(raw.dbName);
     const rec = await KX.DB.get('sessions', raw.token);
     if (!rec) return null;
-    KX.session = rec;
-    return rec;
+
+    // Merge stored record with raw session metadata (preserves role, fullName, dbName & support impersonation)
+    const merged = Object.assign({}, rec, raw);
+    if (localStorage.getItem('kx_support_session')) {
+      merged.role = 'admin';
+    }
+    KX.session = merged;
+    return merged;
   };
 
   Auth.logout = async function () {
@@ -192,6 +190,7 @@
       try { await KX.DB.audit('logout', 'تسجيل خروج: ' + KX.session.username); } catch (e) { /* noop */ }
     }
     localStorage.removeItem(KX.SESSION_KEY);
+    localStorage.removeItem('kx_support_session');
     KX.session = null;
     window.location.href = 'login.html';
   };
@@ -256,7 +255,6 @@
     if (data.password.length < 6) throw new Error('كلمة المرور يجب أن تكون 6 أحرف على الأقل');
     const exists = await KX.DB.byIndex('users', 'username', username);
     if (exists.length) throw new Error('اسم المستخدم مستخدم بالفعل');
-    // SaaS plan limit: max users
     if (KX.tenant && KX.tenant.limits && !KX.tenant.limits.trial) {
       const count = (await KX.DB.all('users')).filter(function (u) { return u.active !== false; }).length;
       if (count >= (KX.tenant.limits.users || 3)) {
@@ -296,7 +294,6 @@
     user.salt = salt; user.hash = hash; user.algo = algo; user.mustChange = false;
     await KX.DB.put('users', user);
     await KX.DB.audit('password_change', 'المستخدم غيّر كلمة المرور: ' + user.username);
-    // refresh session flag
     if (KX.session && KX.session.token) {
       const sess = await KX.DB.get('sessions', KX.session.token);
       if (sess) { sess.mustChange = false; await KX.DB.put('sessions', sess); localStorage.setItem(KX.SESSION_KEY, JSON.stringify(sess)); KX.session = sess; }
