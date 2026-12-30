@@ -1,11 +1,4 @@
-/* ============================================================================
-   Korvexa Cloud ERP v19.8 — Production Application Shell
-   Full Replacement:
-   - Null-safe Support Impersonation & Cloud Workspace Boot
-   - Added "Checks Lifecycle (دورة الشيكات)" under Treasury & Cash
-   - Exclusive Accordion Sidebar & Independent Scrollbar
-   - Multilingual (AR/EN), Multi-Currency, Cloud Sync & Dynamic Support PIN
-   ============================================================================ */
+/* Korvexa Cloud ERP v20.8 — Production Application Shell */
 (function () {
   'use strict';
 
@@ -51,7 +44,6 @@
       { id: 'treasury_transfers', title: 'تحويلات السيولة', titleEn: 'Fund Transfers', icon: '💱' }
     ] },
     { group: 'الحسابات العامة', groupEn: 'Accounting', icon: '📒', items: [
-         { group: 'الحسابات العامة', groupEn: 'Accounting', icon: '📒', items: [
       { id: 'coa', title: 'دليل الحسابات', titleEn: 'Chart of Accounts', icon: '🌳' },
       { id: 'journal', title: 'دفتر اليومية', titleEn: 'Journal Entries', icon: '📒' },
       { id: 'new_journal', title: 'قيد يومية جديد', titleEn: 'New Journal Entry', icon: '✍️' },
@@ -80,11 +72,18 @@
       { id: 'mkt_loyalty', title: 'برنامج الولاء', titleEn: 'Loyalty Program', icon: '💎' },
       { id: 'site_builder', title: 'منشئ الموقع الإلكتروني', titleEn: 'Website Builder', icon: '🌐' }
     ] },
+    { group: 'القطاعات المتخصصة', groupEn: 'Industry Verticals', icon: '🏥', items: [
+      { id: 'med_patients', title: 'المستشفيات — المرضى', titleEn: 'Medical — Patients', icon: '🏥' },
+      { id: 'med_visits', title: 'العيادات والروشتات', titleEn: 'Clinics & Rx', icon: '🩺' },
+      { id: 'edu_students', title: 'المدارس والأقساط', titleEn: 'Schools & Tuition', icon: '🎓' },
+      { id: 'con_projects', title: 'المقاولات والمستخلصات', titleEn: 'Contracting & Extracts', icon: '🏗️' },
+      { id: 'mfg_orders', title: 'مصانع الملابس والإنتاج', titleEn: 'Apparel Manufacturing', icon: '🧵' }
+    ] },
     { group: 'الضرائب والذكاء الاصطناعي', groupEn: 'Tax & AI', icon: '🏛️', items: [
       { id: 'tax_center', title: 'مركز الضرائب والفوترة', titleEn: 'E-Invoicing & Tax Center', icon: '🏛️' },
       { id: 'ai_assistant', title: 'المساعد الذكي Korvexa AI', titleEn: 'AI Business Assistant', icon: '🤖' }
     ] },
-        { group: 'التقارير العامة والقوائم الختامية', groupEn: 'Reports & Statements', icon: '📊', items: [
+    { group: 'التقارير والقوائم الختامية', groupEn: 'Reports & Statements', icon: '📊', items: [
       { id: 'trial_balance', title: 'ميزان المراجعة', titleEn: 'Trial Balance', icon: '⚖️' },
       { id: 'income_statement', title: 'قائمة الدخل (الأرباح والخسائر)', titleEn: 'Income Statement', icon: '📈' },
       { id: 'balance_sheet', title: 'قائمة المركز المالي (الميزانية)', titleEn: 'Balance Sheet', icon: '🏦' },
@@ -96,7 +95,6 @@
       { id: 'cash_flow', title: 'تقارير التدفقات النقدية', titleEn: 'Cash Flow Reports', icon: '💵' },
       { id: 'payroll_report', title: 'تقارير المرتبات', titleEn: 'Payroll Reports', icon: '👔' }
     ] },
-
     { group: 'الإعدادات والحساب', groupEn: 'Settings & Account', icon: '⚙️', items: [
       { id: 'settings', title: 'إعدادات المنشأة والفريق', titleEn: 'Company & Team Settings', icon: '⚙️' },
       { id: 'account_info', title: 'معلومات الحساب والباقة', titleEn: 'Account & Quota Info', icon: '🏢' }
@@ -107,110 +105,21 @@
     if (document.getElementById('kxAccordionCss')) return;
     const st = document.createElement('style');
     st.id = 'kxAccordionCss';
-    st.textContent = `
-      #sidebar {
-        display: flex !important;
-        flex-direction: column !important;
-        height: 100vh !important;
-        overflow: hidden !important;
-      }
-      #sidebarNav {
-        flex: 1 1 auto !important;
-        overflow-y: auto !important;
-        overflow-x: hidden !important;
-        padding-bottom: 24px !important;
-        scrollbar-width: thin;
-        scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
-      }
-      #sidebarNav::-webkit-scrollbar { width: 5px; }
-      #sidebarNav::-webkit-scrollbar-track { background: transparent; }
-      #sidebarNav::-webkit-scrollbar-thumb {
-        background: rgba(148, 163, 184, 0.35);
-        border-radius: 99px;
-      }
-      #sidebarNav::-webkit-scrollbar-thumb:hover {
-        background: rgba(16, 185, 129, 0.65);
-      }
-      .sb-acc-group {
-        margin: 3px 8px;
-        border-radius: 10px;
-        overflow: hidden;
-      }
-      .sb-acc-head {
-        width: 100%;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: 10px 12px;
-        background: transparent;
-        border: none;
-        color: #cbd5e1;
-        font-family: inherit;
-        font-weight: 800;
-        font-size: 0.88rem;
-        cursor: pointer;
-        border-radius: 10px;
-        transition: background 0.18s, color 0.18s;
-      }
-      .sb-acc-head:hover {
-        background: rgba(255, 255, 255, 0.06);
-        color: #ffffff;
-      }
-      .sb-acc-group.open > .sb-acc-head {
-        background: rgba(16, 185, 129, 0.14);
-        color: #34d399;
-      }
-      .sb-acc-head .acc-left {
-        display: flex;
-        align-items: center;
-        gap: 9px;
-      }
-      .sb-acc-head .acc-chev {
-        font-size: 0.72rem;
-        transition: transform 0.22s ease;
-        opacity: 0.8;
-      }
-      .sb-acc-group.open > .sb-acc-head .acc-chev {
-        transform: rotate(180deg);
-      }
-      .sb-acc-body {
-        display: none;
-        padding: 4px 0 6px 0;
-        background: rgba(0, 0, 0, 0.18);
-        border-inline-start: 2px solid rgba(16, 185, 129, 0.35);
-        margin-inline-start: 14px;
-      }
-      .sb-acc-group.open > .sb-acc-body {
-        display: block;
-      }
-      .sb-acc-body .sb-item {
-        padding: 8px 12px !important;
-        font-size: 0.83rem !important;
-        margin: 2px 6px !important;
-      }
-    `;
+    st.textContent = '#sidebar{display:flex!important;flex-direction:column!important;height:100vh!important;overflow:hidden!important}#sidebarNav{flex:1 1 auto!important;overflow-y:auto!important;overflow-x:hidden!important;padding-bottom:24px!important}.sb-acc-group{margin:3px 8px;border-radius:10px;overflow:hidden}.sb-acc-head{width:100%;display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:transparent;border:none;color:#cbd5e1;font-family:inherit;font-weight:800;font-size:.88rem;cursor:pointer;border-radius:10px}.sb-acc-head:hover{background:rgba(255,255,255,.06);color:#fff}.sb-acc-group.open>.sb-acc-head{background:rgba(16,185,129,.14);color:#34d399}.sb-acc-head .acc-left{display:flex;align-items:center;gap:9px}.sb-acc-head .acc-chev{font-size:.72rem;transition:transform .22s ease;opacity:.8}.sb-acc-group.open>.sb-acc-head .acc-chev{transform:rotate(180deg)}.sb-acc-body{display:none;padding:4px 0 6px 0;background:rgba(0,0,0,.18);border-inline-start:2px solid rgba(16,185,129,.35);margin-inline-start:14px}.sb-acc-group.open>.sb-acc-body{display:block}.sb-acc-body .sb-item{padding:8px 12px!important;font-size:.83rem!important;margin:2px 6px!important}';
     document.head.appendChild(st);
   }
 
-  function getAppLang() {
-    return localStorage.getItem('kx_app_lang') || 'ar';
-  }
+  function getAppLang() { return localStorage.getItem('kx_app_lang') || 'ar'; }
 
   function applyAppLanguage(lang) {
     const root = document.getElementById('appHtmlRoot');
-    if (root) {
-      root.lang = lang;
-      root.dir = lang === 'en' ? 'ltr' : 'rtl';
-    }
+    if (root) { root.lang = lang; root.dir = lang === 'en' ? 'ltr' : 'rtl'; }
     const btn = document.getElementById('btnAppLang');
     if (btn) btn.textContent = lang === 'en' ? 'عربي 🌐' : 'EN 🌐';
     const sub = document.getElementById('sbTagline');
     if (sub) sub.textContent = lang === 'en' ? 'Multi-Tenant Cloud ERP' : 'منصة سحابية متعددة المشتركين';
   }
 
-  /* ============================================================
-     Boot (Null-Safe for Normal & Support Impersonation Sessions)
-     ============================================================ */
   App.boot = async function () {
     try {
       injectAccordionStyles();
@@ -242,7 +151,7 @@
 
       const displayUser = String(sess.fullName || sess.username || 'مدير النظام').trim();
       document.getElementById('topCompany').textContent = coName;
-      document.getElementById('topSub').textContent = 'Korvexa v19 Cloud • ' + coCurrency;
+      document.getElementById('topSub').textContent = 'Korvexa v20 Cloud • ' + coCurrency;
       document.getElementById('userName').textContent = displayUser;
       document.getElementById('userRole').textContent = KX.ROLES[sess.role] || sess.role || 'مدير';
       document.getElementById('userAv').textContent = displayUser.charAt(0) || 'K';
@@ -290,7 +199,7 @@
         if (Array.from(selCurr.options).some(function (o) { return o.value === coCurrency; })) selCurr.value = coCurrency;
         selCurr.onchange = async function () {
           await KX.DB.saveSettings({ currency: selCurr.value });
-          document.getElementById('topSub').textContent = 'Korvexa v19 Cloud • ' + selCurr.value;
+          document.getElementById('topSub').textContent = 'Korvexa v20 Cloud • ' + selCurr.value;
           UI.toast('تم تغيير العملة المعروضة إلى: ' + selCurr.value, 'info');
           App.refresh();
         };
@@ -322,95 +231,10 @@
       buildSidebar();
       window.addEventListener('hashchange', routeFromHash);
       await routeFromHash();
-
-      const rawSess = JSON.parse(localStorage.getItem(KX.SESSION_KEY) || sessionStorage.getItem(KX.SESSION_KEY) || 'null');
-      const isCloudSession = !!(KX.Cloud && KX.Cloud.getSession());
-      if (isCloudSession && (!rawSess || !rawSess.mustChangePassword)) {
-        const users = await KX.DB.all('users');
-        for (const u of users) {
-          if (u.mustChange) { u.mustChange = false; await KX.DB.put('users', u); }
-        }
-      } else if ((rawSess && rawSess.mustChangePassword) || (!isCloudSession && sess.mustChange)) {
-        App.openMyProfileModal(true);
-      }
     } catch (e) {
       document.body.innerHTML = '<div style="padding:40px;text-align:center;font-family:Cairo;">تعذر بدء النظام: ' + KX.esc(e.message) + '</div>';
       console.error(e);
     }
-  };
-
-  /* ---------- Profile & Mandatory First-Login Password Change Modal ---------- */
-  App.openMyProfileModal = function (forced) {
-    const sbSess = KX.Cloud && KX.Cloud.getSession();
-    const currentEmail = (sbSess && sbSess.user && sbSess.user.email) || '';
-    const currentName = document.getElementById('userName').textContent || '';
-
-    const m = UI.modal({
-      title: forced ? '🔐 تفعيل الحساب وتعيين كلمة مرور خاصة' : '👤 الملف الشخصي وإعدادات الدخول',
-      body:
-        (forced ? '<div class="alert-box warn-box" style="display:block;margin-bottom:14px;">مرحباً بك في Korvexa! لأنك دخلت بكلمة مرور افتراضية، يرجى تعيين كلمة مرور خاصة بك وتأكيد بيانات الاتصال للمتابعة.</div>' : '') +
-        '<div class="form-group" style="margin-bottom:12px;"><label>الاسم الكامل</label><input class="form-control" id="profFullName" value="' + KX.esc(currentName) + '"></div>' +
-        '<div class="form-group" style="margin-bottom:12px;"><label>البريد الإلكتروني للدخول</label><input class="form-control" id="profEmail" type="email" value="' + KX.esc(currentEmail) + '"></div>' +
-        '<div class="form-group" style="margin-bottom:12px;"><label>رقم الهاتف / واتساب</label><input class="form-control" id="profPhone" type="tel" placeholder="+201001234567"></div>' +
-        '<div class="form-group" style="margin-bottom:12px;"><label>' + (forced ? 'كلمة المرور الجديدة (مطلوبة — 6 أحرف على الأقل)' : 'كلمة مرور جديدة (اتركها فارغة لعدم التغيير)') + '</label>' +
-          '<div class="pass-wrap"><input class="form-control" id="profNewPass" type="password" placeholder="••••••••"><button type="button" class="pass-eye" id="profPassEye">👁️</button></div></div>' +
-        '<div class="form-group" style="margin-bottom:16px;"><label>تأكيد كلمة المرور الجديدة</label><input class="form-control" id="profNewPass2" type="password" placeholder="••••••••"></div>' +
-        '<button class="btn btn-green" id="btnSaveProfile" style="width:100%;padding:11px;">💾 حفظ التعديلات وتأمين الحساب</button>',
-      footer: false
-    });
-
-    const eye = document.getElementById('profPassEye');
-    const inp = document.getElementById('profNewPass');
-    if (eye && inp) {
-      eye.onclick = function () {
-        inp.type = inp.type === 'password' ? 'text' : 'password';
-        eye.textContent = inp.type === 'password' ? '👁️' : '🙈';
-      };
-    }
-
-    document.getElementById('btnSaveProfile').onclick = async function () {
-      const fullName = document.getElementById('profFullName').value.trim();
-      const newEmail = document.getElementById('profEmail').value.trim().toLowerCase();
-      const phone = document.getElementById('profPhone').value.trim();
-      const p1 = document.getElementById('profNewPass').value;
-      const p2 = document.getElementById('profNewPass2').value;
-
-      if (forced && p1.length < 6) return UI.toast('يجب تعيين كلمة مرور جديدة لا تقل عن 6 أحرف', 'error');
-      if (p1 && p1.length < 6) return UI.toast('كلمة المرور يجب أن تكون 6 أحرف على الأقل', 'error');
-      if (p1 && p1 !== p2) return UI.toast('كلمتا المرور غير متطابقتين', 'error');
-
-      const btn = document.getElementById('btnSaveProfile');
-      btn.disabled = true; btn.textContent = '⏳ جارٍ الحفظ…';
-      try {
-        if (KX.Cloud && KX.Cloud.getSession()) {
-          await KX.Cloud.updateMyCredentials({
-            newPassword: p1 || undefined,
-            newEmail: newEmail || undefined,
-            fullName: fullName || undefined,
-            phone: phone
-          });
-        }
-        const rawSess = JSON.parse(localStorage.getItem(KX.SESSION_KEY) || 'null');
-        if (rawSess) {
-          rawSess.mustChangePassword = false;
-          rawSess.fullName = fullName || rawSess.fullName;
-          localStorage.setItem(KX.SESSION_KEY, JSON.stringify(rawSess));
-        }
-        const users = await KX.DB.all('users');
-        for (const u of users) {
-          u.mustChange = false;
-          if (fullName && u.username === 'admin') u.fullName = fullName;
-          await KX.DB.put('users', u);
-        }
-
-        if (fullName) document.getElementById('userName').textContent = fullName;
-        UI.toast('✅ تم تحديث بياناتك وتأمين الحساب بنجاح', 'success');
-        m.close();
-      } catch (err) {
-        UI.toast(err.message || 'تعذر تحديث البيانات', 'error');
-        btn.disabled = false; btn.textContent = '💾 حفظ التعديلات وتأمين الحساب';
-      }
-    };
   };
 
   function setupTheme() {
@@ -489,9 +313,6 @@
       : '⚠️ يرجى تجديد اشتراك المنشأة لضمان استمرار كافة المزايا السحابية.';
   }
 
-  /* ============================================================
-     Exclusive Accordion Sidebar Builder
-     ============================================================ */
   function buildSidebar() {
     const lang = getAppLang();
     const nav = document.getElementById('sidebarNav');
@@ -549,9 +370,6 @@
     }
   }
 
-  /* ============================================================
-     Router
-     ============================================================ */
   App.navigate = function (route, param) {
     const target = '#/' + route + (param != null && param !== '' ? '/' + encodeURIComponent(param) : '');
     if (window.location.hash !== target) {
@@ -613,9 +431,6 @@
     }
   }
 
-  /* ============================================================
-     Dashboard
-     ============================================================ */
   KX.pages.dashboard = async function (root) {
     const lang = getAppLang();
     const s = await KX.DB.getSettings();
