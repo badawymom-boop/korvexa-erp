@@ -1,5 +1,5 @@
 /* ============================================================================
-   Korvexa Cloud ERP v29.2 — Complete Clean Navigation (Zero Duplicates),
+   Korvexa Cloud ERP v29.3 — Full Architectural Sidebar Alignment (Daftra-Matched),
    Multi-Branch User Access Enforcement & Executive Dashboard
    ============================================================================ */
 (function () {
@@ -12,11 +12,13 @@
   const NAV = [
     { id: 'dashboard', title: 'لوحة التحكم', titleEn: 'Dashboard', icon: '🏠' },
     { group: 'المبيعات', groupEn: 'Sales', icon: '💼', items: [
+      { id: 'sales_orders', title: 'إدارة أوامر البيع', titleEn: 'Sales Orders', icon: '📋' },
       { id: 'invoices', title: 'إدارة الفواتير', titleEn: 'Invoices', icon: '🧾' },
       { id: 'new_invoice', title: 'إنشاء فاتورة', titleEn: 'New Invoice', icon: '➕' },
-      { id: 'sales_orders', title: 'إدارة أوامر البيع', titleEn: 'Sales Orders', icon: '📋' },
       { id: 'quotes', title: 'إدارة عروض الأسعار', titleEn: 'Quotations', icon: '📄' },
-      { id: 'sales_returns', title: 'الفواتير المرتجعة', titleEn: 'Sales Returns', icon: '↩️' }
+      { id: 'sales_returns', title: 'الفواتير المرتجعة', titleEn: 'Sales Returns', icon: '↩️' },
+      { id: 'receipt_vouchers', title: 'مدفوعات العملاء', titleEn: 'Customer Payments', icon: '📥' },
+      { id: 'settings_tax', title: 'إعدادات المبيعات والضرائب', titleEn: 'Sales & Tax Settings', icon: '⚙️' }
     ] },
     { group: 'نقاط البيع', groupEn: 'Point of Sale', icon: '🛒', items: [
       { id: 'pos', title: 'بدء البيع (POS)', titleEn: 'Start Selling (POS)', icon: '🛒' }
@@ -41,19 +43,19 @@
       { id: 'stock_transfers', title: 'التحويلات المخزنية', titleEn: 'Stock Transfers', icon: '🔄' },
       { id: 'warehouses', title: 'المستودعات', titleEn: 'Warehouses', icon: '🏬' },
       { id: 'stock_adjustments', title: 'إدارة الجرد', titleEn: 'Stock Adjustments', icon: '⚖️' },
-      { id: 'stock_card', title: 'كارت حركة صنف', titleEn: 'Item Stock Card', icon: '🔍' }
+      { id: 'stock_card', title: 'كارت حركة صنف', titleEn: 'Item Stock Card', icon: '🔍' },
+      { id: 'master_taxonomies', title: 'التصنيفات والوحدات', titleEn: 'Categories & Units', icon: '🗂️' }
     ] },
     { group: 'المشتريات', groupEn: 'Purchases', icon: '🚚', items: [
       { id: 'purchases', title: 'فواتير الشراء', titleEn: 'Purchase Bills', icon: '📦' },
       { id: 'new_purchase', title: 'فاتورة شراء جديدة', titleEn: 'New Purchase', icon: '➕' },
       { id: 'purchase_returns', title: 'مرتجعات المشتريات', titleEn: 'Purchase Returns', icon: '↩️' },
       { id: 'suppliers', title: 'إدارة الموردين', titleEn: 'Suppliers', icon: '🏭' },
-      { id: 'supplier_statement', title: 'كشف حساب مورد', titleEn: 'Supplier Statement', icon: '📑' }
+      { id: 'supplier_statement', title: 'كشف حساب مورد', titleEn: 'Supplier Statement', icon: '📑' },
+      { id: 'payment_vouchers', title: 'مدفوعات الموردين', titleEn: 'Supplier Payments', icon: '📤' }
     ] },
     { group: 'المالية', groupEn: 'Finance', icon: '💰', items: [
       { id: 'expenses', title: 'المصروفات', titleEn: 'Expenses', icon: '💸' },
-      { id: 'receipt_vouchers', title: 'سندات القبض', titleEn: 'Receipt Vouchers', icon: '📥' },
-      { id: 'payment_vouchers', title: 'سندات الصرف', titleEn: 'Payment Vouchers', icon: '📤' },
       { id: 'treasuries', title: 'خزائن وحسابات بنكية', titleEn: 'Treasuries & Banks', icon: '🏦' },
       { id: 'treasury_transfers', title: 'تحويلات السيولة', titleEn: 'Liquidity Transfers', icon: '💱' },
       { id: 'payment_methods', title: 'طرق الدفع', titleEn: 'Payment Methods', icon: '💳' }
@@ -62,11 +64,11 @@
       { id: 'journal', title: 'القيود اليومية', titleEn: 'Journal Entries', icon: '📒' },
       { id: 'new_journal', title: 'أضف قيد', titleEn: 'New Journal Entry', icon: '✍️' },
       { id: 'coa', title: 'دليل الحسابات', titleEn: 'Chart of Accounts', icon: '🌳' },
-      { id: 'acc_mapping', title: 'توجيه الحسابات', titleEn: 'Account Mapping', icon: '🧭' },
       { id: 'assets', title: 'الأصول', titleEn: 'Fixed Assets', icon: '🏗️' },
       { id: 'trial_balance', title: 'ميزان المراجعة', titleEn: 'Trial Balance', icon: '⚖️' },
       { id: 'income_statement', title: 'قائمة الدخل', titleEn: 'Income Statement', icon: '📈' },
-      { id: 'balance_sheet', title: 'الميزانية العمومية', titleEn: 'Balance Sheet', icon: '🏛️' }
+      { id: 'balance_sheet', title: 'الميزانية العمومية', titleEn: 'Balance Sheet', icon: '🏛️' },
+      { id: 'acc_mapping', title: 'إعدادات الحسابات العامة', titleEn: 'GL Account Mapping', icon: '🧭' }
     ] },
     { group: 'دورة الشيكات', groupEn: 'Checks Cycle', icon: '🧾', items: [
       { id: 'checks_out', title: 'الشيكات المدفوعة', titleEn: 'Outgoing Checks', icon: '📤' },
@@ -75,16 +77,18 @@
     ] },
     { group: 'الموظفين', groupEn: 'Employees', icon: '👔', items: [
       { id: 'employees', title: 'إدارة الموظفين', titleEn: 'Employees', icon: '👔' },
-      { id: 'settings_users', title: 'إدارة أدوار الموظفين والفروع', titleEn: 'Employee Roles & Branches', icon: '👥' },
-      { id: 'attendance', title: 'الحضور والانصراف', titleEn: 'Attendance', icon: '⏰' },
+      { id: 'settings_users', title: 'إدارة أدوار الموظفين والفروع', titleEn: 'Employee Roles & Branches', icon: '👥' }
+    ] },
+    { group: 'الحضور والانصراف', groupEn: 'Attendance', icon: '⏰', items: [
+      { id: 'attendance', title: 'سجل الحضور والانصراف', titleEn: 'Attendance Log', icon: '⏰' },
       { id: 'leaves', title: 'الإجازات', titleEn: 'Leaves', icon: '🏖️' },
       { id: 'bfp_devices', title: 'أجهزة البصمة', titleEn: 'Biometric Devices', icon: '🖥️' },
       { id: 'bfp_punch', title: 'التبصيم المباشر', titleEn: 'Live Punch', icon: '👆' },
       { id: 'bfp_sheet', title: 'شيت البصمة', titleEn: 'Biometric Sheet', icon: '📊' }
     ] },
     { group: 'الهيكل التنظيمي', groupEn: 'Organization', icon: '🏛️', items: [
-      { id: 'hr_org_gps', title: 'الأقسام والحضور الجغرافي', titleEn: 'Departments & GPS', icon: '📍' },
-      { id: 'master_taxonomies', title: 'التصنيفات والوحدات', titleEn: 'Categories & Units', icon: '🗂️' }
+      { id: 'hr_org_gps', title: 'الأقسام ونطاق الحضور الجغرافي', titleEn: 'Departments & GPS', icon: '📍' },
+      { id: 'settings_branches', title: 'الفروع والمواقع', titleEn: 'Branches & Locations', icon: '🏬' }
     ] },
     { group: 'المرتبات', groupEn: 'Payroll', icon: '💵', items: [
       { id: 'payroll', title: 'مسير الرواتب', titleEn: 'Payroll Runs', icon: '💵' }
@@ -106,16 +110,13 @@
       { id: 'reports', title: 'مكتبة التقارير', titleEn: 'Reports Library', icon: '📊' },
       { id: 'custom_reports', title: 'مولد التقارير الذكي', titleEn: 'Smart Report Builder', icon: '🤖' },
       { id: 'tax_center', title: 'مركز الضرائب والفوترة', titleEn: 'Tax & E-Invoicing', icon: '🏛️' }
-      
     ] },
     { group: 'القوالب', groupEn: 'Templates', icon: '🖨️', items: [
-    { id: 'print_templates', title: 'قوالب الطباعة', titleEn: 'Print Templates', icon: '🖨️' }
+      { id: 'print_templates', title: 'قوالب الطباعة', titleEn: 'Print Templates', icon: '🖨️' }
     ] },
     { group: 'الإعدادات', groupEn: 'Settings', icon: '⚙️', items: [
       { id: 'account_info', title: 'معلومات الحساب', titleEn: 'Account Info', icon: '🏢' },
       { id: 'settings_company', title: 'إعدادات الحساب والعملة', titleEn: 'Company & Currency', icon: '⚙️' },
-      { id: 'settings_branches', title: 'الفروع والمواقع', titleEn: 'Branches & Locations', icon: '🏬' },
-      { id: 'settings_tax', title: 'إعدادات الترقيم المتسلسل والضرائب', titleEn: 'Numbering & Taxes', icon: '🧾' },
       { id: 'settings_security', title: 'أمان الحساب وكلمة المرور', titleEn: 'Account Security', icon: '🔐' },
       { id: 'settings_backup', title: 'النسخ الاحتياطي وسجل التدقيق', titleEn: 'Backup & Audit Log', icon: '💾' }
     ] }
