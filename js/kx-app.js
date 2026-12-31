@@ -1,7 +1,7 @@
 /* ============================================================================
-   Korvexa Cloud ERP v27.0 — Main Application Shell, Accordion Sidebar,
+   Korvexa Cloud ERP v27.1 — Main Application Shell, Accordion Sidebar,
    Unified Support PIN, Separated Vouchers & Checks Navigation & Dashboard
-   Full Replacement (Part 1 of 2):
+   Full Single-Block Clean Replacement
    ============================================================================ */
 (function () {
   'use strict';
@@ -12,7 +12,6 @@
 
   const NAV = [
     { id: 'dashboard', title: 'لوحة التحكم', titleEn: 'Dashboard', icon: '🏠' },
-
     { group: 'المبيعات', groupEn: 'Sales', icon: '💼', items: [
       { id: 'invoices', title: 'إدارة الفواتير', titleEn: 'Invoices', icon: '🧾' },
       { id: 'new_invoice', title: 'إنشاء فاتورة', titleEn: 'New Invoice', icon: '➕' },
@@ -21,20 +20,17 @@
       { id: 'quotes', title: 'عروض الأسعار', titleEn: 'Quotations', icon: '📄' },
       { id: 'sales_returns', title: 'مرتجعات المبيعات', titleEn: 'Sales Returns', icon: '↩️' }
     ] },
-
     { group: 'العملاء والموردون', groupEn: 'CRM & Partners', icon: '🤝', items: [
       { id: 'customers', title: 'إدارة العملاء', titleEn: 'Customers', icon: '👥' },
       { id: 'customer_statement', title: 'كشف حساب عميل', titleEn: 'Customer Statement', icon: '📑' },
       { id: 'suppliers', title: 'إدارة الموردين', titleEn: 'Suppliers', icon: '🏭' },
       { id: 'supplier_statement', title: 'كشف حساب مورد', titleEn: 'Supplier Statement', icon: '📑' }
     ] },
-
     { group: 'المشتريات', groupEn: 'Purchases', icon: '🚚', items: [
       { id: 'purchases', title: 'فواتير الشراء', titleEn: 'Purchase Bills', icon: '📦' },
       { id: 'new_purchase', title: 'فاتورة شراء جديدة', titleEn: 'New Purchase', icon: '➕' },
       { id: 'purchase_returns', title: 'مرتجعات المشتريات', titleEn: 'Purchase Returns', icon: '↩️' }
     ] },
-
     { group: 'المخزون', groupEn: 'Inventory', icon: '📦', items: [
       { id: 'products', title: 'المنتجات والخدمات', titleEn: 'Products & Services', icon: '🏷️' },
       { id: 'stock_levels', title: 'أرصدة المخزون', titleEn: 'Stock Levels', icon: '📊' },
@@ -44,19 +40,17 @@
       { id: 'stock_adjustments', title: 'الجرد والتسويات', titleEn: 'Stock Adjustments', icon: '⚖️' },
       { id: 'stock_vouchers', title: 'الأذون المخزنية', titleEn: 'Stock Vouchers', icon: '📋' }
     ] },
-
     { group: 'المالية والخزينة', groupEn: 'Finance & Treasury', icon: '💰', items: [
       { id: 'treasuries', title: 'الخزائن والبنوك', titleEn: 'Treasuries & Banks', icon: '🏦' },
       { id: 'payment_methods', title: 'وسائل الدفع الديناميكية', titleEn: 'Payment Methods', icon: '💳' },
-      { id: 'receipt_vouchers', title: 'سندات القبض', titleEn: 'Receipt Vouchers', icon: '📥' },
-      { id: 'payment_vouchers', title: 'سندات الصرف', titleEn: 'Payment Vouchers', icon: '📤' },
+      { id: 'receipt_vouchers', title: 'سندات القبض ', titleEn: 'Receipt Vouchers', icon: '📥' },
+      { id: 'payment_vouchers', title: 'سندات الصرف ', titleEn: 'Payment Vouchers', icon: '📤' },
       { id: 'checks_in', title: 'الشيكات الواردة ', titleEn: 'Incoming Checks', icon: '📥' },
-      { id: 'checks_out', title: 'الشيكات الصادرة', titleEn: 'Outgoing Checks', icon: '📤' },
+      { id: 'checks_out', title: 'الشيكات الصادرة ', titleEn: 'Outgoing Checks', icon: '📤' },
       { id: 'checks_clearing', title: 'تقرير مقاصة الشيكات', titleEn: 'Checks Clearing Report', icon: '⚖️' },
       { id: 'expenses', title: 'المصروفات', titleEn: 'Expenses', icon: '💸' },
       { id: 'treasury_transfers', title: 'تحويلات السيولة', titleEn: 'Liquidity Transfers', icon: '💱' }
     ] },
-
     { group: 'الحسابات العامة', groupEn: 'General Ledger', icon: '📒', items: [
       { id: 'coa', title: 'دليل الحسابات', titleEn: 'Chart of Accounts', icon: '🌳' },
       { id: 'acc_mapping', title: 'توجيه الحسابات الافتراضية', titleEn: 'Account Mapping', icon: '🧭' },
@@ -67,7 +61,6 @@
       { id: 'balance_sheet', title: 'الميزانية العمومية', titleEn: 'Balance Sheet', icon: '🏛️' },
       { id: 'assets', title: 'الأصول الثابتة', titleEn: 'Fixed Assets', icon: '🏗️' }
     ] },
-
     { group: 'الموارد البشرية والبصمة', groupEn: 'HR & Biometric', icon: '🧑‍💼', items: [
       { id: 'employees', title: 'سجل الموظفين', titleEn: 'Employees', icon: '👔' },
       { id: 'hr_org_gps', title: 'الهيكل التنظيمي والحضور الجغرافي', titleEn: 'Org & GPS Check-in', icon: '📍' },
@@ -78,7 +71,6 @@
       { id: 'bfp_punch', title: 'التبصيم المباشر', titleEn: 'Live Punch', icon: '👆' },
       { id: 'bfp_sheet', title: 'شيت البصمة', titleEn: 'Biometric Sheet', icon: '📊' }
     ] },
-
     { group: 'الأسطول والمركبات', groupEn: 'Fleet Management', icon: '🚛', items: [
       { id: 'fleet_dash', title: 'لوحة الأسطول', titleEn: 'Fleet Dashboard', icon: '🚚' },
       { id: 'fleet_vehicles', title: 'المركبات والسيارات', titleEn: 'Vehicles', icon: '🚗' },
@@ -86,7 +78,6 @@
       { id: 'fleet_trips', title: 'الرحلات والمشاوير', titleEn: 'Trips', icon: '🗺️' },
       { id: 'fleet_costs', title: 'الوقود والصيانة', titleEn: 'Fuel & Maintenance', icon: '⛽' }
     ] },
-
     { group: 'التسويق والموقع', groupEn: 'Marketing & Web', icon: '📣', items: [
       { id: 'mkt_dash', title: 'لوحة التسويق', titleEn: 'Marketing Hub', icon: '📣' },
       { id: 'mkt_campaigns', title: 'الحملات التسويقية', titleEn: 'Campaigns', icon: '🎯' },
@@ -94,14 +85,12 @@
       { id: 'mkt_loyalty', title: 'برنامج الولاء', titleEn: 'Loyalty Program', icon: '⭐' },
       { id: 'site_builder', title: 'منشئ الموقع والمتجر', titleEn: 'Store & Site Builder', icon: '🌐' }
     ] },
-
     { group: 'الضرائب والتقارير والذكاء', groupEn: 'Tax, BI & AI', icon: '🤖', items: [
       { id: 'tax_center', title: 'مركز الضرائب والفوترة', titleEn: 'Tax & E-Invoicing', icon: '🏛️' },
       { id: 'ai_assistant', title: 'المساعد الذكي', titleEn: 'AI Assistant', icon: '🤖' },
       { id: 'custom_reports', title: 'مولد التقارير الذكي', titleEn: 'Custom Report Builder', icon: '🛠️' },
       { id: 'reports', title: 'مكتبة التقارير', titleEn: 'Reports Library', icon: '📊' }
     ] },
-
     { group: 'الإعدادات والحساب', groupEn: 'Settings & Account', icon: '⚙️', items: [
       { id: 'settings', title: 'إعدادات المنشأة والفريق', titleEn: 'Company & Team Settings', icon: '⚙️' },
       { id: 'master_taxonomies', title: 'إدارة التصنيفات والأقسام والوحدات', titleEn: 'Categories & Departments', icon: '🗂️' },
@@ -110,41 +99,18 @@
     ] }
   ];
 
-  function getAppLang() {
-    return localStorage.getItem('kx_app_lang') === 'en' ? 'en' : 'ar';
-  }
+  function getAppLang() { return localStorage.getItem('kx_app_lang') === 'en' ? 'en' : 'ar'; }
 
   function applyAppLanguage(lang) {
     const html = document.getElementById('appHtmlRoot') || document.documentElement;
     html.lang = lang;
     html.dir = lang === 'en' ? 'ltr' : 'rtl';
-
     const btnLang = document.getElementById('btnAppLang');
     if (btnLang) btnLang.textContent = lang === 'en' ? 'عربي 🌐' : 'EN 🌐';
-
     const tag = document.getElementById('sbTagline');
     const topSub = document.getElementById('topSub');
     if (tag) tag.textContent = lang === 'en' ? 'Your Digital Business Partner' : 'شريكك الرقمي لإدارة أعمالك';
     if (topSub) topSub.textContent = lang === 'en' ? 'Your Digital Business Partner' : 'شريكك الرقمي لإدارة أعمالك';
-
-    const accPref = document.getElementById('lblAccPrefix');
-    const pinPref = document.getElementById('lblPinPrefix');
-    if (accPref) accPref.textContent = lang === 'en' ? '🆔 Acc:' : '🆔 حساب:';
-    if (pinPref) pinPref.textContent = lang === 'en' ? '🛡️ PIN:' : '🛡️ الدعم:';
-
-    const mProf = document.getElementById('mnuMyProfile');
-    const mAcc = document.getElementById('mnuAccountInfo');
-    const mSup = document.getElementById('mnuSupportInfo');
-    const mUpg = document.getElementById('mnuUpgradePlan');
-    const mSet = document.getElementById('mnuOrgSettings');
-    const mOut = document.getElementById('btnLogout');
-    if (mProf) mProf.textContent = lang === 'en' ? '👤 My Profile & Password' : '👤 الملف الشخصي وتغيير كلمة المرور';
-    if (mAcc) mAcc.textContent = lang === 'en' ? '🆔 Account & Plan Info' : '🆔 معلومات الحساب والباقة';
-    if (mSup) mSup.textContent = lang === 'en' ? '🛡️ Account ID & Support PIN' : '🛡️ رقم الحساب ورمز الدعم الفني';
-    if (mUpg) mUpg.textContent = lang === 'en' ? '💳 Upgrade or Renew Plan' : '💳 ترقية الباقة أو تجديد الاشتراك';
-    if (mSet) mSet.textContent = lang === 'en' ? '⚙️ Organization & Team Settings' : '⚙️ إعدادات المنشأة والفريق';
-    if (mOut) mOut.textContent = lang === 'en' ? '🚪 Sign Out' : '🚪 تسجيل الخروج';
-
     const roleEl = document.getElementById('userRole');
     if (roleEl && KX.session) {
       const r = KX.session.role || 'owner';
@@ -157,10 +123,7 @@
   function formatDisplayDate(iso, lang) {
     if (!iso) return '';
     try {
-      const d = new Date(iso + 'T12:00:00');
-      return new Intl.DateTimeFormat(lang === 'en' ? 'en-US' : 'ar-EG', {
-        weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
-      }).format(d);
+      return new Intl.DateTimeFormat(lang === 'en' ? 'en-US' : 'ar-EG', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }).format(new Date(iso + 'T12:00:00'));
     } catch (e) { return iso; }
   }
 
@@ -169,27 +132,19 @@
     const st = document.createElement('style');
     st.id = 'kxAccordionCss';
     st.textContent =
-      '.sb-acc-group { margin: 4px 8px; border-radius: 10px; overflow: hidden; }' +
-      '.sb-acc-head {' +
-        'width: 100%; display: flex; align-items: center; justify-content: space-between;' +
-        'padding: 10px 12px; border: none; border-radius: 10px;' +
-        'background: rgba(255,255,255,0.04); color: inherit;' +
-        'font-family: inherit; font-weight: 800; font-size: 0.85rem; cursor: pointer;' +
-        'transition: background 0.18s ease;' +
-      '}' +
-      '.sb-acc-head:hover { background: rgba(255,255,255,0.09); }' +
-      '.sb-acc-head .acc-left { display: flex; align-items: center; gap: 9px; }' +
-      '.sb-acc-head .acc-chev { font-size: 0.72rem; opacity: 0.75; transition: transform 0.22s ease; }' +
-      '.sb-acc-group.open .sb-acc-head { background: rgba(37, 99, 235, 0.22); color: #ffffff; }' +
-      '.sb-acc-group.open .acc-chev { transform: rotate(180deg); }' +
-      '.sb-acc-body { display: none; padding: 4px 0 4px 0; }' +
-      '.sb-acc-group.open .sb-acc-body { display: block; }' +
-      '.sb-acc-body .sb-item { padding-inline-start: 28px !important; font-size: 0.82rem !important; }';
+      '.sb-acc-group{margin:4px 8px;border-radius:10px;overflow:hidden}' +
+      '.sb-acc-head{width:100%;display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border:none;border-radius:10px;background:rgba(255,255,255,.04);color:inherit;font-family:inherit;font-weight:800;font-size:.85rem;cursor:pointer;transition:background .18s ease}' +
+      '.sb-acc-head:hover{background:rgba(255,255,255,.09)}' +
+      '.sb-acc-head .acc-left{display:flex;align-items:center;gap:9px}' +
+      '.sb-acc-head .acc-chev{font-size:.72rem;opacity:.75;transition:transform .22s ease}' +
+      '.sb-acc-group.open .sb-acc-head{background:rgba(37,99,235,.22);color:#fff}' +
+      '.sb-acc-group.open .acc-chev{transform:rotate(180deg)}' +
+      '.sb-acc-body{display:none;padding:4px 0}' +
+      '.sb-acc-group.open .sb-acc-body{display:block}' +
+      '.sb-acc-body .sb-item{padding-inline-start:28px!important;font-size:.82rem!important}';
     document.head.appendChild(st);
   }
-  /* ============================================================
-     Part 2 of 2: Sidebar Builder, Unified Topbar, Router, Dashboard & Palette
-     ============================================================ */
+
   function buildSidebar() {
     injectAccordionStyles();
     const nav = document.getElementById('sidebarNav');
@@ -200,9 +155,7 @@
     let openGroupIndex = Number(sessionStorage.getItem('kx_open_nav_grp') || '-1');
 
     NAV.forEach(function (g, idx) {
-      if (g.items && g.items.some(function (it) { return it.id === currentRoute; })) {
-        openGroupIndex = idx;
-      }
+      if (g.items && g.items.some(function (it) { return it.id === currentRoute; })) openGroupIndex = idx;
     });
 
     NAV.forEach(function (g, idx) {
@@ -218,19 +171,14 @@
       }
 
       const wrap = document.createElement('div');
-      const isOpen = openGroupIndex === idx;
-      wrap.className = 'sb-acc-group' + (isOpen ? ' open' : '');
-
+      wrap.className = 'sb-acc-group' + (openGroupIndex === idx ? ' open' : '');
       const head = document.createElement('button');
       head.type = 'button';
       head.className = 'sb-acc-head';
-      head.innerHTML =
-        '<span class="acc-left"><span>' + g.icon + '</span><span>' + KX.esc(lang === 'en' ? g.groupEn : g.group) + '</span></span>' +
-        '<span class="acc-chev">▾</span>';
+      head.innerHTML = '<span class="acc-left"><span>' + g.icon + '</span><span>' + KX.esc(lang === 'en' ? g.groupEn : g.group) + '</span></span><span class="acc-chev">▾</span>';
 
       const body = document.createElement('div');
       body.className = 'sb-acc-body';
-
       g.items.forEach(function (it) {
         const b = document.createElement('button');
         b.type = 'button';
@@ -242,14 +190,10 @@
       });
 
       head.onclick = function () {
-        const currentlyOpen = wrap.classList.contains('open');
+        const isOpen = wrap.classList.contains('open');
         nav.querySelectorAll('.sb-acc-group.open').forEach(function (el) { el.classList.remove('open'); });
-        if (!currentlyOpen) {
-          wrap.classList.add('open');
-          sessionStorage.setItem('kx_open_nav_grp', String(idx));
-        } else {
-          sessionStorage.setItem('kx_open_nav_grp', '-1');
-        }
+        if (!isOpen) { wrap.classList.add('open'); sessionStorage.setItem('kx_open_nav_grp', String(idx)); }
+        else { sessionStorage.setItem('kx_open_nav_grp', '-1'); }
       };
 
       wrap.appendChild(head);
@@ -267,7 +211,7 @@
 
   function setupSupportModeAndTopbar() {
     let supSess = null;
-    try { supSess = JSON.parse(sessionStorage.getItem('kx_support_session') || 'null'); } catch (e) { supSess = null; }
+    try { supSess = JSON.parse(sessionStorage.getItem('kx_support_session') || 'null'); } catch (e) {}
     const banner = document.getElementById('supportModeBanner');
     if (supSess && supSess.active && banner) {
       banner.classList.add('show');
@@ -276,10 +220,7 @@
       if (nEl) nEl.textContent = supSess.tenantName || 'منشأة عميل';
       if (aEl) aEl.textContent = supSess.accountNumber || '—';
       const exitBtn = document.getElementById('btnExitSupportSession');
-      if (exitBtn) exitBtn.onclick = function () {
-        sessionStorage.removeItem('kx_support_session');
-        window.location.href = 'platform.html';
-      };
+      if (exitBtn) exitBtn.onclick = function () { sessionStorage.removeItem('kx_support_session'); window.location.href = 'platform.html'; };
     }
 
     const sbSess = KX.Cloud && KX.Cloud.getSession();
@@ -288,6 +229,7 @@
     if (accNoEl) accNoEl.textContent = (tenant && tenant.account_number) || 'KX-LOCAL';
 
     function updatePinDisplay() {
+      if (!KX.getSupportPinData) return;
       const pinData = KX.getSupportPinData();
       const pinEl = document.getElementById('topSupportPin');
       const timerEl = document.getElementById('topPinTimer');
@@ -318,52 +260,20 @@
     const userPill = document.getElementById('userPill');
     const userDropdown = document.getElementById('userDropdown');
     const userWrap = document.getElementById('userMenuWrap');
-
     if (userPill && userDropdown) {
-      userPill.onclick = function (e) {
-        e.preventDefault(); e.stopPropagation();
-        userDropdown.classList.toggle('open');
-      };
-      document.addEventListener('click', function (e) {
-        if (userWrap && !userWrap.contains(e.target)) userDropdown.classList.remove('open');
-      });
+      userPill.onclick = function (e) { e.preventDefault(); e.stopPropagation(); userDropdown.classList.toggle('open'); };
+      document.addEventListener('click', function (e) { if (userWrap && !userWrap.contains(e.target)) userDropdown.classList.remove('open'); });
     }
 
     function bindMenuNav(id, route) {
       const el = document.getElementById(id);
-      if (el) el.onclick = function () {
-        if (userDropdown) userDropdown.classList.remove('open');
-        App.navigate(route);
-      };
+      if (el) el.onclick = function () { if (userDropdown) userDropdown.classList.remove('open'); App.navigate(route); };
     }
     bindMenuNav('mnuMyProfile', 'my_profile');
     bindMenuNav('mnuAccountInfo', 'account_info');
     bindMenuNav('mnuSupportInfo', 'account_info');
     bindMenuNav('mnuUpgradePlan', 'upgrade_plan');
     bindMenuNav('mnuOrgSettings', 'settings');
-  }
-
-  function formatAllBaseCurrencyAmounts(rootEl) {
-    if (!rootEl) return;
-    const baseCode = KX.currency();
-    const walker = document.createTreeWalker(rootEl, NodeFilter.SHOW_TEXT, null, false);
-    const nodes = [];
-    let n;
-    while ((n = walker.nextNode())) {
-      if (n.parentElement && ['SCRIPT', 'STYLE', 'INPUT', 'TEXTAREA', 'SELECT'].includes(n.parentElement.tagName)) continue;
-      if (n.nodeValue && n.nodeValue.indexOf(' ' + baseCode) !== -1) nodes.push(n);
-    }
-    nodes.forEach(function (txt) {
-      const val = txt.nodeValue;
-      const m = val.match(new RegExp('^\\s*([+-]?[\\d,]+\\.\\d{2})\\s*' + baseCode + '\\s*$'));
-      if (m && txt.parentElement) {
-        txt.parentElement.innerHTML =
-          '<span class="kx-amt">' +
-            '<span class="kx-amt-num">' + KX.esc(m[1]) + '</span>' +
-            '<span class="kx-amt-cur">' + KX.esc(baseCode) + '</span>' +
-          '</span>';
-      }
-    });
   }
 
   App.navigate = function (route, param) {
@@ -387,9 +297,7 @@
     const host = document.getElementById('pageHost');
     host.innerHTML = '';
     const fn = KX.pages[route] || KX.pages.dashboard;
-    Promise.resolve(fn(host, param)).then(function () {
-      formatAllBaseCurrencyAmounts(host);
-    }).catch(function (err) {
+    Promise.resolve(fn(host, param)).catch(function (err) {
       console.error(err);
       host.innerHTML = '<div class="card"><h3 class="text-red">خطأ في تحميل الصفحة</h3><p>' + KX.esc(err.message) + '</p></div>';
     });
@@ -399,9 +307,6 @@
 
   App.refresh = function () { App.navigate(App._current || 'dashboard', App._param); };
 
-  /* ============================================================
-     Dashboard Page
-     ============================================================ */
   KX.pages.dashboard = async function (root) {
     const lang = getAppLang();
     const s = await KX.DB.getSettings();
@@ -425,15 +330,16 @@
     const exp = KX.sum(Object.values(bal).filter(function (b) { return b.acc.type === 'مصروفات'; }).map(function (b) { return b.net; }));
     const netProfit = KX.round2(rev - exp);
 
-    const welcomeTitle = lang === 'en' ? ('Welcome, ' + (s.companyName || 'Workspace')) : ('مرحباً بك في ' + (s.companyName || 'منشأتك'));
-    const welcomeSub = (lang === 'en' ? 'Executive Overview — ' : 'ملخص الأداء والموقف المالي — ') + formatDisplayDate(today, lang);
-
-    root.appendChild(UI.pageHeader(welcomeTitle, '🏠', welcomeSub,
+    root.appendChild(UI.pageHeader(
+      lang === 'en' ? ('Welcome, ' + (s.companyName || 'Workspace')) : ('مرحباً بك في ' + (s.companyName || 'منشأتك')),
+      '🏠',
+      (lang === 'en' ? 'Executive Overview — ' : 'ملخص الأداء والموقف المالي — ') + formatDisplayDate(today, lang),
       '<div class="flex-row" style="gap:8px;flex-wrap:wrap;">' +
-        '<button type="button" class="btn btn-primary" id="dbInv">➕ ' + (lang === 'en' ? 'New Invoice' : 'فاتورة جديدة') + '</button>' +
-        '<button type="button" class="btn btn-cyan" id="dbPos">🛒 ' + (lang === 'en' ? 'POS' : 'نقاط البيع') + '</button>' +
-        '<button type="button" class="btn btn-green" id="dbRec">📥 ' + (lang === 'en' ? 'Receipt' : 'سند قبض') + '</button>' +
-      '</div>'));
+        '<button type="button" class="btn btn-primary" id="dbInv">➕ فاتورة جديدة</button>' +
+        '<button type="button" class="btn btn-cyan" id="dbPos">🛒 نقاط البيع</button>' +
+        '<button type="button" class="btn btn-green" id="dbRec">📥 سند قبض</button>' +
+      '</div>'
+    ));
 
     document.getElementById('dbInv').onclick = function () { App.navigate('new_invoice'); };
     document.getElementById('dbPos').onclick = function () { App.navigate('pos'); };
@@ -441,63 +347,52 @@
 
     if (lowStock.length) {
       root.appendChild(UI.el('<div class="alert-box warn" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">' +
-        '<span>⚠️ ' + (lang === 'en' ? ('Low Stock Alert: ' + lowStock.length + ' items below reorder point') : ('تنبيه نواقص المخزون: يوجد <b>' + lowStock.length + '</b> صنف وصل أو قلّ عن حد إعادة الطلب')) + '</span>' +
-        '<button type="button" class="btn btn-outline btn-sm" id="dbLowBtn">' + (lang === 'en' ? 'View Items' : 'عرض النواقص') + '</button></div>'));
+        '<span>⚠️ تنبيه نواقص المخزون: يوجد <b>' + lowStock.length + '</b> صنف وصل أو قلّ عن حد إعادة الطلب</span>' +
+        '<button type="button" class="btn btn-outline btn-sm" id="dbLowBtn">عرض النواقص</button></div>'));
       document.getElementById('dbLowBtn').onclick = function () { App.navigate('stock_levels'); };
     }
 
     root.appendChild(UI.el('<div class="kpi-row">' +
-      UI.stat(lang === 'en' ? "Today's Sales" : 'مبيعات اليوم', KX.money(salesToday), 'c-green', sales.filter(function (d) { return d.date === today; }).length + (lang === 'en' ? ' invoices' : ' فاتورة')) +
-      UI.stat(lang === 'en' ? 'Monthly Sales' : 'مبيعات الشهر الحالي', KX.money(salesMonth), 'c-cyan') +
-      UI.stat(lang === 'en' ? 'Monthly Purchases' : 'مشتريات الشهر', KX.money(purchMonth), 'c-amber') +
-      UI.stat(lang === 'en' ? 'Net Profit' : 'صافي الربح المحاسبي', KX.money(netProfit), netProfit >= 0 ? 'c-green' : 'c-red') +
+      UI.stat('مبيعات اليوم', KX.money(salesToday), 'c-green', sales.filter(function (d) { return d.date === today; }).length + ' فاتورة') +
+      UI.stat('مبيعات الشهر الحالي', KX.money(salesMonth), 'c-cyan') +
+      UI.stat('مشتريات الشهر', KX.money(purchMonth), 'c-amber') +
+      UI.stat('صافي الربح المحاسبي', KX.money(netProfit), netProfit >= 0 ? 'c-green' : 'c-red') +
       '</div>'));
 
     root.appendChild(UI.el('<div class="kpi-row">' +
-      UI.stat(lang === 'en' ? 'Cash & Banks' : 'السيولة (الخزائن والبنوك)', KX.money(cashTotal), 'c-cyan', trs.length + (lang === 'en' ? ' accounts' : ' حساب')) +
-      UI.stat(lang === 'en' ? 'Receivables' : 'مستحقات على العملاء', KX.money(arTotal), 'c-amber') +
-      UI.stat(lang === 'en' ? 'Payables' : 'مستحقات للموردين', KX.money(apTotal), 'c-red') +
-      UI.stat(lang === 'en' ? 'Inventory Value' : 'قيمة المخزون بالتكلفة', KX.money(invVal), 'c-violet', prods.length + (lang === 'en' ? ' items' : ' صنف')) +
+      UI.stat('السيولة (الخزائن والبنوك)', KX.money(cashTotal), 'c-cyan', trs.length + ' حساب') +
+      UI.stat('مستحقات على العملاء', KX.money(arTotal), 'c-amber') +
+      UI.stat('مستحقات للموردين', KX.money(apTotal), 'c-red') +
+      UI.stat('قيمة المخزون بالتكلفة', KX.money(invVal), 'c-violet', prods.length + ' صنف') +
       '</div>'));
 
     const months = [];
-    for (let i = 5; i >= 0; i--) {
-      const d = new Date(); d.setMonth(d.getMonth() - i);
-      months.push(d.toISOString().slice(0, 7));
-    }
+    for (let i = 5; i >= 0; i--) { const d = new Date(); d.setMonth(d.getMonth() - i); months.push(d.toISOString().slice(0, 7)); }
     const sSeries = months.map(function (m) { return KX.sum(sales.filter(function (d) { return KX.monthOf(d.date) === m; }).map(function (d) { return d.totals.total * (Number(d.exchangeRate) || 1); })); });
     const pSeries = months.map(function (m) { return KX.sum(purchases.filter(function (d) { return KX.monthOf(d.date) === m; }).map(function (d) { return d.totals.total * (Number(d.exchangeRate) || 1); })); });
 
     const grid = UI.el('<div class="grid-2">' +
-      '<div class="card"><div class="card-title">' + (lang === 'en' ? 'Sales vs Purchases (6 Months)' : 'المبيعات مقابل المشتريات (آخر 6 أشهر)') + '</div>' +
-      UI.chart.bar(months, [
-        { label: lang === 'en' ? 'Sales' : 'المبيعات', color: '#2563eb', data: sSeries },
-        { label: lang === 'en' ? 'Purchases' : 'المشتريات', color: '#06b6d4', data: pSeries }
-      ]) + '</div>' +
-      '<div class="card"><div class="card-title">' + (lang === 'en' ? 'Quick Shortcuts' : 'اختصارات الوصول السريع') + '</div><div class="app-tiles" id="dbTiles"></div></div></div>');
+      '<div class="card"><div class="card-title">المبيعات مقابل المشتريات (آخر 6 أشهر)</div>' +
+      UI.chart.bar(months, [{ label: 'المبيعات', color: '#2563eb', data: sSeries }, { label: 'المشتريات', color: '#06b6d4', data: pSeries }]) + '</div>' +
+      '<div class="card"><div class="card-title">اختصارات الوصول السريع</div><div class="app-tiles" id="dbTiles"></div></div></div>');
     root.appendChild(grid);
 
     const tiles = [
-      ['invoices', '🧾', lang === 'en' ? 'Invoices' : 'إدارة الفواتير', '#2563eb'],
-      ['pos', '🛒', lang === 'en' ? 'POS' : 'نقاط البيع', '#0891b2'],
-      ['products', '🏷️', lang === 'en' ? 'Products' : 'الأصناف', '#10b981'],
-      ['customers', '👥', lang === 'en' ? 'Customers' : 'العملاء', '#8b5cf6'],
-      ['purchases', '📦', lang === 'en' ? 'Purchases' : 'المشتريات', '#f59e0b'],
-      ['receipt_vouchers', '📥', lang === 'en' ? 'Receipts' : 'سندات القبض', '#0d9488'],
-      ['payment_vouchers', '📤', lang === 'en' ? 'Payments' : 'سندات الصرف', '#ec4899'],
-      ['checks_in', '🏦', lang === 'en' ? 'Checks' : 'الشيكات الواردة', '#6366f1']
+      ['invoices', '🧾', 'إدارة الفواتير', '#2563eb'],
+      ['pos', '🛒', 'نقاط البيع', '#0891b2'],
+      ['products', '🏷️', 'الأصناف', '#10b981'],
+      ['customers', '👥', 'العملاء', '#8b5cf6'],
+      ['purchases', '📦', 'المشتريات', '#f59e0b'],
+      ['receipt_vouchers', '📥', 'سندات القبض', '#0d9488'],
+      ['payment_vouchers', '📤', 'سندات الصرف', '#ec4899'],
+      ['checks_in', '🏦', 'الشيكات الواردة', '#6366f1']
     ];
     document.getElementById('dbTiles').innerHTML = tiles.map(function (t) {
       return '<div class="app-tile" data-go="' + t[0] + '"><div class="a-ico" style="background:' + t[3] + ';">' + t[1] + '</div><div class="a-name">' + t[2] + '</div></div>';
     }).join('');
-    grid.querySelectorAll('[data-go]').forEach(function (el) {
-      el.onclick = function () { App.navigate(el.getAttribute('data-go')); };
-    });
+    grid.querySelectorAll('[data-go]').forEach(function (el) { el.onclick = function () { App.navigate(el.getAttribute('data-go')); }; });
   };
 
-  /* ============================================================
-     Command Palette (Ctrl + K)
-     ============================================================ */
   function openPalette() {
     const items = [];
     NAV.forEach(function (g) {
@@ -506,8 +401,7 @@
     });
     const m = UI.modal({
       title: '⌘ الانتقال السريع لأي شاشة',
-      body: '<input class="form-control" id="palQ" placeholder="اكتب اسم الشاشة…" autofocus>' +
-        '<div id="palList" style="margin-top:10px;max-height:320px;overflow-y:auto;"></div>',
+      body: '<input class="form-control" id="palQ" placeholder="اكتب اسم الشاشة…" autofocus><div id="palList" style="margin-top:10px;max-height:320px;overflow-y:auto;"></div>',
       footer: false
     });
     function render(q) {
@@ -527,9 +421,6 @@
     m.body.querySelector('#palQ').oninput = function () { render(this.value); };
   }
 
-  /* ============================================================
-     App Boot
-     ============================================================ */
   document.addEventListener('DOMContentLoaded', async function () {
     const sess = await KX.Auth.requireTenant();
     if (!sess) return;
@@ -553,8 +444,7 @@
       brSel.onchange = function () { KX.currentBranch = brSel.value; localStorage.setItem('kx_branch', KX.currentBranch); App.refresh(); };
     }
 
-    const lang = getAppLang();
-    applyAppLanguage(lang);
+    applyAppLanguage(getAppLang());
     buildSidebar();
     setupSupportModeAndTopbar();
 
@@ -566,9 +456,7 @@
           await KX.Cloud.syncWorkspaceDown().catch(function () {});
           UI.toast('✅ تمت المزامنة السحابية بنجاح', 'success');
           App.refresh();
-        } else {
-          UI.toast('النظام يعمل في الوضع المحلي', 'info');
-        }
+        } else { UI.toast('النظام يعمل في الوضع المحلي', 'info'); }
       };
     }
 
@@ -588,12 +476,7 @@
     document.getElementById('navOverlay').onclick = closeMobileNav;
 
     const btnOut = document.getElementById('btnLogout');
-    if (btnOut) {
-      btnOut.onclick = async function (e) {
-        e.preventDefault();
-        await KX.Auth.logout();
-      };
-    }
+    if (btnOut) btnOut.onclick = async function (e) { e.preventDefault(); await KX.Auth.logout(); };
 
     const initial = (window.location.hash || '#dashboard').replace('#', '');
     App.navigate(initial || 'dashboard');
