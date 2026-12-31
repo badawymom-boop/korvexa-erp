@@ -12,7 +12,6 @@
   const PAGES = (KX.pages = KX.pages || {});
   const UI = KX.UI;
 
-  // توليد طابع زمني دقيق بالتاريخ والساعة والدقيقة
   function nowDateTime() {
     const d = new Date();
     const pad = function (n) { return String(n).padStart(2, '0'); };
@@ -58,7 +57,6 @@
     await KX.DB.saveSettings({ manufacturing: mfg });
   }
 
-  // خصم أو إضافة كمية في مستودع محدد وتحديث رصيد الصنف
   async function adjustProductWarehouseQty(product, warehouseId, deltaQty, newUnitCostIfIn) {
     const whMap = Object.assign({}, product.stockByWh || {});
     const curWhQty = Number(whMap[warehouseId] || 0);
@@ -78,7 +76,6 @@
     await KX.DB.put('products', product);
   }
 
-  // تسجيل حركة مخزنية وإذن صرف/إضافة رسمي
   async function recordStockDocument(opts) {
     const voucherSeq = await KX.DB.nextNo('voucher');
     const docNo = (opts.kind === 'issue' ? 'ISS-' : 'RCV-') + String(1000 + voucherSeq);
@@ -116,7 +113,6 @@
     return docRecord;
   }
 
-  // إنشاء قيد يومية آلي للتصنيع
   async function postMfgJournal(memo, refNo, lines) {
     const validLines = lines.filter(function (l) { return (Number(l.debit) > 0 || Number(l.credit) > 0); });
     if (!validLines.length) return null;
@@ -458,7 +454,6 @@
     document.getElementById('bomStatusF').onchange = function () { fStatus = this.value; renderTable(); };
     renderTable();
   };
-
   /* ==========================================================================
      2. أوامر التصنيع (Manufacturing Orders — MO)
         صرف الخامات آلياً + استلام الإنتاج التام + قيود اليومية + الهوالك
@@ -569,7 +564,6 @@
       });
     }
 
-    // المرحلة 1: سحب رصيد الخامات من المخزن بإذن صرف آلي + قيد يومية WIP
     async function issueRawMaterialsForOrder(order) {
       const ok = await UI.confirm(
         'سيتم إصدار إذن صرف مخزني آلي وسحب كميات المواد الخام (شاملة الهالك) من مستودع (' + (whMap[order.rawWarehouseId] || 'الرئيسي') + ') وترحيل قيد يومية إنتاج تحت التشغيل (WIP). متابعة؟'
@@ -626,7 +620,6 @@
       renderOrders();
     }
 
-    // المرحلة 2: إنهاء أمر التصنيع + إضافة الإنتاج التام للمخزن + حساب تكلفة الوحدة + قيد الإقفال
     async function completeManufacturingOrder(order) {
       const m = UI.modal({
         title: '✅ إنهاء أمر التصنيع واستلام الإنتاج التام: ' + order.no,
@@ -653,7 +646,6 @@
         const opsAndOvCost = KX.round2(Number(order.opsCost || 0) + Number(order.ovCost || 0));
         const grandCost = KX.round2(matCost + opsAndOvCost);
 
-        // توزيع التكلفة على الوحدات التامة والهوالك
         const totalUnits = goodQty + scrapOutQty;
         const unitCost = KX.round2(grandCost / goodQty);
         const scrapLossValue = scrapOutQty > 0 ? KX.round2((grandCost / totalUnits) * scrapOutQty) : 0;
@@ -955,7 +947,7 @@
     renderPlans();
   };
 
-   /* ==========================================================================
+  /* ==========================================================================
      4. محطات العمل (Workstations)
      ========================================================================== */
   PAGES.mfg_stations = async function (root) {
