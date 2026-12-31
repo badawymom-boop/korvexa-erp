@@ -62,11 +62,9 @@
       { id: 'journal', title: 'القيود اليومية', titleEn: 'Journal Entries', icon: '📒' },
       { id: 'new_journal', title: 'أضف قيد', titleEn: 'New Journal Entry', icon: '✍️' },
       { id: 'coa', title: 'دليل الحسابات', titleEn: 'Chart of Accounts', icon: '🌳' },
-      { id: 'acc_mapping', title: 'توجيه الحسابات الافتراضية', titleEn: 'Account Mapping', icon: '🧭' },
+      { id: 'acc_mapping', title: 'توجيه الحسابات', titleEn: 'Account Mapping', icon: '🧭' },
       { id: 'assets', title: 'الأصول', titleEn: 'Fixed Assets', icon: '🏗️' },
-      { id: 'trial_balance', title: 'ميزان المراجعة', titleEn: 'Trial Balance', icon: '⚖️' },
-      { id: 'income_statement', title: 'قائمة الدخل', titleEn: 'Income Statement', icon: '📈' },
-      { id: 'balance_sheet', title: 'الميزانية العمومية', titleEn: 'Balance Sheet', icon: '🏛️' }
+     
     ] },
     { group: 'دورة الشيكات', groupEn: 'Checks Cycle', icon: '🧾', items: [
       { id: 'checks_out', title: 'الشيكات المدفوعة', titleEn: 'Outgoing Checks', icon: '📤' },
@@ -106,6 +104,9 @@
       { id: 'reports', title: 'مكتبة التقارير', titleEn: 'Reports Library', icon: '📊' },
       { id: 'custom_reports', title: 'مولد التقارير الذكي', titleEn: 'Smart Report Builder', icon: '🤖' },
       { id: 'tax_center', title: 'مركز الضرائب والفوترة', titleEn: 'Tax & E-Invoicing', icon: '🏛️' }
+      { id: 'trial_balance', title: 'ميزان المراجعة', titleEn: 'Trial Balance', icon: '⚖️' },
+      { id: 'income_statement', title: 'قائمة الدخل', titleEn: 'Income Statement', icon: '📈' },
+      { id: 'balance_sheet', title: 'الميزانية العمومية', titleEn: 'Balance Sheet', icon: '🏛️' }
     ] },
     { group: 'القوالب', groupEn: 'Templates', icon: '🖨️', items: [
       { id: 'print_templates', title: 'قوالب الطباعة', titleEn: 'Print Templates', icon: '🖨️' }
