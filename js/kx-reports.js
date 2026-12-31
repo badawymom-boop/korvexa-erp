@@ -248,7 +248,7 @@
   /* ============================================================
      2. REPORTS HUB PAGE (151 Reports across 12 Domains)
      ============================================================ */
-  PAGES.reports = async function (root) {
+ PAGES.reports = async function (root, defaultDomainId) {
     var totalCount = Object.keys(ALL_REPORTS_MAP).length;
     root.appendChild(UI.pageHeader(
       'مركز التقارير المحورية وذكاء الأعمال (BI)',
@@ -257,7 +257,7 @@
     ));
 
     var domOptions = REPORT_DOMAINS.map(function (d) {
-      return '<option value="' + d.id + '">' + d.icon + ' ' + d.title + ' (' + d.reports.length + ')</option>';
+    return '<option value="' + d.id + '"' + (defaultDomainId === d.id ? ' selected' : '') + '>' + d.icon + ' ' + d.title + ' (' + d.reports.length + ')</option>';
     }).join('');
 
     var searchBar = UI.el(
