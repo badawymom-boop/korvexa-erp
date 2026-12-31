@@ -402,7 +402,7 @@
       for (const [arText, callbacks] of entries) {
         try {
          const base = 'https://translate.google' + 'apis.com';
-const url = base + '?client=gtx&sl=ar&tl=en&dt=t&q=' + encodeURIComponent(arText);
+const url = base + '/translate_a/single?client=gtx&sl=ar&tl=en&dt=t&q=' + encodeURIComponent(arText);
 
           const res = await fetch(url);
           const data = await res.json();
