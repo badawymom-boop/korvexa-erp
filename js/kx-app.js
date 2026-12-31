@@ -121,13 +121,14 @@
     { group: 'القوالب', groupEn: 'Templates', icon: '🖨️', items: [
       { id: 'print_templates', title: 'قوالب الطباعة', titleEn: 'Print Templates', icon: '🖨️' }
     ] },
-    { group: 'الإعدادات', groupEn: 'Settings', icon: '⚙️', items: [
+       { group: 'الإعدادات', groupEn: 'Settings', icon: '⚙️', items: [
       { id: 'account_info', title: 'معلومات الحساب', titleEn: 'Account Info', icon: '🏢' },
       { id: 'settings_company', title: 'إعدادات الحساب والعملة', titleEn: 'Company & Currency', icon: '⚙️' },
+      { id: 'data_import', title: 'استيراد البيانات (Excel / CSV)', titleEn: 'Import Data (Excel / CSV)', icon: '📥' },
       { id: 'settings_security', title: 'أمان الحساب وكلمة المرور', titleEn: 'Account Security', icon: '🔐' },
       { id: 'settings_backup', title: 'النسخ الاحتياطي وسجل التدقيق', titleEn: 'Backup & Audit Log', icon: '💾' }
     ] }
-  ];
+      ];
 
   /* Direct Domain Report Route Bindings */
   KX.pages.rep_sales = function (r) { return KX.pages.reports ? KX.pages.reports(r, 'sales') : null; };
