@@ -208,9 +208,8 @@
             await KX.pages.platform_console(host);
           } else if (KX.SAAS && KX.SAAS.renderConsole) {
             await KX.SAAS.renderConsole(host);
-            /* Normalize Trial Days Label to 7 Days */
-            host.innerHTML = host.innerHTML.replace(/14\s*يوم/g, '7 أيام');
-          } else if (KX.pages && KX.pages.platform_console) {
+            /* Normalize Trial Days Label to 14 Days */
+                    } else if (KX.pages && KX.pages.platform_console) {
             await KX.pages.platform_console(host);
           }
           host.classList.remove('fade-in');
