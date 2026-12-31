@@ -250,14 +250,36 @@
               </div>
               <span style="font-size:.75rem;color:var(--muted);">▾</span>
             </div>
-            <div class="kx-user-menu" id="userDropdown">
-              <button type="button" id="mnuMyProfile">👤 الملف الشخصي وتغيير كلمة المرور</button>
-              <button type="button" id="mnuAccountInfo">🆔 معلومات الحساب والباقة</button>
-              <button type="button" id="mnuSupportInfo">🛡️ رقم الحساب ورمز الدعم الفني</button>
-              <button type="button" class="upgrade-btn" id="mnuUpgradePlan">💳 ترقية الباقة أو تجديد الاشتراك</button>
-              <button type="button" id="mnuOrgSettings">⚙️ إعدادات المنشأة والفريق</button>
-              <hr>
-              <button type="button" class="danger" id="btnLogout">🚪 تسجيل الخروج</button>
+           <div class="kx-user-menu kx-daftra-dd" id="userDropdown">
+  <div class="kx-dd-head">حسابي</div>
+
+  <!-- رقم الدعم ورقم الحساب مع أيقونة نسخ مثل دفترة -->
+  <div class="kx-dd-meta">
+    <span>🛟 رقم الدعم: <b class="mono" id="ddSupportPin">----</b></span>
+    <button type="button" class="kx-dd-copy" onclick="kxCopyDD('topSupportPin', this)" title="📋">📋</button>
+  </div>
+  <div class="kx-dd-meta">
+    <span>👤 رقم الحساب: <b class="mono" id="ddAccountNo">—</b></span>
+    <button type="button" class="kx-dd-copy" onclick="kxCopyDD('topAccountNo', this)" title="📋">📋</button>
+  </div>
+
+  <hr class="kx-dd-sep">
+
+  <!-- نفس عناصر دفترة بالترتيب ومربوطة بوظائف برنامجك -->
+  <button type="button" id="mnuMyProfile">✉️ تغيير البريد الإلكتروني</button>
+  <button type="button" onclick="document.getElementById('mnuMyProfile').click()">🔒 تغيير كلمة المرور</button>
+  <button type="button" id="mnuOrgSettings">💠 تطبيقات وإعدادات Korvexa</button>
+  <button type="button" id="mnuAccountInfo">↪️ تفضيل البريد الإلكتروني والباقة</button>
+  <button type="button" class="kx-dd-upgrade" id="mnuUpgradePlan">🔄 تجديد الاشتراك</button>
+
+  <hr class="kx-dd-sep">
+
+  <button type="button" class="danger" id="mnuLogout">🔒 تسجيل الخروج</button>
+
+  <!-- عنصر مخفي للحفاظ على توافق الكود البرمجي إذا استدعاه -->
+  <button type="button" id="mnuSupportInfo" style="display:none;"></button>
+</div>
+
             </div>
           </div>
         </div>
@@ -306,6 +328,37 @@
       ];
       scripts.forEach(function (src) {
         document.write('<script src="' + src + '?t=' + v + '"><\/script>');
+      });
+    })();
+  </script>
+
+  <script>
+    function kxCopyDD(sourceId, btn) {
+      const val = document.getElementById(sourceId)?.textContent?.trim();
+      if (!val || val === '—' || val === '----') return;
+      navigator.clipboard.writeText(val).then(() => {
+        const old = btn.textContent;
+        btn.textContent = '✅';
+        setTimeout(() => { btn.textContent = old; }, 1200);
+      });
+    }
+
+    (function initDynamicDropdownSync() {
+      const syncValues = () => {
+        const acc = document.getElementById('topAccountNo')?.textContent?.trim() || '—';
+        const pin = document.getElementById('topSupportPin')?.textContent?.trim() || '----';
+        const ddAcc = document.getElementById('ddAccountNo');
+        const ddPin = document.getElementById('ddSupportPin');
+        if (ddAcc && ddAcc.textContent !== acc) ddAcc.textContent = acc;
+        if (ddPin && ddPin.textContent !== pin) ddPin.textContent = pin;
+      };
+
+      syncValues();
+
+      const observer = new MutationObserver(syncValues);
+      ['topAccountNo', 'topSupportPin'].forEach(id => {
+        const target = document.getElementById(id);
+        if (target) observer.observe(target, { childList: true, characterData: true, subtree: true });
       });
     })();
   </script>
