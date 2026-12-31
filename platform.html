@@ -83,7 +83,6 @@
       padding: 9px 16px !important; border-radius: 10px !important; font-weight: 800 !important;
       font-size: .85rem !important; transition: all .18s ease !important;
     }
-    /* Hide redundant inner logout button if rendered by legacy console */
     #pageHost .page-actions a[href*="login.html"],
     #pageHost .page-actions button[id*="Logout"] { display: none !important; }
 
@@ -202,20 +201,21 @@
 
         async function loadPlatformTab(tab) {
           currentTab = tab;
-          host.innerHTML = '<div style="text-align:center;padding:60px;color:var(--muted);font-weight:700;">⏳ جارٍ تحميل البيانات…</div>';
           host.innerHTML = '';
           if (tab === 'console' && KX.pages && KX.pages.platform_console) {
             await KX.pages.platform_console(host);
           } else if (KX.SAAS && KX.SAAS.renderConsole) {
             await KX.SAAS.renderConsole(host);
-            /* Normalize Trial Days Label to 14 Days */
-                    } else if (KX.pages && KX.pages.platform_console) {
+          } else if (KX.pages && KX.pages.platform_console) {
             await KX.pages.platform_console(host);
           }
           host.classList.remove('fade-in');
           void host.offsetWidth;
           host.classList.add('fade-in');
         }
+
+        KX.App = KX.App || {};
+        KX.App.refresh = function () { loadPlatformTab(currentTab); };
 
         document.getElementById('ptRefreshBtn').onclick = function () {
           loadPlatformTab(currentTab);
