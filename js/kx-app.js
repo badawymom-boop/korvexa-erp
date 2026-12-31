@@ -1,6 +1,6 @@
 /* ============================================================================
-   Korvexa Cloud ERP v29.3 — Full Architectural Sidebar Alignment (Daftra-Matched),
-   Multi-Branch User Access Enforcement & Executive Dashboard
+   Korvexa Cloud ERP v30.1 — Unified Clean Sidebar (Zero Duplicates),
+   Complete 4-Screen POS Suite & Executive Dashboard
    ============================================================================ */
 (function () {
   'use strict';
@@ -21,7 +21,10 @@
       { id: 'settings_tax', title: 'إعدادات المبيعات والضرائب', titleEn: 'Sales & Tax Settings', icon: '⚙️' }
     ] },
     { group: 'نقاط البيع', groupEn: 'Point of Sale', icon: '🛒', items: [
-      { id: 'pos', title: 'بدء البيع (POS)', titleEn: 'Start Selling (POS)', icon: '🛒' }
+      { id: 'pos', title: 'بدء البيع (POS)', titleEn: 'Start Selling (POS)', icon: '🛒' },
+      { id: 'pos_sessions', title: 'الجلسات', titleEn: 'POS Sessions', icon: '🖥️' },
+      { id: 'pos_reports', title: 'تقرير نقاط البيع', titleEn: 'POS Reports', icon: '📊' },
+      { id: 'pos_settings', title: 'إعدادات نقاط البيع', titleEn: 'POS Settings', icon: '⚙️' }
     ] },
     { group: 'التصنيع', groupEn: 'Manufacturing', icon: '🛠️', items: [
       { id: 'mfg_bom', title: 'قوائم مواد الإنتاج', titleEn: 'Bill of Materials', icon: '📋' },
@@ -65,9 +68,6 @@
       { id: 'new_journal', title: 'أضف قيد', titleEn: 'New Journal Entry', icon: '✍️' },
       { id: 'coa', title: 'دليل الحسابات', titleEn: 'Chart of Accounts', icon: '🌳' },
       { id: 'assets', title: 'الأصول', titleEn: 'Fixed Assets', icon: '🏗️' },
-      { id: 'trial_balance', title: 'ميزان المراجعة', titleEn: 'Trial Balance', icon: '⚖️' },
-      { id: 'income_statement', title: 'قائمة الدخل', titleEn: 'Income Statement', icon: '📈' },
-      { id: 'balance_sheet', title: 'الميزانية العمومية', titleEn: 'Balance Sheet', icon: '🏛️' },
       { id: 'acc_mapping', title: 'إعدادات الحسابات العامة', titleEn: 'GL Account Mapping', icon: '🧭' }
     ] },
     { group: 'دورة الشيكات', groupEn: 'Checks Cycle', icon: '🧾', items: [
@@ -108,6 +108,9 @@
     ] },
     { group: 'التقارير', groupEn: 'Reports', icon: '📊', items: [
       { id: 'reports', title: 'مكتبة التقارير', titleEn: 'Reports Library', icon: '📊' },
+      { id: 'trial_balance', title: 'ميزان المراجعة', titleEn: 'Trial Balance', icon: '⚖️' },
+      { id: 'income_statement', title: 'قائمة الدخل', titleEn: 'Income Statement', icon: '📈' },
+      { id: 'balance_sheet', title: 'الميزانية العمومية', titleEn: 'Balance Sheet', icon: '🏛️' },
       { id: 'custom_reports', title: 'مولد التقارير الذكي', titleEn: 'Smart Report Builder', icon: '🤖' },
       { id: 'tax_center', title: 'مركز الضرائب والفوترة', titleEn: 'Tax & E-Invoicing', icon: '🏛️' }
     ] },
@@ -340,6 +343,150 @@
 
   App.refresh = function () { App.navigate(App._current || 'dashboard', App._param); };
 
+  /* ==========================================================================
+     POS Sub-Modules: Sessions (pos_sessions), Reports (pos_reports) & Settings (pos_settings)
+     ========================================================================== */
+  KX.pages.pos_sessions = async function (root) {
+    const s = await KX.DB.getSettings();
+    const pos = Object.assign({ sessions: [], cfg: {} }, s.posSuite || {});
+    const salesDocs = (await KX.DB.all('salesDocs')).filter(function (d) { return d.kind === 'pos' && d.status === 'معتمد'; });
+    const treasuries = await KX.DB.all('treasuries');
+    const activeSess = pos.sessions.find(function (x) { return x.status === 'مفتوحة'; });
+
+    root.appendChild(UI.pageHeader(
+      'جلسات وورديات نقاط البيع (POS)',
+      '🖥️',
+      'فتح وردية الكاشير بعهدة نقدية، متابعة مبيعات الجلسة، وإغلاق الوردية مع جرد الدرج',
+      activeSess
+        ? '<div class="flex-row" style="gap:8px;"><button type="button" class="btn btn-primary" id="btnPosGo">🛒 متابعة البيع</button><button type="button" class="btn btn-red" id="btnPosClose">🔒 إغلاق الجلسة الحالية</button></div>'
+        : '<button type="button" class="btn btn-green" id="btnPosOpen">🟢 فتح جلسة جديدة</button>'
+    ));
+
+    if (activeSess) {
+      const sSales = salesDocs.filter(function (d) { return d.date >= activeSess.openedDate; });
+      const tot = KX.sum(sSales.map(function (d) { return Number(d.totals && d.totals.total) || 0; }));
+      const expCash = KX.round2(Number(activeSess.openingCash || 0) + tot);
+
+      root.appendChild(UI.el(
+        '<div class="card" style="border-color:var(--green);background:#f0fdf4;margin-bottom:14px;">' +
+          '<div class="card-title" style="color:#166534;">🟢 جلسة نشطة: <span class="mono">' + KX.esc(activeSess.no) + '</span> — ' + KX.esc(activeSess.cashierName) + '</div>' +
+          '<div class="kpi-row" style="grid-template-columns:repeat(4,1fr);margin-bottom:0;">' +
+            UI.stat('العهدة الافتتاحية', KX.money(activeSess.openingCash || 0), 'c-cyan') +
+            UI.stat('مبيعات الجلسة (' + sSales.length + ')', KX.money(tot), 'c-green') +
+            UI.stat('النقدية المتوقعة بالدرج', KX.money(expCash), 'c-violet') +
+            UI.stat('وقت الفتح', activeSess.openedAt, 'c-amber') +
+          '</div>' +
+        '</div>'
+      ));
+      document.getElementById('btnPosGo').onclick = function () { App.navigate('pos'); };
+      document.getElementById('btnPosClose').onclick = async function () {
+        await UI.formModal({
+          title: '🔒 إغلاق جلسة نقاط البيع: ' + activeSess.no,
+          fields: [
+            { name: 'actualCash', label: 'النقدية الفعلية المعدودة بالدرج (المتوقع: ' + KX.fmt(expCash) + ')', type: 'number', value: expCash, required: true },
+            { name: 'note', label: 'ملاحظات الإغلاق', type: 'text' }
+          ],
+          submitLabel: '✅ اعتماد إغلاق الجلسة',
+          onSubmit: async function (v) {
+            const actual = Number(v.actualCash) || 0;
+            activeSess.status = 'مغلقة';
+            activeSess.closedAt = KX.now().slice(0, 16).replace('T', ' ');
+            activeSess.totalSales = tot;
+            activeSess.actualCash = actual;
+            activeSess.variance = KX.round2(actual - expCash);
+            await KX.DB.saveSettings({ posSuite: pos });
+            UI.toast('✅ تم إغلاق الجلسة بنجاح', 'success');
+            App.refresh();
+          }
+        });
+      };
+    } else {
+      document.getElementById('btnPosOpen').onclick = async function () {
+        await UI.formModal({
+          title: '🟢 فتح جلسة نقاط بيع جديدة',
+          fields: [
+            { name: 'openingCash', label: 'العهدة النقدية الافتتاحية بالدرج', type: 'number', value: 0, min: 0 },
+            { name: 'treasuryId', label: 'الخزينة المرتبطة', type: 'select', options: treasuries.map(function (t) { return { value: t.id, label: t.name }; }) }
+          ],
+          submitLabel: '🚀 بدء الجلسة',
+          onSubmit: async function (v) {
+            pos.sessions.unshift({
+              id: KX.uid('ps'),
+              no: 'POS-S' + String(101 + pos.sessions.length),
+              cashierName: (KX.session && (KX.session.fullName || KX.session.username)) || 'كاشير',
+              openedDate: KX.today(),
+              openedAt: KX.now().slice(0, 16).replace('T', ' '),
+              openingCash: Number(v.openingCash) || 0,
+              treasuryId: v.treasuryId || '',
+              status: 'مفتوحة'
+            });
+            await KX.DB.saveSettings({ posSuite: pos });
+            UI.toast('✅ تم فتح الجلسة بنجاح', 'success');
+            App.navigate('pos');
+          }
+        });
+      };
+    }
+
+    root.appendChild(UI.el('<div class="card" style="padding:0;overflow:hidden;">' + UI.table({
+      columns: [
+        { label: 'رقم الجلسة', key: 'no', fmt: function (v) { return '<b class="mono">' + KX.esc(v) + '</b>'; } },
+        { label: 'الكاشير', key: 'cashierName' },
+        { label: 'الفتح', key: 'openedAt' },
+        { label: 'الإغلاق', key: 'closedAt', fmt: function (v) { return v || 'مفتوحة'; } },
+        { label: 'العهدة', cls: 'num', key: 'openingCash', fmt: function (v) { return KX.money(v || 0); } },
+        { label: 'المبيعات', cls: 'num', key: 'totalSales', fmt: function (v) { return '<b>' + KX.money(v || 0) + '</b>'; } },
+        { label: 'الفارق', cls: 'num', fmt: function (r) { return r.status === 'مغلقة' ? KX.money(r.variance || 0) : '—'; } },
+        { label: 'الحالة', fmt: function (r) { return UI.badge(r.status, r.status === 'مفتوحة' ? 'green' : 'gray'); } }
+      ],
+      rows: pos.sessions,
+      emptyMsg: 'لا توجد جلسات مسجلة بعد'
+    }) + '</div>'));
+  };
+
+  KX.pages.pos_reports = async function (root) {
+    const posDocs = (await KX.DB.all('salesDocs')).filter(function (d) { return d.kind === 'pos' && d.status === 'معتمد'; });
+    const tot = KX.sum(posDocs.map(function (d) { return Number(d.totals && d.totals.total) || 0; }));
+    const tax = KX.sum(posDocs.map(function (d) { return Number(d.totals && d.totals.tax) || 0; }));
+    root.appendChild(UI.pageHeader('تقرير نقاط البيع (POS Report)', '📊', 'ملخص مبيعات الكاشير والإيصالات الفورية'));
+    root.appendChild(UI.el('<div class="kpi-row" style="grid-template-columns:repeat(3,1fr);">' +
+      UI.stat('إجمالي مبيعات POS', KX.money(tot), 'c-green') +
+      UI.stat('عدد الإيصالات', String(posDocs.length), 'c-cyan') +
+      UI.stat('الضريبة المحصلة', KX.money(tax), 'c-amber') +
+    '</div>'));
+    root.appendChild(UI.el('<div class="card" style="padding:0;overflow:hidden;">' + UI.table({
+      columns: [
+        { label: 'رقم الإيصال', key: 'no', fmt: function (v) { return '<b class="mono">' + KX.esc(v) + '</b>'; } },
+        { label: 'التاريخ', key: 'date', fmt: function (v) { return KX.dateAr(v); } },
+        { label: 'العميل', key: 'partnerName', fmt: function (v) { return KX.esc(v || 'عميل نقدي'); } },
+        { label: 'الإجمالي', cls: 'num', fmt: function (r) { return '<b>' + KX.money((r.totals && r.totals.total) || 0) + '</b>'; } }
+      ],
+      rows: posDocs,
+      emptyMsg: 'لا توجد إيصالات نقاط بيع مسجلة'
+    }) + '</div>'));
+  };
+
+  KX.pages.pos_settings = async function (root) {
+    const s = await KX.DB.getSettings();
+    const pos = Object.assign({ sessions: [], cfg: {} }, s.posSuite || {});
+    root.appendChild(UI.pageHeader('إعدادات نقاط البيع (POS Settings)', '⚙️', 'ضبط مقاس الطابعة الحرارية وخيارات إيصال الكاشير'));
+    const card = UI.el('<div class="card"><div class="form-grid">' +
+      '<div class="form-group"><label>مقاس طابعة الإيصالات</label><select class="form-control" id="psSz"><option value="thermal80">حراري 80 مم</option><option value="thermal58">حراري 58 مم</option><option value="a5">A5</option></select></div>' +
+      '<div class="form-group"><label>رسالة تذييل الإيصال</label><input class="form-control" id="psFt" value="' + KX.esc(pos.cfg.footerMessage || 'شكراً لتسوقكم معنا') + '"></div>' +
+      '</div><button type="button" class="btn btn-primary" id="psSv" style="margin-top:14px;">💾 حفظ الإعدادات</button></div>');
+    root.appendChild(card);
+    document.getElementById('psSz').value = pos.cfg.receiptSize || 'thermal80';
+    document.getElementById('psSv').onclick = async function () {
+      pos.cfg.receiptSize = document.getElementById('psSz').value;
+      pos.cfg.footerMessage = document.getElementById('psFt').value.trim();
+      await KX.DB.saveSettings({ posSuite: pos });
+      UI.toast('✅ تم حفظ إعدادات نقاط البيع', 'success');
+    };
+  };
+
+  /* ==========================================================================
+     Executive Dashboard
+     ========================================================================== */
   KX.pages.dashboard = async function (root) {
     const lang = getAppLang();
     const isEn = lang === 'en';
@@ -385,9 +532,9 @@
       ['products', '🏷️', isEn ? 'Products' : 'الأصناف', '#10b981'],
       ['customers', '👥', isEn ? 'Customers' : 'العملاء', '#8b5cf6'],
       ['purchases', '📦', isEn ? 'Purchases' : 'المشتريات', '#f59e0b'],
-      ['receipt_vouchers', '📥', isEn ? 'Receipt Vouchers' : 'سندات القبض', '#0d9488'],
-      ['payment_vouchers', '📤', isEn ? 'Payment Vouchers' : 'سندات الصرف', '#ec4899'],
-      ['checks_in', '🏦', isEn ? 'Incoming Checks' : 'الشيكات الواردة', '#6366f1']
+      ['receipt_vouchers', '📥', isEn ? 'Receipt Vouchers' : 'مدفوعات العملاء', '#0d9488'],
+      ['payment_vouchers', '📤', isEn ? 'Payment Vouchers' : 'مدفوعات الموردين', '#ec4899'],
+      ['checks_in', '🏦', isEn ? 'Incoming Checks' : 'الشيكات المستلمة', '#6366f1']
     ];
     const quickBar = UI.el('<div class="kx-quick-bar">' + tiles.map(function (t) {
       return '<div class="kx-q-item" data-go="' + t[0] + '">' +
