@@ -1,0 +1,367 @@
+/* ============================================================================
+   Korvexa Cloud ERP v32.1 — Direct Iframe Print, Real PDF Download &
+   Universal Excel / CSV Importer (Customers, Suppliers, Products, Price Lists)
+   ============================================================================ */
+(function () {
+  'use strict';
+
+  const KX = (window.KX = window.KX || {});
+  const UI = (KX.UI = KX.UI || {});
+  const PAGES = (KX.pages = KX.pages || {});
+
+  (function loadExternalLibs() {
+    const libs = [
+      ['https:/', '/cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'].join(''),
+      ['https:/', '/cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js'].join('')
+    ];
+    libs.forEach(function (src) {
+      if (!document.querySelector('script[src="' + src + '"]')) {
+        const s = document.createElement('script');
+        s.src = src;
+        s.async = true;
+        document.head.appendChild(s);
+      }
+    });
+  })();
+
+  function buildPrintableHtml(title, bodyHtml, settings) {
+    const s = settings || {};
+    const company = s.companyName || (document.getElementById('topCompany') && document.getElementById('topCompany').textContent) || 'Korvexa Cloud ERP';
+    return '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8">' +
+      '<title>' + KX.esc(title) + '</title>' +
+      '<style>' +
+        'body{font-family:"Cairo","Segoe UI",Tahoma,Arial,sans-serif;direction:rtl;color:#0f172a;margin:0;padding:18px;background:#fff;font-size:12px;}' +
+        '.pr-head{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #1e293b;padding-bottom:10px;margin-bottom:14px;}' +
+        '.pr-head h2{margin:0;font-size:18px;color:#0f172a;}' +
+        '.meta{display:flex;flex-wrap:wrap;gap:14px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:8px 12px;margin-bottom:12px;font-size:11.5px;}' +
+        'table{width:100%;border-collapse:collapse;margin-top:8px;font-size:11.5px;}' +
+        'th{background:#1e293b;color:#fff;padding:7px 8px;text-align:right;border:1px solid #1e293b;}' +
+        'td{padding:6px 8px;border:1px solid #cbd5e1;text-align:right;}' +
+        'tr:nth-child(even) td{background:#f8fafc;}' +
+        '.num{text-align:left;direction:ltr;font-variant-numeric:tabular-nums;}' +
+        '@media print{@page{margin:10mm;}body{padding:0;}}' +
+      '</style></head><body>' +
+      '<div class="pr-head"><div><h2>' + KX.esc(company) + '</h2><div style="color:#475569;font-size:11px;">' + KX.esc(s.address || '') + '</div></div>' +
+      '<div style="text-align:left;"><b>' + KX.esc(title) + '</b><div style="color:#64748b;font-size:11px;">' + KX.today() + '</div></div></div>' +
+      bodyHtml +
+      '</body></html>';
+  }
+
+  UI.printDoc = function (title, bodyHtml, opts) {
+    opts = opts || {};
+    if (opts.asPdf) return UI.downloadPdf(title, bodyHtml, opts.settings);
+
+    const fullHtml = buildPrintableHtml(title, bodyHtml, opts.settings);
+    let iframe = document.getElementById('kxHiddenPrintFrame');
+    if (iframe) iframe.remove();
+    iframe = document.createElement('iframe');
+    iframe.id = 'kxHiddenPrintFrame';
+    iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden;';
+    document.body.appendChild(iframe);
+
+    const doc = iframe.contentWindow.document;
+    doc.open();
+    doc.write(fullHtml);
+    doc.close();
+
+    setTimeout(function () {
+      iframe.contentWindow.focus();
+      iframe.contentWindow.print();
+    }, 250);
+  };
+
+  UI.downloadPdf = async function (title, bodyHtml, settings) {
+    UI.toast('⏳ جارٍ إنشاء وتنزيل ملف PDF...', 'info');
+    const container = document.createElement('div');
+    container.dir = 'rtl';
+    container.style.cssText = 'position:fixed;left:-9999px;top:0;width:1050px;background:#fff;padding:20px;font-family:"Cairo","Segoe UI",Tahoma,sans-serif;color:#0f172a;';
+    container.innerHTML =
+      '<div style="display:flex;justify-content:space-between;border-bottom:2px solid #1e293b;padding-bottom:10px;margin-bottom:14px;">' +
+        '<h2 style="margin:0;font-size:18px;">' + KX.esc((settings && settings.companyName) || 'Korvexa Cloud ERP') + '</h2>' +
+        '<div><b>' + KX.esc(title) + '</b><div style="font-size:11px;color:#64748b;">' + KX.today() + '</div></div>' +
+      '</div>' +
+      '<style>table{width:100%;border-collapse:collapse;font-size:11px;}th{background:#1e293b;color:#fff;padding:6px;border:1px solid #1e293b;}td{padding:5px 6px;border:1px solid #cbd5e1;}.meta{display:flex;gap:12px;flex-wrap:wrap;background:#f8fafc;padding:8px;border:1px solid #cbd5e1;border-radius:6px;margin-bottom:10px;}</style>' +
+      bodyHtml;
+    document.body.appendChild(container);
+
+    const safeName = String(title || 'report').replace(/[\\/:*?"<>|]/g, '_') + '_' + KX.today() + '.pdf';
+
+    if (window.html2pdf) {
+      await window.html2pdf().set({
+        margin: 8,
+        filename: safeName,
+        image: { type: 'jpeg', quality: 0.96 },
+        html2canvas: { scale: 2, useCORS: true },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' }
+      }).from(container).save();
+      container.remove();
+      UI.toast('✅ تم تنزيل ملف PDF بنجاح: ' + safeName, 'success');
+    } else {
+      container.remove();
+      UI.toast('⚠️ مكتبة PDF قيد التحميل، أعد المحاولة خلال ثوانٍ', 'warn');
+    }
+  };
+
+  document.addEventListener('click', function (e) {
+    const btn = e.target.closest('#expPdfChartBtn, #expPdfNoChartBtn');
+    if (!btn) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+
+    const includeChart = btn.id === 'expPdfChartBtn';
+    const titleEl = document.querySelector('#biOutputHost .card div[style*="font-weight:900"]');
+    const title = titleEl ? titleEl.textContent.trim() : 'تقرير Korvexa ERP';
+    const chartDom = document.getElementById('biChartArea');
+    const tblWrap = document.querySelector('#biOutputHost .card:last-child');
+
+    let html = '';
+    if (includeChart && chartDom && chartDom.innerHTML.trim()) {
+      html += '<div style="margin-bottom:12px;">' + chartDom.innerHTML + '</div>';
+    }
+    if (tblWrap) html += tblWrap.innerHTML;
+
+    const dd = document.getElementById('exportDropdownList');
+    if (dd) dd.style.display = 'none';
+    UI.downloadPdf(title, html);
+  }, true);
+
+  const IMPORT_SCHEMAS = {
+    customers: {
+      title: 'استيراد العملاء (Customers)',
+      sampleName: 'قالب_استيراد_العملاء',
+      headers: ['اسم العميل', 'رقم الهاتف', 'البريد الإلكتروني', 'الرقم الضريبي', 'حد الائتمان', 'الرصيد الافتتاحي', 'العنوان'],
+      sampleRow: ['شركة النور للتجارة', '01001234567', 'info@alnoor.com', '300123456789', '50000', '0', 'القاهرة - مدينة نصر']
+    },
+    suppliers: {
+      title: 'استيراد الموردين (Suppliers)',
+      sampleName: 'قالب_استيراد_الموردين',
+      headers: ['اسم المورد', 'رقم الهاتف', 'البريد الإلكتروني', 'الرقم الضريبي', 'الرصيد الافتتاحي', 'العنوان'],
+      sampleRow: ['مصنع الأمل للتوريدات', '01119876543', 'sales@alamal.com', '400987654321', '0', 'العاشر من رمضان']
+    },
+    products: {
+      title: 'استيراد المنتجات والخدمات (Products)',
+      sampleName: 'قالب_استيراد_المنتجات',
+      headers: ['كود الصنف', 'اسم المنتج', 'الباركود', 'الوحدة', 'سعر البيع', 'سعر التكلفة', 'الرصيد الافتتاحي', 'حد إعادة الطلب'],
+      sampleRow: ['PRD-501', 'شاشة عرض 24 بوصة', '6221000501', 'قطعة', '4500', '3600', '25', '5']
+    },
+    pricelists: {
+      title: 'استيراد وتحديث قوائم الأسعار (Price Lists)',
+      sampleName: 'قالب_تحديث_قوائم_الأسعار',
+      headers: ['كود الصنف أو الباركود', 'اسم المنتج', 'سعر البيع الجديد', 'سعر الجملة', 'سعر التكلفة الجديد'],
+      sampleRow: ['PRD-501', 'شاشة عرض 24 بوصة', '4750', '4400', '3650']
+    }
+  };
+
+  PAGES.data_import = async function (root, presetType) {
+    let curType = IMPORT_SCHEMAS[presetType] ? presetType : 'products';
+    let parsedRows = [];
+
+    root.appendChild(UI.pageHeader(
+      'استيراد البيانات من Excel و CSV',
+      '📥',
+      'استيراد جماعي سريع للعملاء، الموردين، المنتجات والخدمات، وقوائم الأسعار من ملفات (.xlsx / .xls / .csv)'
+    ));
+
+    const controlCard = UI.el(
+      '<div class="card" style="margin-bottom:16px;">' +
+        '<div class="form-grid" style="align-items:end;">' +
+          '<div class="form-group">' +
+            '<label class="req">1️⃣ اختر نوع البيانات المراد استيرادها</label>' +
+            '<select class="form-control" id="impEntityType" style="font-weight:800;">' +
+              '<option value="products">🏷️ المنتجات والخدمات (Products)</option>' +
+              '<option value="customers">👥 العملاء (Customers)</option>' +
+              '<option value="suppliers">🏭 الموردون (Suppliers)</option>' +
+              '<option value="pricelists">💲 قوائم الأسعار وتحديث الأسعار (Price Lists)</option>' +
+            '</select>' +
+          '</div>' +
+          '<div class="form-group">' +
+            '<label>2️⃣ تحميل ملف القالب الجاهز (Excel / CSV)</label>' +
+            '<div class="flex-row" style="gap:6px;">' +
+              '<button type="button" class="btn btn-outline" id="impDownloadXlsx" style="flex:1;">📊 تحميل قالب Excel</button>' +
+              '<button type="button" class="btn btn-outline" id="impDownloadCsv" style="flex:1;">📄 تحميل قالب CSV</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="form-group">' +
+            '<label class="req">3️⃣ اختر ملف البيانات من جهازك (.xlsx, .xls, .csv)</label>' +
+            '<input type="file" class="form-control" id="impFileInput" accept=".xlsx,.xls,.csv">' +
+          '</div>' +
+        '</div>' +
+        '<div id="impSchemaHint" style="margin-top:12px;padding:10px 14px;background:var(--primary-50);border:1px solid #bfdbfe;border-radius:8px;font-size:.82rem;"></div>' +
+      '</div>'
+    );
+    root.appendChild(controlCard);
+
+    const previewCard = UI.el('<div class="card" id="impPreviewCard" style="display:none;"></div>');
+    root.appendChild(previewCard);
+
+    document.getElementById('impEntityType').value = curType;
+
+    function updateHint() {
+      const sch = IMPORT_SCHEMAS[curType];
+      document.getElementById('impSchemaHint').innerHTML =
+        '<b>الأعمدة المطلوبة في الملف لـ (' + sch.title + '):</b> ' +
+        sch.headers.map(function (h) { return '<span class="badge blue" style="margin:2px;">' + KX.esc(h) + '</span>'; }).join(' ');
+    }
+    updateHint();
+
+    document.getElementById('impEntityType').onchange = function () {
+      curType = this.value;
+      parsedRows = [];
+      previewCard.style.display = 'none';
+      document.getElementById('impFileInput').value = '';
+      updateHint();
+    };
+
+    document.getElementById('impDownloadXlsx').onclick = function () {
+      const sch = IMPORT_SCHEMAS[curType];
+      if (window.XLSX) {
+        const ws = window.XLSX.utils.aoa_to_sheet([sch.headers, sch.sampleRow]);
+        const wb = window.XLSX.utils.book_new();
+        window.XLSX.utils.book_append_sheet(wb, ws, 'Template');
+        window.XLSX.writeFile(wb, sch.sampleName + '.xlsx');
+      } else {
+        UI.csv(sch.sampleName, sch.headers, [sch.sampleRow]);
+      }
+      UI.toast('✅ تم تنزيل ملف القالب الجاهز', 'success');
+    };
+
+    document.getElementById('impDownloadCsv').onclick = function () {
+      const sch = IMPORT_SCHEMAS[curType];
+      UI.csv(sch.sampleName, sch.headers, [sch.sampleRow]);
+      UI.toast('✅ تم تنزيل قالب CSV الجاهز', 'success');
+    };
+
+    document.getElementById('impFileInput').onchange = function (e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function (evt) {
+        try {
+          let matrix = [];
+          if (window.XLSX) {
+            const wb = window.XLSX.read(evt.target.result, { type: 'binary' });
+            const firstSheet = wb.Sheets[wb.SheetNames[0]];
+            matrix = window.XLSX.utils.sheet_to_json(firstSheet, { header: 1, defval: '' });
+          } else {
+            const text = new TextDecoder('utf-8').decode(evt.target.result);
+            matrix = text.split(/\r?\n/).filter(Boolean).map(function (line) { return line.split(','); });
+          }
+
+          if (matrix.length < 2) return UI.toast('الملف فارغ أو لا يحتوي على صفوف بيانات', 'error');
+
+          const headers = matrix[0].map(function (h) { return String(h || '').trim(); });
+          parsedRows = matrix.slice(1).filter(function (r) {
+            return r.some(function (cell) { return String(cell || '').trim() !== ''; });
+          });
+
+          previewCard.style.display = 'block';
+          previewCard.innerHTML =
+            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:10px;">' +
+              '<div><b style="font-size:1rem;">👁️ معاينة البيانات الجاهزة للاستيراد (' + parsedRows.length + ' سجل)</b></div>' +
+              '<button type="button" class="btn btn-green" id="impCommitBtn" style="padding:9px 22px;">✅ اعتماد واستيراد ' + parsedRows.length + ' سجل الآن</button>' +
+            '</div>' +
+            '<div class="table-wrap" style="max-height:380px;overflow:auto;"><table class="kx-table"><thead><tr><th>#</th>' +
+              headers.map(function (h) { return '<th>' + KX.esc(h) + '</th>'; }).join('') +
+            '</tr></thead><tbody>' +
+              parsedRows.slice(0, 100).map(function (r, idx) {
+                return '<tr><td>' + (idx + 1) + '</td>' + headers.map(function (_, ci) { return '<td>' + KX.esc(String(r[ci] ?? '')) + '</td>'; }).join('') + '</tr>';
+              }).join('') +
+            '</tbody></table></div>';
+
+          document.getElementById('impCommitBtn').onclick = commitImport;
+        } catch (err) {
+          UI.toast('خطأ في قراءة الملف: ' + err.message, 'error');
+        }
+      };
+      reader.readAsBinaryString(file);
+    };
+
+    async function commitImport() {
+      if (!parsedRows.length) return;
+      let imported = 0;
+
+      if (curType === 'customers' || curType === 'suppliers') {
+        const kind = curType === 'customers' ? 'customer' : 'supplier';
+        const existing = await KX.DB.all('partners');
+        let seq = existing.length + 1;
+
+        for (let i = 0; i < parsedRows.length; i++) {
+          const r = parsedRows[i];
+          const name = String(r[0] || '').trim();
+          if (!name) continue;
+          const isCust = kind === 'customer';
+          await KX.DB.put('partners', {
+            id: KX.uid('pt'),
+            code: (isCust ? 'C-' : 'S-') + String(1000 + seq++),
+            kind: kind,
+            name: name,
+            phone: String(r[1] || '').trim(),
+            email: String(r[2] || '').trim(),
+            taxNo: String(r[3] || '').trim(),
+            creditLimit: isCust ? (Number(r[4]) || 0) : 0,
+            balance: Number(isCust ? r[5] : r[4]) || 0,
+            address: String((isCust ? r[6] : r[5]) || '').trim(),
+            active: true,
+            createdAt: KX.now()
+          });
+          imported++;
+        }
+      } else if (curType === 'products') {
+        const warehouses = await KX.DB.all('warehouses');
+        const defaultWh = warehouses[0] ? warehouses[0].id : 'wh_main';
+        const existing = await KX.DB.all('products');
+        let seq = existing.length + 1;
+
+        for (let i = 0; i < parsedRows.length; i++) {
+          const r = parsedRows[i];
+          const name = String(r[1] || r[0] || '').trim();
+          if (!name) continue;
+          const code = String(r[0] || ('PRD-' + (1000 + seq++))).trim();
+          const qty = Number(r[6]) || 0;
+          const stockByWh = {};
+          stockByWh[defaultWh] = qty;
+
+          await KX.DB.put('products', {
+            id: KX.uid('prd'),
+            code: code,
+            name: name,
+            barcode: String(r[2] || code).trim(),
+            unit: String(r[3] || 'قطعة').trim(),
+            price: Number(r[4]) || 0,
+            cost: Number(r[5]) || 0,
+            qtyAll: qty,
+            stockByWh: stockByWh,
+            minQty: Number(r[7]) || 5,
+            active: true,
+            createdAt: KX.now()
+          });
+          imported++;
+        }
+      } else if (curType === 'pricelists') {
+        const allProds = await KX.DB.all('products');
+        for (let i = 0; i < parsedRows.length; i++) {
+          const r = parsedRows[i];
+          const key = String(r[0] || '').trim().toLowerCase();
+          const nameKey = String(r[1] || '').trim().toLowerCase();
+          const match = allProds.find(function (p) {
+            return (key && (String(p.code).toLowerCase() === key || String(p.barcode).toLowerCase() === key)) ||
+                   (nameKey && String(p.name).toLowerCase() === nameKey);
+          });
+          if (match) {
+            if (r[2] !== '' && !isNaN(Number(r[2]))) match.price = Number(r[2]);
+            if (r[3] !== '' && !isNaN(Number(r[3]))) match.wholesalePrice = Number(r[3]);
+            if (r[4] !== '' && !isNaN(Number(r[4]))) match.cost = Number(r[4]);
+            await KX.DB.put('products', match);
+            imported++;
+          }
+        }
+      }
+
+      await KX.DB.audit('data_import', 'استيراد ' + imported + ' سجل (' + curType + ') من ملف Excel/CSV');
+      UI.toast('🎉 تم استيراد وتحديث ' + imported + ' سجل بنجاح!', 'success');
+      previewCard.style.display = 'none';
+      parsedRows = [];
+    }
+  };
+})();
