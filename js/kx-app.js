@@ -127,39 +127,97 @@
     } catch (e) { return iso; }
   }
 
-   function injectAccordionStyles() {
-    if (document.getElementById('kxAccordionCss')) return;
-    const st = document.createElement('style');
-    st.id = 'kxAccordionCss';
-    st.textContent =
-      '.sb-acc-group{margin:4px 8px;border-radius:10px;overflow:hidden}' +
-      '.sb-acc-head{width:100%;display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border:none;border-radius:10px;background:rgba(255,255,255,.04);color:inherit;font-family:inherit;font-weight:800;font-size:.85rem;cursor:pointer;transition:background .18s ease}' +
-      '.sb-acc-head:hover{background:rgba(255,255,255,.09)}' +
-      '.sb-acc-head .acc-left{display:flex;align-items:center;gap:9px}' +
-      '.sb-acc-head .acc-chev{font-size:.72rem;opacity:.75;transition:transform .22s ease}' +
-      '.sb-acc-group.open .sb-acc-head{background:rgba(37,99,235,.22);color:#fff}' +
-      '.sb-acc-group.open .acc-chev{transform:rotate(180deg)}' +
-      '.sb-acc-body{display:none;padding:4px 0}' +
-      '.sb-acc-group.open .sb-acc-body{display:block}' +
-      '.sb-acc-body .sb-item{padding-inline-start:28px!important;font-size:.82rem!important}' +
-      '.topbar{padding:8px 16px!important;min-height:50px!important}' +
-      '.topbar h1,#topCompany{font-size:1.1rem!important;margin:0!important}' +
-      '#topSub{font-size:.72rem!important}' +
-      '.page-head{padding:8px 0!important;margin-bottom:8px!important}' +
-      '.page-head h1{font-size:1.2rem!important}' +
-      '.page-head p{font-size:.78rem!important}' +
-      '.kpi-row{gap:10px!important;margin-bottom:10px!important}' +
-      '.stat-card{padding:10px 14px!important;border-radius:10px!important}' +
-      '.stat-card .s-lbl{font-size:.76rem!important;margin-bottom:3px!important}' +
-      '.stat-card .s-val{font-size:1.1rem!important}' +
-      '.stat-card .s-sub{font-size:.68rem!important;margin-top:2px!important}' +
-      '.card{padding:12px 14px!important;border-radius:12px!important}' +
-      '.card-title{font-size:.92rem!important;margin-bottom:8px!important}' +
-      '.app-tile{padding:8px 6px!important}' +
-      '.app-tile .a-ico{width:32px!important;height:32px!important;font-size:.95rem!important}' +
-      '.app-tile .a-name{font-size:.74rem!important}';
-    document.head.appendChild(st);
-  }
+     KX.pages.dashboard = async function (root) {
+    const lang = getAppLang();
+    const s = await KX.DB.getSettings();
+    const sales = (await KX.DB.all('salesDocs')).filter(function (d) { return (d.kind === 'invoice' || d.kind === 'pos') && d.status === 'معتمد'; });
+    const purchases = (await KX.DB.all('purchases')).filter(function (d) { return d.kind === 'purchase' && d.status === 'معتمد'; });
+    const partners = await KX.DB.all('partners');
+    const prods = await KX.DB.all('products');
+    const trs = await KX.DB.all('treasuries');
+    const bal = await KX.Acc.computeBalances();
+
+    const today = KX.today(), month = KX.monthOf(today);
+    const salesToday = KX.sum(sales.filter(function (d) { return d.date === today; }).map(function (d) { return d.totals.total * (Number(d.exchangeRate) || 1); }));
+    const salesMonth = KX.sum(sales.filter(function (d) { return KX.monthOf(d.date) === month; }).map(function (d) { return d.totals.total * (Number(d.exchangeRate) || 1); }));
+    const purchMonth = KX.sum(purchases.filter(function (d) { return KX.monthOf(d.date) === month; }).map(function (d) { return d.totals.total * (Number(d.exchangeRate) || 1); }));
+    const cashTotal = KX.sum(trs.map(function (t) { return Number(t.balance || 0) * (Number(t.rate) || 1); }));
+    const arTotal = KX.sum(partners.filter(function (p) { return p.kind === 'customer'; }).map(function (p) { return Math.max(0, p.balance); }));
+    const apTotal = KX.sum(partners.filter(function (p) { return p.kind === 'supplier'; }).map(function (p) { return Math.max(0, p.balance); }));
+    const invVal = KX.sum(prods.map(function (p) { return p.qtyAll * p.cost; }));
+    const lowStock = prods.filter(function (p) { return p.active !== false && p.qtyAll <= p.minQty; });
+    const rev = KX.sum(Object.values(bal).filter(function (b) { return b.acc.type === 'إيرادات'; }).map(function (b) { return b.net; }));
+    const exp = KX.sum(Object.values(bal).filter(function (b) { return b.acc.type === 'مصروفات'; }).map(function (b) { return b.net; }));
+    const netProfit = KX.round2(rev - exp);
+
+    /* 1. الهيدر المدمج */
+    root.appendChild(UI.pageHeader(
+      lang === 'en' ? ('Welcome, ' + (s.companyName || 'Workspace')) : ('أهلاً بك في ' + (s.companyName || 'منشأتك')),
+      '🏠',
+      (lang === 'en' ? 'Executive Overview — ' : 'ملخص الأداء والموقف المالي — ') + formatDisplayDate(today, lang),
+      '<div class="flex-row" style="gap:6px;flex-wrap:wrap;">' +
+        '<button type="button" class="btn btn-primary" id="dbInv">➕ فاتورة جديدة</button>' +
+        '<button type="button" class="btn btn-cyan" id="dbPos">🛒 نقاط البيع</button>' +
+        '<button type="button" class="btn btn-green" id="dbRec">📥 سند قبض</button>' +
+      '</div>'
+    ));
+
+    document.getElementById('dbInv').onclick = function () { App.navigate('new_invoice'); };
+    document.getElementById('dbPos').onclick = function () { App.navigate('pos'); };
+    document.getElementById('dbRec').onclick = function () { App.navigate('receipt_vouchers'); };
+
+    /* 2. شريط الاختصارات السريعة الأفقي (مثل شريط أدوات دفترة) */
+    const tiles = [
+      ['invoices', '🧾', 'إدارة الفواتير', '#2563eb'],
+      ['pos', '🛒', 'نقاط البيع', '#0891b2'],
+      ['products', '🏷️', 'الأصناف', '#10b981'],
+      ['customers', '👥', 'العملاء', '#8b5cf6'],
+      ['purchases', '📦', 'المشتريات', '#f59e0b'],
+      ['receipt_vouchers', '📥', 'سندات القبض', '#0d9488'],
+      ['payment_vouchers', '📤', 'سندات الصرف', '#ec4899'],
+      ['checks_in', '🏦', 'الشيكات الواردة', '#6366f1']
+    ];
+    const quickBar = UI.el('<div class="kx-quick-bar">' + tiles.map(function (t) {
+      return '<div class="kx-q-item" data-go="' + t[0] + '">' +
+        '<div class="kx-q-ico" style="background:' + t[3] + ';">' + t[1] + '</div>' +
+        '<div class="kx-q-lbl">' + t[2] + '</div></div>';
+    }).join('') + '</div>');
+    root.appendChild(quickBar);
+    quickBar.querySelectorAll('[data-go]').forEach(function (el) { el.onclick = function () { App.navigate(el.getAttribute('data-go')); }; });
+
+    /* 3. شريط البطاقات الثمانية في سطر واحد أفقي */
+    root.appendChild(UI.el('<div class="kpi-row kx-kpi-strip">' +
+      UI.stat('مبيعات اليوم', KX.money(salesToday), 'c-green', sales.filter(function (d) { return d.date === today; }).length + ' فاتورة') +
+      UI.stat('مبيعات الشهر', KX.money(salesMonth), 'c-cyan') +
+      UI.stat('مشتريات الشهر', KX.money(purchMonth), 'c-amber') +
+      UI.stat('صافي الربح', KX.money(netProfit), netProfit >= 0 ? 'c-green' : 'c-red') +
+      UI.stat('السيولة المتاحة', KX.money(cashTotal), 'c-cyan', trs.length + ' حساب') +
+      UI.stat('مستحقات العملاء', KX.money(arTotal), 'c-amber') +
+      UI.stat('مستحقات الموردين', KX.money(apTotal), 'c-red') +
+      UI.stat('قيمة المخزون', KX.money(invVal), 'c-violet', prods.length + ' صنف') +
+      '</div>'));
+
+    /* 4. تنبيه نواقص المخزون */
+    if (lowStock.length) {
+      root.appendChild(UI.el('<div class="alert-box warn" style="display:flex;justify-content:space-between;align-items:center;">' +
+        '<span>⚠️ تنبيه نواقص المخزون: يوجد <b>' + lowStock.length + '</b> صنف وصل أو قلّ عن حد إعادة الطلب</span>' +
+        '<button type="button" class="btn btn-outline btn-sm" id="dbLowBtn">عرض النواقص</button></div>'));
+      document.getElementById('dbLowBtn').onclick = function () { App.navigate('stock_levels'); };
+    }
+
+    /* 5. الرسوم البيانية التحليلية */
+    const months = [];
+    for (let i = 5; i >= 0; i--) { const d = new Date(); d.setMonth(d.getMonth() - i); months.push(d.toISOString().slice(0, 7)); }
+    const sSeries = months.map(function (m) { return KX.sum(sales.filter(function (d) { return KX.monthOf(d.date) === m; }).map(function (d) { return d.totals.total * (Number(d.exchangeRate) || 1); })); });
+    const pSeries = months.map(function (m) { return KX.sum(purchases.filter(function (d) { return KX.monthOf(d.date) === m; }).map(function (d) { return d.totals.total * (Number(d.exchangeRate) || 1); })); });
+
+    const grid = UI.el('<div class="grid-2">' +
+      '<div class="card"><div class="card-title">📊 المبيعات مقابل المشتريات (آخر 6 أشهر)</div>' +
+      UI.chart.bar(months, [{ label: 'المبيعات', color: '#2563eb', data: sSeries }, { label: 'المشتريات', color: '#06b6d4', data: pSeries }]) + '</div>' +
+      '<div class="card"><div class="card-title">📈 ملخص التدفقات الشهرية</div>' +
+      UI.chart.bar(months, [{ label: 'صافي الحركة', color: '#10b981', data: sSeries.map(function (v, idx) { return KX.round2(v - pSeries[idx]); }) }]) + '</div></div>');
+    root.appendChild(grid);
+  };
 
   function buildSidebar() {
     injectAccordionStyles();
