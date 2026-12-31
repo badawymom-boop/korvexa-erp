@@ -1,6 +1,6 @@
 /* ============================================================================
-   Korvexa Cloud ERP v27.3 — Main Application Shell, Accordion Sidebar,
-   Unified Support PIN, Clean Native Architecture
+   Korvexa Cloud ERP v27.4 — Full Bilingual Engine (AR/EN),
+   Accordion Sidebar, Unified Support PIN & Clean Native Architecture
    ============================================================================ */
 (function () {
   'use strict';
@@ -98,6 +98,103 @@
     ] }
   ];
 
+  // قاموس ترجمة عبارات النظام والصفحات الداخلية إلى الإنجليزية
+  const EN_DICT = {
+    'حسابي': 'My Account',
+    'رقم الدعم:': 'Support PIN:',
+    'رقم الحساب:': 'Account No:',
+    'تغيير البريد الإلكتروني': 'Change Email',
+    'تغيير كلمة المرور': 'Change Password',
+    'تطبيقات وإعدادات Korvexa': 'Korvexa Apps & Settings',
+    'تفضيل البريد الإلكتروني والباقة': 'Email & Plan Preferences',
+    'تجديد الاشتراك': 'Renew Subscription',
+    'تسجيل الخروج': 'Sign Out',
+    'مبيعات اليوم': "Today's Sales",
+    'مبيعات الشهر': 'Monthly Sales',
+    'مشتريات الشهر': 'Monthly Purchases',
+    'صافي الربح': 'Net Profit',
+    'السيولة المتاحة': 'Available Cash',
+    'مستحقات العملاء': 'Accounts Receivable',
+    'مستحقات الموردين': 'Accounts Payable',
+    'قيمة المخزون': 'Inventory Value',
+    'فاتورة جديدة': 'New Invoice',
+    'نقاط البيع': 'Point of Sale',
+    'سند قبض': 'Receipt Voucher',
+    'سندات القبض': 'Receipt Vouchers',
+    'سندات الصرف': 'Payment Vouchers',
+    'إدارة الفواتير': 'Manage Invoices',
+    'الأصناف': 'Products',
+    'العملاء': 'Customers',
+    'المشتريات': 'Purchases',
+    'الشيكات الواردة': 'Incoming Checks',
+    'المبيعات مقابل المشتريات (آخر 6 أشهر)': 'Sales vs Purchases (Last 6 Months)',
+    'ملخص التدفقات الشهرية': 'Monthly Cash Flow Summary',
+    'عرض النواقص': 'View Low Stock',
+    'معلومات الحساب واستهلاك الباقة': 'Account Info & Plan Usage',
+    'باقة الحساب الحالية': 'Current Subscription Plan',
+    'ترقية وتجديد الباقة': 'Upgrade & Renew Plan',
+    'إدارة الاشتراك والفوترة': 'Manage Subscription & Billing',
+    'تفاصيل المنشأة والهوية التقنية': 'Workspace & Technical Identity',
+    'اسم المنشأة': 'Company Name',
+    'العملة الافتراضية': 'Default Currency',
+    'المنطقة الزمنية': 'Time Zone',
+    'صيغة التاريخ': 'Date Format',
+    'استهلاك موارد الباقة': 'Plan Resource Usage',
+    'المستخدمون': 'Users',
+    'الفروع والمستودعات': 'Branches & Warehouses',
+    'الخزائن والبنوك': 'Treasuries & Banks',
+    'العملاء والموردون': 'Customers & Suppliers',
+    'تنزيل نسخة احتياطية': 'Download Backup',
+    'شراء مستخدم/زيادة +': 'Add Seat / Upgrade +',
+    'مشمول بلا حدود': 'Unlimited Included',
+    'إعدادات النظام والفريق والعمل': 'System, Team & Operations Settings',
+    'المنشأة والعملة': 'Company & Currency',
+    'الضرائب والأرقام': 'Taxes & Numbering',
+    'الفروع والمستودعات': 'Branches & Warehouses',
+    'فريق العمل والمستخدمون': 'Team & Users',
+    'أمان الحساب': 'Account Security',
+    'حفظ بيانات المنشأة': 'Save Company Settings',
+    'حفظ': 'Save',
+    'إلغاء': 'Cancel',
+    'تعديل': 'Edit',
+    'حذف': 'Delete',
+    'طباعة': 'Print',
+    'بحث': 'Search',
+    'التاريخ': 'Date',
+    'الحالة': 'Status',
+    'الإجمالي': 'Total',
+    'معتمد': 'Approved',
+    'مسودة': 'Draft',
+    'الاسم': 'Name',
+    'الهاتف': 'Phone',
+    'البريد الإلكتروني': 'Email',
+    'الرصيد': 'Balance',
+    'إجراءات': 'Actions'
+  };
+
+  function translateTreeToEnglish(rootEl) {
+    if (!rootEl || getAppLang() !== 'en') return;
+    const walker = document.createTreeWalker(rootEl, NodeFilter.SHOW_TEXT, null, false);
+    const nodes = [];
+    let n;
+    while ((n = walker.nextNode())) {
+      if (n.nodeValue && n.nodeValue.trim()) nodes.push(n);
+    }
+    nodes.forEach(function (node) {
+      const raw = node.nodeValue;
+      const trimmed = raw.trim();
+      if (EN_DICT[trimmed]) {
+        node.nodeValue = raw.replace(trimmed, EN_DICT[trimmed]);
+      } else {
+        Object.keys(EN_DICT).forEach(function (arKey) {
+          if (node.nodeValue.includes(arKey)) {
+            node.nodeValue = node.nodeValue.replaceAll(arKey, EN_DICT[arKey]);
+          }
+        });
+      }
+    });
+  }
+
   function getAppLang() { return localStorage.getItem('kx_app_lang') === 'en' ? 'en' : 'ar'; }
 
   function applyAppLanguage(lang) {
@@ -116,6 +213,10 @@
       const arRoles = { owner: 'مالك المنشأة', admin: 'مدير عام', accountant: 'محاسب', manager: 'مدير فرع', cashier: 'كاشير / مبيعات' };
       const enRoles = { owner: 'Workspace Owner', admin: 'Administrator', accountant: 'Accountant', manager: 'Branch Manager', cashier: 'Cashier & Sales' };
       roleEl.textContent = lang === 'en' ? (enRoles[r] || r) : (arRoles[r] || r);
+    }
+    if (lang === 'en') {
+      translateTreeToEnglish(document.querySelector('.topbar'));
+      translateTreeToEnglish(document.getElementById('userDropdown'));
     }
   }
 
@@ -212,6 +313,8 @@
     if (ddAccEl) ddAccEl.textContent = accNo;
 
     function updatePinDisplay() {
+      const ddAcc = document.getElementById('ddAccountNo');
+      if (ddAcc && accNoEl) ddAcc.textContent = accNoEl.textContent;
       if (!KX.getSupportPinData) return;
       const pinData = KX.getSupportPinData();
       const pinEl = document.getElementById('topSupportPin');
@@ -221,7 +324,7 @@
       if (ddPinEl) ddPinEl.textContent = pinData.pin;
       if (timerEl) {
         const m = String(Math.floor(pinData.remainingSeconds / 60)).padStart(2, '0');
-        const s = String(pinData.remainingSeconds % 60).padStart(2, '0');
+        const s = String(Math.floor(pinData.remainingSeconds % 60)).padStart(2, '0');
         timerEl.textContent = '(' + m + ':' + s + ')';
       }
     }
@@ -236,9 +339,7 @@
       btnLang.onclick = function () {
         const next = getAppLang() === 'en' ? 'ar' : 'en';
         localStorage.setItem('kx_app_lang', next);
-        applyAppLanguage(next);
-        buildSidebar();
-        App.refresh();
+        window.location.reload();
       };
     }
 
@@ -257,7 +358,7 @@
     bindMenuNav('mnuMyProfile', 'my_profile');
     bindMenuNav('mnuAccountInfo', 'account_info');
     bindMenuNav('mnuSupportInfo', 'account_info');
-    bindMenuNav('mnuUpgradePlan', 'upgrade_plan');
+    bindMenuNav('mnuUpgradePlan', 'account_info');
     bindMenuNav('mnuOrgSettings', 'settings');
 
     const mnuOut = document.getElementById('mnuLogout');
@@ -291,7 +392,9 @@
     const host = document.getElementById('pageHost');
     host.innerHTML = '';
     const fn = KX.pages[route] || KX.pages.dashboard;
-    Promise.resolve(fn(host, param)).catch(function (err) {
+    Promise.resolve(fn(host, param)).then(function () {
+      if (getAppLang() === 'en') translateTreeToEnglish(host);
+    }).catch(function (err) {
       console.error(err);
       host.innerHTML = '<div class="card"><h3 class="text-red">خطأ في تحميل الصفحة</h3><p>' + KX.esc(err.message) + '</p></div>';
     });
