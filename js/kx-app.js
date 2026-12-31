@@ -1,6 +1,6 @@
 /* ============================================================================
-   Korvexa Cloud ERP v27.6 — Exact-Match Bilingual Engine (AR/EN),
-   Clean DOM Observer, Accordion Sidebar & Native Account Sync
+   Korvexa Cloud ERP v27.8 — Clean Native Architecture,
+   Full Support & Account Integration, Accordion Sidebar & 4x2 KPI Grid
    ============================================================================ */
 (function () {
   'use strict';
@@ -98,238 +98,6 @@
     ] }
   ];
 
-  // قاموس مطابقة العبارات الكاملة فقط (يمنع تقطيع الكلمات أو خلط اللغتين)
-  const EXACT_DICT = {
-    // الشريط العلوي وقائمة المستخدم
-    'حسابي': 'My Account',
-    'رقم الدعم:': 'Support PIN:',
-    'رقم الحساب:': 'Account No:',
-    'حساب:': 'Account:',
-    'الدعم:': 'Support:',
-    'تغيير البريد الإلكتروني': 'Change Email',
-    'تغيير كلمة المرور': 'Change Password',
-    'تطبيقات وإعدادات Korvexa': 'Korvexa Apps & Settings',
-    'تفضيل البريد الإلكتروني والباقة': 'Email & Plan Preferences',
-    'تجديد الاشتراك': 'Renew Subscription',
-    'تسجيل الخروج': 'Sign Out',
-    'الفرع الرئيسي': 'Main Branch',
-    'الفرع الرئيسي — القاهرة': 'Main Branch — Cairo',
-    'متصل سحابياً': 'Cloud Connected',
-    'Korvexa Cloud ERP متصل سحابياً': 'Korvexa Cloud ERP — Cloud Connected',
-
-    // لوحة التحكم
-    'مبيعات اليوم': "Today's Sales",
-    'مبيعات الشهر': 'Monthly Sales',
-    'مشتريات الشهر': 'Monthly Purchases',
-    'صافي الربح': 'Net Profit',
-    'السيولة المتاحة': 'Available Cash',
-    'مستحقات العملاء': 'Accounts Receivable',
-    'مستحقات الموردين': 'Accounts Payable',
-    'قيمة المخزون': 'Inventory Value',
-    'فاتورة جديدة': 'New Invoice',
-    'نقاط البيع': 'Point of Sale',
-    'سند قبض': 'Receipt Voucher',
-    'سندات القبض': 'Receipt Vouchers',
-    'سندات الصرف': 'Payment Vouchers',
-    'إدارة الفواتير': 'Manage Invoices',
-    'الأصناف': 'Products',
-    'العملاء': 'Customers',
-    'المشتريات': 'Purchases',
-    'الشيكات الواردة': 'Incoming Checks',
-    'المبيعات مقابل المشتريات (آخر 6 أشهر)': 'Sales vs Purchases (Last 6 Months)',
-    'ملخص التدفقات الشهرية': 'Monthly Cash Flow Summary',
-    'عرض النواقص': 'View Low Stock',
-
-    // صفحة الإعدادات بالكامل
-    'إعدادات النظام والفريق والعمل': 'System, Team & Operations Settings',
-    'إعدادات النظام وفريق العمل': 'System & Team Settings',
-    '(بيانات المنشأة، العملة الأساسية، الضرائب والترقيم، الفروع، والمستخدمون)': '(Company Profile, Base Currency, Taxes & Numbering, Branches, and Users)',
-    'الشركة والعملة': 'Company & Currency',
-    'الضرائب والترقيم': 'Taxes & Numbering',
-    'الفروع والمواقع': 'Branches & Locations',
-    'الاشتراك والخطة': 'Subscription & Plan',
-    'فريق العمل والمستخدمون': 'Team & Users',
-    'أمان حسابي': 'Account Security',
-    'النسخ الاحتياطي': 'Backup & Restore',
-    'سجل التدقيق': 'Audit Log',
-    'حول النظام': 'About System',
-    'بيانات الشركة والعملة الأساسية': 'Company Profile & Base Currency',
-    'اسم الشركة': 'Company Name',
-    'اسم المنشأة': 'Company Name',
-    'الهاتف': 'Phone',
-    'البريد الإلكتروني': 'Email',
-    'الرقم الضريبي': 'Tax ID / VAT',
-    'العنوان': 'Address',
-    'العملة الأساسية للتقارير والدفاتر (22 دولة عربية + دولية)': 'Base Currency for Reports & Ledgers (22 Arab + Global)',
-    'ملاحظة أسفل المستندات المطبوعة': 'Footer Note on Printed Documents',
-    'شعار الشركة (يظهر في الواجهة والمستندات المطبوعة)': 'Company Logo (Displayed in UI & Printed Documents)',
-    'تغيير الشعار': 'Change Logo',
-    'حفظ بيانات المنشأة': 'Save Company Settings',
-    'استوديو قوالب الطباعة': 'Print Templates Studio',
-    'خريطة توجيه الحسابات': 'Account Mapping',
-    'وسائل الدفع الديناميكية': 'Payment Methods',
-
-    // صفحة معلومات الحساب والباقة
-    'معلومات الحساب واستهلاك الباقة': 'Account Info & Plan Usage',
-    'باقة الحساب الحالية': 'Current Subscription Plan',
-    'ترقية وتجديد الباقة': 'Upgrade & Renew Plan',
-    'إدارة الاشتراك والفوترة': 'Manage Subscription & Billing',
-    'تفاصيل المنشأة والهوية التقنية': 'Workspace & Technical Identity',
-    'العملة الافتراضية': 'Default Currency',
-    'المنطقة الزمنية': 'Time Zone',
-    'صيغة التاريخ': 'Date Format',
-    'استهلاك موارد الباقة': 'Plan Resource Usage',
-    'المستخدمون': 'Users',
-    'الفروع والمستودعات': 'Branches & Warehouses',
-    'الخزائن والبنوك': 'Treasuries & Banks',
-    'العملاء والموردون': 'Customers & Suppliers',
-    'تنزيل نسخة احتياطية': 'Download Backup',
-    'شراء مستخدم/زيادة +': 'Add Seat / Upgrade +',
-    'مشمول بلا حدود': 'Unlimited Included',
-
-    // المبيعات والمشتريات والمخزون والمالية والحسابات والموارد البشرية
-    'إنشاء فاتورة': 'Create Invoice',
-    'أوامر البيع': 'Sales Orders',
-    'عروض الأسعار': 'Quotations',
-    'مرتجعات المبيعات': 'Sales Returns',
-    'إدارة العملاء': 'Manage Customers',
-    'كشف حساب عميل': 'Customer Statement',
-    'إدارة الموردين': 'Manage Suppliers',
-    'كشف حساب مورد': 'Supplier Statement',
-    'فواتير الشراء': 'Purchase Bills',
-    'فاتورة شراء جديدة': 'New Purchase Bill',
-    'مرتجعات المشتريات': 'Purchase Returns',
-    'المنتجات والخدمات': 'Products & Services',
-    'أرصدة المخزون': 'Stock Levels',
-    'المستودعات والمخازن': 'Warehouses',
-    'كارت حركة صنف': 'Item Stock Card',
-    'التحويلات المخزنية': 'Stock Transfers',
-    'الجرد والتسويات': 'Stock Adjustments',
-    'الأذون المخزنية': 'Stock Vouchers',
-    'الشيكات الصادرة': 'Outgoing Checks',
-    'تقرير مقاصة الشيكات': 'Checks Clearing Report',
-    'المصروفات': 'Expenses',
-    'تحويلات السيولة': 'Liquidity Transfers',
-    'دليل الحسابات': 'Chart of Accounts',
-    'توجيه الحسابات الافتراضية': 'Account Mapping',
-    'دفتر اليومية': 'Journal Entries',
-    'قيد يومية جديد': 'New Journal Entry',
-    'ميزان المراجعة': 'Trial Balance',
-    'قائمة الدخل': 'Income Statement',
-    'الميزانية العمومية': 'Balance Sheet',
-    'الأصول الثابتة': 'Fixed Assets',
-    'سجل الموظفين': 'Employees Directory',
-    'الهيكل التنظيمي والحضور الجغرافي': 'Org Structure & GPS Attendance',
-    'الحضور والانصراف': 'Attendance',
-    'الإجازات': 'Leaves',
-    'مسيرات الرواتب': 'Payroll',
-    'أجهزة البصمة': 'Biometric Devices',
-    'التبصيم المباشر': 'Live Punch',
-    'شيت البصمة': 'Biometric Sheet',
-    'لوحة الأسطول': 'Fleet Dashboard',
-    'المركبات والسيارات': 'Vehicles',
-    'السائقون': 'Drivers',
-    'الرحلات والمشاوير': 'Trips',
-    'الوقود والصيانة': 'Fuel & Maintenance',
-    'لوحة التسويق': 'Marketing Hub',
-    'الحملات التسويقية': 'Campaigns',
-    'أكواد الخصم': 'Promo Codes',
-    'برنامج الولاء': 'Loyalty Program',
-    'منشئ الموقع والمتجر': 'Store & Site Builder',
-    'مركز الضرائب والفوترة': 'Tax & E-Invoicing Center',
-    'المساعد الذكي': 'AI Assistant',
-    'مولد التقارير الذكي': 'Custom Report Builder',
-    'مكتبة التقارير': 'Reports Library',
-    'إدارة التصنيفات والأقسام والوحدات': 'Categories, Departments & Units',
-
-    // عناصر الجداول والنماذج الشائعة
-    'رقم الفاتورة': 'Invoice No.',
-    'العميل': 'Customer',
-    'المورد': 'Supplier',
-    'الصنف': 'Item',
-    'الكمية': 'Qty',
-    'السعر': 'Price',
-    'الخصم': 'Discount',
-    'الضريبة': 'Tax',
-    'الإجمالي': 'Total',
-    'المجموع الفرعي': 'Subtotal',
-    'المبلغ المدفوع': 'Paid Amount',
-    'المتبقي': 'Remaining',
-    'طريقة الدفع': 'Payment Method',
-    'التاريخ': 'Date',
-    'الحالة': 'Status',
-    'معتمد': 'Approved',
-    'مسودة': 'Draft',
-    'ملغي': 'Cancelled',
-    'مدفوع': 'Paid',
-    'غير مدفوع': 'Unpaid',
-    'جزئي': 'Partial',
-    'الاسم': 'Name',
-    'الكود': 'Code',
-    'الرصيد': 'Balance',
-    'ملاحظات': 'Notes',
-    'إجراءات': 'Actions',
-    'حفظ': 'Save',
-    'إلغاء': 'Cancel',
-    'إغلاق': 'Close',
-    'تعديل': 'Edit',
-    'حذف': 'Delete',
-    'عرض': 'View',
-    'طباعة': 'Print',
-    'تصدير': 'Export',
-    'بحث': 'Search',
-    'تصفية': 'Filter',
-    'لا توجد بيانات': 'No data available',
-    'لا توجد نتائج': 'No results found'
-  };
-
-  function translateExact(str) {
-    if (!str || typeof str !== 'string') return str;
-    const trimmed = str.trim();
-    if (!trimmed) return str;
-    if (EXACT_DICT[trimmed]) return str.replace(trimmed, EXACT_DICT[trimmed]);
-    return str;
-  }
-
-  function translateDOMTree(rootEl) {
-    if (!rootEl || getAppLang() !== 'en') return;
-
-    const walker = document.createTreeWalker(rootEl, NodeFilter.SHOW_TEXT, null, false);
-    const nodes = [];
-    let n;
-    while ((n = walker.nextNode())) {
-      if (n.parentElement && (n.parentElement.tagName === 'SCRIPT' || n.parentElement.tagName === 'STYLE')) continue;
-      if (n.nodeValue && /[\u0600-\u06FF]/.test(n.nodeValue)) nodes.push(n);
-    }
-    nodes.forEach(function (node) {
-      const translated = translateExact(node.nodeValue);
-      if (translated !== node.nodeValue) node.nodeValue = translated;
-    });
-
-    if (rootEl.querySelectorAll) {
-      rootEl.querySelectorAll('[placeholder], [title]').forEach(function (el) {
-        const ph = el.getAttribute('placeholder');
-        if (ph && /[\u0600-\u06FF]/.test(ph)) el.setAttribute('placeholder', translateExact(ph));
-        const ti = el.getAttribute('title');
-        if (ti && /[\u0600-\u06FF]/.test(ti)) el.setAttribute('title', translateExact(ti));
-      });
-    }
-  }
-
-  let _domObserver = null;
-  function startGlobalTranslationObserver() {
-    if (_domObserver || getAppLang() !== 'en') return;
-    _domObserver = new MutationObserver(function (mutations) {
-      mutations.forEach(function (m) {
-        m.addedNodes.forEach(function (node) {
-          if (node.nodeType === 1) translateDOMTree(node);
-          else if (node.nodeType === 3 && node.parentElement) translateDOMTree(node.parentElement);
-        });
-      });
-    });
-    _domObserver.observe(document.body, { childList: true, subtree: true });
-  }
-
   function getAppLang() { return localStorage.getItem('kx_app_lang') === 'en' ? 'en' : 'ar'; }
 
   function applyAppLanguage(lang) {
@@ -348,10 +116,6 @@
       const arRoles = { owner: 'مالك المنشأة', admin: 'مدير عام', accountant: 'محاسب', manager: 'مدير فرع', cashier: 'كاشير / مبيعات' };
       const enRoles = { owner: 'Workspace Owner', admin: 'Administrator', accountant: 'Accountant', manager: 'Branch Manager', cashier: 'Cashier & Sales' };
       roleEl.textContent = lang === 'en' ? (enRoles[r] || r) : (arRoles[r] || r);
-    }
-    if (lang === 'en') {
-      translateDOMTree(document.body);
-      startGlobalTranslationObserver();
     }
   }
 
@@ -425,46 +189,55 @@
     if (ov) ov.classList.remove('show');
   }
 
+  App.openUpgradeModal = function () {
+    const liveAcc = (KX.Support && KX.Support.getAccountNo) ? KX.Support.getAccountNo() : 'KX-1001';
+    const isEn = getAppLang() === 'en';
+    const m = UI.modal({
+      title: isEn ? ('🔄 Upgrade & Renew Subscription — #' + liveAcc) : ('🔄 ترقية الباقة وتجديد الاشتراك — #' + liveAcc),
+      body: '<div class="grid-3" style="gap:10px;text-align:center;">' +
+        '<div class="card" style="margin:0;"><h4>' + (isEn ? 'Starter Plan' : 'الباقة الأساسية') + '</h4><div style="font-size:1.4rem;font-weight:900;color:var(--primary);margin:8px 0;">299 EGP<small>' + (isEn ? '/mo' : '/شهر') + '</small></div><p class="form-hint">' + (isEn ? '1 User • Unlimited Invoices & Stock' : '1 مستخدم • فواتير ومخزون غير محدود') + '</p><button type="button" class="btn btn-outline btn-sm" style="margin-top:10px;width:100%;" data-plan="Starter">' + (isEn ? 'Select Plan' : 'اختيار الباقة') + '</button></div>' +
+        '<div class="card" style="margin:0;border-color:var(--primary);"><h4>' + (isEn ? 'Business Plan' : 'باقة الأعمال') + '</h4><div style="font-size:1.4rem;font-weight:900;color:var(--green);margin:8px 0;">599 EGP<small>' + (isEn ? '/mo' : '/شهر') + '</small></div><p class="form-hint">' + (isEn ? '3 Users • Multi-Branch & Full GL' : '3 مستخدمين • فروع وحسابات كاملة') + '</p><button type="button" class="btn btn-primary btn-sm" style="margin-top:10px;width:100%;" data-plan="Business">' + (isEn ? 'Upgrade Now' : 'ترقية الآن') + '</button></div>' +
+        '<div class="card" style="margin:0;"><h4>' + (isEn ? 'Enterprise Plan' : 'باقة المؤسسات') + '</h4><div style="font-size:1.4rem;font-weight:900;color:var(--violet);margin:8px 0;">999 EGP<small>' + (isEn ? '/mo' : '/شهر') + '</small></div><p class="form-hint">' + (isEn ? '10 Users • Priority Support & AI' : '10 مستخدمين • دعم مباشر وميزات AI') + '</p><button type="button" class="btn btn-outline btn-sm" style="margin-top:10px;width:100%;" data-plan="Enterprise">' + (isEn ? 'Select Plan' : 'اختيار الباقة') + '</button></div>' +
+      '</div>',
+      footer: false
+    });
+    m.body.querySelectorAll('[data-plan]').forEach(function (btn) {
+      btn.onclick = function () {
+        const p = btn.getAttribute('data-plan');
+        KX.DB.audit('plan_upgrade_request', 'طلب ترقية/تجديد إلى باقة ' + p + ' لحساب #' + liveAcc);
+        m.close();
+        UI.toast(isEn
+          ? ('✅ Subscription renewal/upgrade request (' + p + ') sent for #' + liveAcc)
+          : ('✅ تم إرسال طلب تجديد/ترقية الباقة (' + p + ') لحساب #' + liveAcc + ' بنجاح!'), 'success');
+      };
+    });
+  };
+
   function setupSupportModeAndTopbar() {
-    let supSess = null;
-    try { supSess = JSON.parse(sessionStorage.getItem('kx_support_session') || 'null'); } catch (e) {}
-    const banner = document.getElementById('supportModeBanner');
-    if (supSess && supSess.active && banner) {
-      banner.classList.add('show');
-      const nEl = document.getElementById('supTargetTenantName');
-      const aEl = document.getElementById('supTargetAccNo');
-      if (nEl) nEl.textContent = supSess.tenantName || 'منشأة عميل';
-      if (aEl) aEl.textContent = supSess.accountNumber || '—';
-      const exitBtn = document.getElementById('btnExitSupportSession');
-      if (exitBtn) exitBtn.onclick = function () { sessionStorage.removeItem('kx_support_session'); window.location.href = 'platform.html'; };
+    if (KX.Support && KX.Support.checkSupportModeBanner) {
+      KX.Support.checkSupportModeBanner();
     }
 
-    const sbSess = KX.Cloud && KX.Cloud.getSession();
-    const tenant = sbSess && sbSess.tenant;
-    const accNo = (tenant && tenant.account_number) || 'KX-LOCAL';
     const accNoEl = document.getElementById('topAccountNo');
     const ddAccEl = document.getElementById('ddAccountNo');
-    if (accNoEl) accNoEl.textContent = accNo;
-    if (ddAccEl) ddAccEl.textContent = accNo;
 
-    function updatePinDisplay() {
-      const ddAcc = document.getElementById('ddAccountNo');
-      if (ddAcc && accNoEl) ddAcc.textContent = accNoEl.textContent;
-      if (!KX.getSupportPinData) return;
-      const pinData = KX.getSupportPinData();
-      const pinEl = document.getElementById('topSupportPin');
-      const ddPinEl = document.getElementById('ddSupportPin');
-      const timerEl = document.getElementById('topPinTimer');
-      if (pinEl) pinEl.textContent = pinData.pin;
-      if (ddPinEl) ddPinEl.textContent = pinData.pin;
-      if (timerEl) {
-        const m = String(Math.floor(pinData.remainingSeconds / 60)).padStart(2, '0');
-        const s = String(Math.floor(pinData.remainingSeconds % 60)).padStart(2, '0');
-        timerEl.textContent = '(' + m + ':' + s + ')';
+    function updatePinAndAccountDisplay() {
+      const liveAcc = (KX.Support && KX.Support.getAccountNo) ? KX.Support.getAccountNo() : 'KX-1001';
+      if (accNoEl) accNoEl.textContent = liveAcc;
+      if (ddAccEl) ddAccEl.textContent = liveAcc;
+
+      if (KX.Support && KX.Support.getLivePin) {
+        const pinData = KX.Support.getLivePin();
+        const pinEl = document.getElementById('topSupportPin');
+        const ddPinEl = document.getElementById('ddSupportPin');
+        const timerEl = document.getElementById('topPinTimer');
+        if (pinEl) pinEl.textContent = pinData.pin;
+        if (ddPinEl) ddPinEl.textContent = pinData.pin;
+        if (timerEl) timerEl.textContent = pinData.remainingText;
       }
     }
-    updatePinDisplay();
-    setInterval(updatePinDisplay, 1000);
+    updatePinAndAccountDisplay();
+    setInterval(updatePinAndAccountDisplay, 1000);
 
     const supPill = document.getElementById('btnSupportPill');
     if (supPill) supPill.onclick = function () { App.navigate('account_info'); };
@@ -486,21 +259,38 @@
       document.addEventListener('click', function (e) { if (userWrap && !userWrap.contains(e.target)) userDropdown.classList.remove('open'); });
     }
 
-    function bindMenuNav(id, route) {
-      const el = document.getElementById(id);
-      if (el) el.onclick = function () { if (userDropdown) userDropdown.classList.remove('open'); App.navigate(route); };
+    function closeDD() { if (userDropdown) userDropdown.classList.remove('open'); }
+
+    function openSecurityTab() {
+      closeDD();
+      App.navigate('settings');
+      setTimeout(function () {
+        document.querySelectorAll('.tab-btn').forEach(function (btn) {
+          if (btn.textContent.includes('أمان') || btn.textContent.includes('Security')) btn.click();
+        });
+      }, 150);
     }
-    bindMenuNav('mnuMyProfile', 'my_profile');
-    bindMenuNav('mnuAccountInfo', 'account_info');
-    bindMenuNav('mnuSupportInfo', 'account_info');
-    bindMenuNav('mnuUpgradePlan', 'account_info');
-    bindMenuNav('mnuOrgSettings', 'settings');
+
+    const mnuEmail = document.getElementById('mnuMyProfile');
+    if (mnuEmail) mnuEmail.onclick = openSecurityTab;
+
+    const mnuSettings = document.getElementById('mnuOrgSettings');
+    if (mnuSettings) mnuSettings.onclick = function () { closeDD(); App.navigate('settings'); };
+
+    const mnuAcc = document.getElementById('mnuAccountInfo');
+    if (mnuAcc) mnuAcc.onclick = function () { closeDD(); App.navigate('account_info'); };
+
+    const mnuSupport = document.getElementById('mnuSupportInfo');
+    if (mnuSupport) mnuSupport.onclick = function () { closeDD(); App.navigate('account_info'); };
+
+    const mnuUpgrade = document.getElementById('mnuUpgradePlan');
+    if (mnuUpgrade) mnuUpgrade.onclick = function () { closeDD(); App.openUpgradeModal(); };
 
     const mnuOut = document.getElementById('mnuLogout');
     if (mnuOut) {
       mnuOut.onclick = async function (e) {
         e.preventDefault();
-        if (userDropdown) userDropdown.classList.remove('open');
+        closeDD();
         await KX.Auth.logout();
       };
     }
@@ -528,7 +318,7 @@
     host.innerHTML = '';
     const fn = KX.pages[route] || KX.pages.dashboard;
     Promise.resolve(fn(host, param)).then(function () {
-      if (getAppLang() === 'en') translateDOMTree(host);
+      if (getAppLang() === 'en' && KX.I18N && KX.I18N.translateTree) KX.I18N.translateTree(host);
     }).catch(function (err) {
       console.error(err);
       host.innerHTML = '<div class="card"><h3 class="text-red">خطأ في تحميل الصفحة</h3><p>' + KX.esc(err.message) + '</p></div>';
@@ -541,6 +331,7 @@
 
   KX.pages.dashboard = async function (root) {
     const lang = getAppLang();
+    const isEn = lang === 'en';
     const s = await KX.DB.getSettings();
     const sales = (await KX.DB.all('salesDocs')).filter(function (d) { return (d.kind === 'invoice' || d.kind === 'pos') && d.status === 'معتمد'; });
     const purchases = (await KX.DB.all('purchases')).filter(function (d) { return d.kind === 'purchase' && d.status === 'معتمد'; });
@@ -563,13 +354,13 @@
     const netProfit = KX.round2(rev - exp);
 
     root.appendChild(UI.pageHeader(
-      lang === 'en' ? ('Welcome, ' + (s.companyName || 'Workspace')) : ('أهلاً بك في ' + (s.companyName || 'منشأتك')),
+      isEn ? ('Welcome, ' + (s.companyName || 'Workspace')) : ('أهلاً بك في ' + (s.companyName || 'منشأتك')),
       '🏠',
-      (lang === 'en' ? 'Executive Overview — ' : 'ملخص الأداء والموقف المالي — ') + formatDisplayDate(today, lang),
+      (isEn ? 'Executive Overview — ' : 'ملخص الأداء والموقف المالي — ') + formatDisplayDate(today, lang),
       '<div class="flex-row" style="gap:6px;flex-wrap:wrap;">' +
-        '<button type="button" class="btn btn-primary" id="dbInv">➕ فاتورة جديدة</button>' +
-        '<button type="button" class="btn btn-cyan" id="dbPos">🛒 نقاط البيع</button>' +
-        '<button type="button" class="btn btn-green" id="dbRec">📥 سند قبض</button>' +
+        '<button type="button" class="btn btn-primary" id="dbInv">' + (isEn ? '➕ New Invoice' : '➕ فاتورة جديدة') + '</button>' +
+        '<button type="button" class="btn btn-cyan" id="dbPos">' + (isEn ? '🛒 Point of Sale' : '🛒 نقاط البيع') + '</button>' +
+        '<button type="button" class="btn btn-green" id="dbRec">' + (isEn ? '📥 Receipt Voucher' : '📥 سند قبض') + '</button>' +
       '</div>'
     ));
 
@@ -578,14 +369,14 @@
     document.getElementById('dbRec').onclick = function () { App.navigate('receipt_vouchers'); };
 
     const tiles = [
-      ['invoices', '🧾', 'إدارة الفواتير', '#2563eb'],
-      ['pos', '🛒', 'نقاط البيع', '#0891b2'],
-      ['products', '🏷️', 'الأصناف', '#10b981'],
-      ['customers', '👥', 'العملاء', '#8b5cf6'],
-      ['purchases', '📦', 'المشتريات', '#f59e0b'],
-      ['receipt_vouchers', '📥', 'سندات القبض', '#0d9488'],
-      ['payment_vouchers', '📤', 'سندات الصرف', '#ec4899'],
-      ['checks_in', '🏦', 'الشيكات الواردة', '#6366f1']
+      ['invoices', '🧾', isEn ? 'Manage Invoices' : 'إدارة الفواتير', '#2563eb'],
+      ['pos', '🛒', isEn ? 'Point of Sale' : 'نقاط البيع', '#0891b2'],
+      ['products', '🏷️', isEn ? 'Products' : 'الأصناف', '#10b981'],
+      ['customers', '👥', isEn ? 'Customers' : 'العملاء', '#8b5cf6'],
+      ['purchases', '📦', isEn ? 'Purchases' : 'المشتريات', '#f59e0b'],
+      ['receipt_vouchers', '📥', isEn ? 'Receipt Vouchers' : 'سندات القبض', '#0d9488'],
+      ['payment_vouchers', '📤', isEn ? 'Payment Vouchers' : 'سندات الصرف', '#ec4899'],
+      ['checks_in', '🏦', isEn ? 'Incoming Checks' : 'الشيكات الواردة', '#6366f1']
     ];
     const quickBar = UI.el('<div class="kx-quick-bar">' + tiles.map(function (t) {
       return '<div class="kx-q-item" data-go="' + t[0] + '">' +
@@ -595,21 +386,24 @@
     root.appendChild(quickBar);
     quickBar.querySelectorAll('[data-go]').forEach(function (el) { el.onclick = function () { App.navigate(el.getAttribute('data-go')); }; });
 
-    root.appendChild(UI.el('<div class="kpi-row">' +
-      UI.stat('مبيعات اليوم', KX.money(salesToday), 'c-green', sales.filter(function (d) { return d.date === today; }).length + ' فاتورة') +
-      UI.stat('مبيعات الشهر', KX.money(salesMonth), 'c-cyan') +
-      UI.stat('مشتريات الشهر', KX.money(purchMonth), 'c-amber') +
-      UI.stat('صافي الربح', KX.money(netProfit), netProfit >= 0 ? 'c-green' : 'c-red') +
-      UI.stat('السيولة المتاحة', KX.money(cashTotal), 'c-cyan', trs.length + ' حساب') +
-      UI.stat('مستحقات العملاء', KX.money(arTotal), 'c-amber') +
-      UI.stat('مستحقات الموردين', KX.money(apTotal), 'c-red') +
-      UI.stat('قيمة المخزون', KX.money(invVal), 'c-violet', prods.length + ' صنف') +
+    const todayCnt = sales.filter(function (d) { return d.date === today; }).length;
+    root.appendChild(UI.el('<div class="kpi-row" style="grid-template-columns:repeat(4,minmax(0,1fr));">' +
+      UI.stat(isEn ? "Today's Sales" : 'مبيعات اليوم', KX.money(salesToday), 'c-green', isEn ? (todayCnt + ' Invoices') : (todayCnt + ' فاتورة')) +
+      UI.stat(isEn ? 'Monthly Sales' : 'مبيعات الشهر', KX.money(salesMonth), 'c-cyan') +
+      UI.stat(isEn ? 'Monthly Purchases' : 'مشتريات الشهر', KX.money(purchMonth), 'c-amber') +
+      UI.stat(isEn ? 'Net Profit' : 'صافي الربح', KX.money(netProfit), netProfit >= 0 ? 'c-green' : 'c-red') +
+      UI.stat(isEn ? 'Available Cash' : 'السيولة المتاحة', KX.money(cashTotal), 'c-cyan', isEn ? (trs.length + ' Accounts') : (trs.length + ' حساب')) +
+      UI.stat(isEn ? 'Accounts Receivable' : 'مستحقات العملاء', KX.money(arTotal), 'c-amber') +
+      UI.stat(isEn ? 'Accounts Payable' : 'مستحقات الموردين', KX.money(apTotal), 'c-red') +
+      UI.stat(isEn ? 'Inventory Value' : 'قيمة المخزون', KX.money(invVal), 'c-violet', isEn ? (prods.length + ' Items') : (prods.length + ' صنف')) +
       '</div>'));
 
     if (lowStock.length) {
       root.appendChild(UI.el('<div class="alert-box warn-box" style="display:flex;justify-content:space-between;align-items:center;">' +
-        '<span>⚠️ تنبيه نواقص المخزون: يوجد <b>' + lowStock.length + '</b> صنف وصل أو قلّ عن حد إعادة الطلب</span>' +
-        '<button type="button" class="btn btn-outline btn-sm" id="dbLowBtn">عرض النواقص</button></div>'));
+        '<span>' + (isEn
+          ? ('⚠️ Low Stock Alert: <b>' + lowStock.length + '</b> items are at or below reorder level')
+          : ('⚠️ تنبيه نواقص المخزون: يوجد <b>' + lowStock.length + '</b> صنف وصل أو قلّ عن حد إعادة الطلب')) + '</span>' +
+        '<button type="button" class="btn btn-outline btn-sm" id="dbLowBtn">' + (isEn ? 'View Low Stock' : 'عرض النواقص') + '</button></div>'));
       document.getElementById('dbLowBtn').onclick = function () { App.navigate('stock_levels'); };
     }
 
@@ -619,10 +413,10 @@
     const pSeries = months.map(function (m) { return KX.sum(purchases.filter(function (d) { return KX.monthOf(d.date) === m; }).map(function (d) { return d.totals.total * (Number(d.exchangeRate) || 1); })); });
 
     const grid = UI.el('<div class="grid-2">' +
-      '<div class="card"><div class="card-title">📊 المبيعات مقابل المشتريات (آخر 6 أشهر)</div>' +
-      UI.chart.bar(months, [{ label: 'المبيعات', color: '#2563eb', data: sSeries }, { label: 'المشتريات', color: '#06b6d4', data: pSeries }]) + '</div>' +
-      '<div class="card"><div class="card-title">📈 ملخص التدفقات الشهرية</div>' +
-      UI.chart.bar(months, [{ label: 'صافي الحركة', color: '#10b981', data: sSeries.map(function (v, idx) { return KX.round2(v - pSeries[idx]); }) }]) + '</div></div>');
+      '<div class="card"><div class="card-title">' + (isEn ? '📊 Sales vs Purchases (Last 6 Months)' : '📊 المبيعات مقابل المشتريات (آخر 6 أشهر)') + '</div>' +
+      UI.chart.bar(months, [{ label: isEn ? 'Sales' : 'المبيعات', color: '#2563eb', data: sSeries }, { label: isEn ? 'Purchases' : 'المشتريات', color: '#06b6d4', data: pSeries }]) + '</div>' +
+      '<div class="card"><div class="card-title">' + (isEn ? '📈 Monthly Cash Flow Summary' : '📈 ملخص التدفقات الشهرية') + '</div>' +
+      UI.chart.bar(months, [{ label: isEn ? 'Net Flow' : 'صافي الحركة', color: '#10b981', data: sSeries.map(function (v, idx) { return KX.round2(v - pSeries[idx]); }) }]) + '</div></div>');
     root.appendChild(grid);
   };
 
