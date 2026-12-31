@@ -1,7 +1,6 @@
 /* ============================================================================
-   Korvexa Cloud ERP v25.0 — Interactive Daftra-Style Chart of Accounts Tree,
-   Split-Screen Account Inspector, Full Main/Sub CRUD & Editable Journals
-   Full Replacement (Part 1 of 2):
+   Korvexa Cloud ERP v28.2 — Interactive Multi-Level Chart of Accounts,
+   Master-Detail Drill-Down, Instant Account Ledger & General Journal
    ============================================================================ */
 (function () {
   'use strict';
@@ -165,7 +164,7 @@
   };
 
   /* ============================================================
-     PAGE: Interactive Daftra-Style Chart of Accounts Tree
+     PAGE: Interactive Daftra-Style Multi-Level Chart of Accounts
      ============================================================ */
   PAGES.coa = async function (root) {
     let accounts = (await KX.DB.all('accounts')).sort(function (a, b) { return String(a.code).localeCompare(String(b.code)); });
@@ -177,99 +176,102 @@
       (j.lines || []).forEach(function (l) { usedCodes[l.code] = (usedCodes[l.code] || 0) + 1; });
     });
 
-    /* Inject Clean Tree Styles */
     if (!document.getElementById('kxCoaTreeCss')) {
       const st = document.createElement('style');
       st.id = 'kxCoaTreeCss';
       st.textContent =
-        '.coa-split{display:grid;grid-template-columns:1.25fr 1fr;gap:16px;align-items:start}' +
+        '.coa-split{display:grid;grid-template-columns:360px 1fr;gap:14px;align-items:start}' +
         '@media(max-width:980px){.coa-split{grid-template-columns:1fr}}' +
-        '.coa-node{display:flex;align-items:center;justify-content:space-between;padding:9px 12px;border-radius:10px;border:1px solid transparent;cursor:pointer;transition:all .15s ease;margin-bottom:3px}' +
+        '.coa-node{display:flex;align-items:center;justify-content:space-between;padding:7px 10px;border-radius:8px;border:1px solid transparent;cursor:pointer;transition:all .14s ease;margin-bottom:2px;font-size:.84rem}' +
         '.coa-node:hover{background:var(--primary-50)}' +
-        '.coa-node.selected{background:rgba(37,99,235,.1);border-color:var(--primary)}' +
-        '.coa-node.disabled{opacity:.55}' +
-        '.coa-tog{width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;border-radius:6px;background:rgba(148,163,184,.16);font-size:.75rem;font-weight:900;flex-shrink:0}' +
-        '.coa-children{margin-inline-start:22px;padding-inline-start:10px;border-inline-start:1.5px dashed var(--border)}';
+        '.coa-node.selected{background:rgba(37,99,235,.12);border-color:var(--primary);font-weight:800}' +
+        '.coa-node.disabled{opacity:.5}' +
+        '.coa-tog{width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;border-radius:5px;background:rgba(148,163,184,.18);font-size:.7rem;font-weight:900;flex-shrink:0}' +
+        '.coa-children{margin-inline-start:18px;padding-inline-start:8px;border-inline-start:1.5px dashed var(--border)}' +
+        '.coa-crumb{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px 14px;background:#0f172a;color:#e2e8f0;border-radius:10px;font-size:.82rem;font-weight:700;margin-bottom:12px}' +
+        '.coa-crumb span[data-nav-code]{cursor:pointer;color:#7dd3fc}' +
+        '.coa-crumb span[data-nav-code]:hover{text-decoration:underline}' +
+        '.coa-child-row{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--border);cursor:pointer;transition:background .15s}' +
+        '.coa-child-row:hover{background:#f8fafc}';
       document.head.appendChild(st);
     }
 
-    root.appendChild(UI.pageHeader(
-      'دليل الحسابات (الشجرة المحاسبية)',
-      '🌳',
-      'استعراض شجري تفاعلي للحسابات الرئيسية والفرعية — إضافة، تعديل، تعطيل، إعادة تفعيل، وحذف',
-      '<div class="flex-row" style="gap:8px;flex-wrap:wrap;">' +
-        '<button type="button" class="btn btn-outline btn-sm" id="coaExpandAll">📂 فتح الكل</button>' +
-        '<button type="button" class="btn btn-outline btn-sm" id="coaCollapseAll">📁 طي الكل</button>' +
-        '<button type="button" class="btn btn-green" id="coaAddMain">➕ حساب رئيسي</button>' +
-        '<button type="button" class="btn btn-primary" id="coaAddSub">➕ حساب فرعي</button>' +
-      '</div>'
-    ));
-
     const expandedSet = {};
     accounts.forEach(function (a) { if (!a.parent || a.code.length <= 2) expandedSet[a.code] = true; });
-    let selectedCode = accounts[0] ? accounts[0].code : null;
+    let selectedCode = null;
 
-    const toolbar = UI.el(
-      '<div class="card" style="padding:12px 16px;margin-bottom:14px;">' +
-        '<div class="filters" style="margin:0;">' +
-          '<div class="form-group" style="flex:1;min-width:220px;"><input class="form-control" id="coaQ" placeholder="🔍 ابحث بالكود أو اسم الحساب داخل الشجرة…"></div>' +
-          '<div class="form-group"><select class="form-control" id="coaType"><option value="">جميع التصنيفات</option>' +
-            Acc.TYPES.map(function (t) { return '<option value="' + t + '">' + t + '</option>'; }).join('') +
-          '</select></div>' +
-          '<div class="form-group"><select class="form-control" id="coaStatus"><option value="">جميع الحالات</option><option value="active">نشط ويعمل</option><option value="disabled">موقوف / معطّل</option></select></div>' +
-        '</div>' +
-      '</div>'
-    );
-    root.appendChild(toolbar);
+    const crumbHost = UI.el('<div id="coaCrumbHost"></div>');
+    root.appendChild(crumbHost);
 
     const splitWrap = UI.el(
       '<div class="coa-split">' +
-        '<div class="card" style="max-height:76vh;overflow-y:auto;"><div class="card-title">🌳 شجرة دليل الحسابات</div><div id="coaTreeHost"></div></div>' +
-        '<div class="card" id="coaInspectorHost" style="position:sticky;top:16px;"></div>' +
+        '<div class="card" style="padding:12px;max-height:78vh;overflow-y:auto;">' +
+          '<div style="display:flex;gap:6px;margin-bottom:10px;">' +
+            '<input class="form-control" id="coaQ" placeholder="🔍 ابحث في الدليل..." style="padding:6px 10px;font-size:.82rem;">' +
+            '<button type="button" class="btn btn-outline btn-sm" id="coaExpandAll" title="فتح الكل">📂</button>' +
+            '<button type="button" class="btn btn-outline btn-sm" id="coaCollapseAll" title="طي الكل">📁</button>' +
+          '</div>' +
+          '<div id="coaTreeHost"></div>' +
+        '</div>' +
+        '<div id="coaMainStage"></div>' +
       '</div>'
     );
     root.appendChild(splitWrap);
 
+    function getAncestors(code) {
+      const chain = [];
+      let cur = accounts.find(function (a) { return a.code === code; });
+      while (cur) {
+        chain.unshift(cur);
+        cur = cur.parent ? accounts.find(function (a) { return a.code === cur.parent; }) : null;
+      }
+      return chain;
+    }
+
+    function computeSubtreeBalance(accCode) {
+      const direct = (bal[accCode] && bal[accCode].net) || 0;
+      const children = accounts.filter(function (a) { return a.parent === accCode; });
+      if (!children.length) return direct;
+      return KX.round2(direct + KX.sum(children.map(function (c) { return computeSubtreeBalance(c.code); })));
+    }
+
     function suggestChildCode(parentCode) {
+      if (!parentCode) return String(accounts.filter(function (a) { return !a.parent; }).length + 1);
       const siblings = accounts.filter(function (a) { return a.parent === parentCode; });
-      const next = siblings.length + 1;
-      return parentCode + String(next).padStart(parentCode.length <= 2 ? 2 : 2, '0');
+      return parentCode + String(siblings.length + 1).padStart(2, '0');
     }
 
     async function openAccountModal(mode, targetAcc) {
       const isEdit = mode === 'edit';
       const isMain = mode === 'main' || (isEdit && !targetAcc.parent);
       const parents = accounts.filter(function (a) { return !targetAcc || a.code !== targetAcc.code; });
-      const defaultParent = isEdit ? (targetAcc.parent || '') : (targetAcc ? targetAcc.code : (parents[0] ? parents[0].code : ''));
-      const defaultCode = isEdit ? targetAcc.code : (isMain ? String((accounts.filter(function (a) { return !a.parent; }).length + 1)) : suggestChildCode(defaultParent));
+      const defaultParent = isEdit ? (targetAcc.parent || '') : (targetAcc ? targetAcc.code : (selectedCode || (parents[0] ? parents[0].code : '')));
+      const defaultCode = isEdit ? targetAcc.code : (isMain ? suggestChildCode('') : suggestChildCode(defaultParent));
 
       await UI.formModal({
-        title: isEdit ? ('✏️ تعديل حساب: ' + targetAcc.name) : (isMain ? '📁 إضافة حساب رئيسي جديد' : '📄 إضافة حساب فرعي جديد'),
+        title: isEdit ? ('✏️ تعديل حساب: ' + targetAcc.name) : (isMain ? '📁 إضافة حساب رئيسي' : '📄 إضافة حساب جديد'),
         fields: [
           isMain
-            ? { name: 'type', label: 'طبيعة / تصنيف الحساب الرئيسي *', type: 'select', required: true, value: isEdit ? targetAcc.type : 'أصول', options: Acc.TYPES.map(function (t) { return { value: t, label: t }; }) }
+            ? { name: 'type', label: 'التصنيف المحاسبي *', type: 'select', required: true, value: isEdit ? targetAcc.type : 'أصول', options: Acc.TYPES.map(function (t) { return { value: t, label: t }; }) }
             : {
                 name: 'parent',
-                label: 'الحساب الأب (الرئيسي / الأعلى) *',
+                label: 'الحساب الأب *',
                 type: 'select',
                 required: true,
                 value: defaultParent,
-                options: parents.map(function (p) { return { value: p.code, label: p.code + ' — ' + p.name + ' (' + p.type + ')' }; })
+                options: parents.map(function (p) { return { value: p.code, label: p.code + ' — ' + p.name }; })
               },
           { name: 'code', label: 'رقم / كود الحساب *', type: 'text', required: true, value: defaultCode },
           { name: 'name', label: 'اسم الحساب *', type: 'text', required: true, value: isEdit ? targetAcc.name : '' },
-          { name: 'isGroup', label: 'حساب رئيسي تجميعي (يتفرع منه حسابات أخرى)', type: 'checkbox', value: isEdit ? !!targetAcc.isGroup : isMain },
-          { name: 'note', label: 'وصف / ملاحظات', type: 'text', value: isEdit ? (targetAcc.note || '') : '' }
+          { name: 'isGroup', label: 'حساب رئيسي (مجلد يتفرع منه حسابات)', type: 'checkbox', value: isEdit ? !!targetAcc.isGroup : isMain },
+          { name: 'note', label: 'ملاحظات', type: 'text', value: isEdit ? (targetAcc.note || '') : '' }
         ],
-        submitLabel: isEdit ? '💾 حفظ التعديلات' : '✅ إضافة للشجرة',
+        submitLabel: isEdit ? '💾 حفظ التعديلات' : '✅ حفظ الحساب',
         onSubmit: async function (v) {
           const code = String(v.code || '').trim();
           const name = String(v.name || '').trim();
           if (!code || !name) throw new Error('يرجى إدخال كود واسم الحساب');
-
-          if (!isEdit && accounts.some(function (a) { return a.code === code; })) {
-            throw new Error('كود الحساب (' + code + ') موجود بالفعل');
-          }
+          if (!isEdit && accounts.some(function (a) { return a.code === code; })) throw new Error('كود الحساب موجود بالفعل');
 
           let type = v.type;
           let parent = '';
@@ -283,72 +285,54 @@
               expandedSet[parent] = true;
             }
           }
-
           if (isEdit && targetAcc.code !== code) {
-            if (usedCodes[targetAcc.code]) throw new Error('لا يمكن تغيير كود حساب عليه قيود محاسبية');
+            if (usedCodes[targetAcc.code]) throw new Error('لا يمكن تغيير كود حساب عليه قيود');
             await KX.DB.del('accounts', targetAcc.code);
           }
 
-          const rec = Object.assign({}, targetAcc || {}, {
-            code: code,
-            name: name,
-            type: type || 'أصول',
-            parent: parent,
-            isGroup: !!v.isGroup,
-            note: v.note || '',
+          await KX.DB.put('accounts', Object.assign({}, targetAcc || {}, {
+            code: code, name: name, type: type || 'أصول', parent: parent,
+            isGroup: !!v.isGroup, note: v.note || '',
             active: targetAcc ? (targetAcc.active !== false) : true,
-            system: false,
-            createdAt: (targetAcc && targetAcc.createdAt) || KX.now()
-          });
-
-          await KX.DB.put('accounts', rec);
-          await KX.DB.audit(isEdit ? 'coa_edit' : 'coa_add', (isEdit ? 'تعديل حساب: ' : 'إضافة حساب: ') + code + ' — ' + name);
-          UI.toast(isEdit ? '✅ تم تحديث الحساب بنجاح' : '✅ تمت إضافة الحساب إلى الشجرة', 'success');
+            system: false, createdAt: (targetAcc && targetAcc.createdAt) || KX.now()
+          }));
+          UI.toast('✅ تم حفظ الحساب بنجاح', 'success');
           accounts = (await KX.DB.all('accounts')).sort(function (a, b) { return String(a.code).localeCompare(String(b.code)); });
-          selectedCode = code;
-          renderTree();
-          renderInspector();
+          renderAll();
         }
       });
     }
-
-    function computeSubtreeBalance(accCode) {
-      const direct = (bal[accCode] && bal[accCode].net) || 0;
-      const children = accounts.filter(function (a) { return a.parent === accCode; });
-      if (!children.length) return direct;
-      return KX.round2(direct + KX.sum(children.map(function (c) { return computeSubtreeBalance(c.code); })));
+    function renderBreadcrumbs() {
+      const chain = selectedCode ? getAncestors(selectedCode) : [];
+      let html = '<div class="coa-crumb"><span data-nav-code="">🌳 دليل الحسابات</span>';
+      chain.forEach(function (item) {
+        html += ' <span>›</span> <span data-nav-code="' + item.code + '">' + KX.esc(item.name) + ' <small class="mono">#' + KX.esc(item.code) + '</small></span>';
+      });
+      html += '</div>';
+      crumbHost.innerHTML = html;
+      crumbHost.querySelectorAll('[data-nav-code]').forEach(function (el) {
+        el.onclick = function () {
+          const c = el.getAttribute('data-nav-code');
+          selectedCode = c || null;
+          if (selectedCode) expandedSet[selectedCode] = true;
+          renderAll();
+        };
+      });
     }
 
     function renderTree() {
       const q = document.getElementById('coaQ').value.trim().toLowerCase();
-      const fType = document.getElementById('coaType').value;
-      const fStatus = document.getElementById('coaStatus').value;
       const host = document.getElementById('coaTreeHost');
 
-      const filtered = accounts.filter(function (a) {
-        if (fType && a.type !== fType) return false;
-        if (fStatus === 'active' && a.active === false) return false;
-        if (fStatus === 'disabled' && a.active !== false) return false;
-        if (q && !(a.code + ' ' + a.name).toLowerCase().includes(q)) return false;
-        return true;
-      });
-
-      if (q || fType || fStatus) {
+      if (q) {
+        const filtered = accounts.filter(function (a) { return (a.code + ' ' + a.name).toLowerCase().includes(q); });
         host.innerHTML = filtered.map(function (a) {
           const isSel = a.code === selectedCode;
-          const isDis = a.active === false;
-          const totalBal = computeSubtreeBalance(a.code);
-          return '<div class="coa-node' + (isSel ? ' selected' : '') + (isDis ? ' disabled' : '') + '" data-sel-acc="' + a.code + '">' +
-            '<div style="display:flex;align-items:center;gap:8px;">' +
-              '<span>' + (a.isGroup ? '📁' : '📄') + '</span>' +
-              '<b class="mono" style="color:var(--primary);">' + KX.esc(a.code) + '</b>' +
-              '<span>' + KX.esc(a.name) + '</span>' +
-              (isDis ? '<span class="badge red" style="font-size:.66rem;">موقوف</span>' : '') +
-            '</div>' +
-            '<b class="num" style="font-size:.85rem;">' + KX.fmt(totalBal) + '</b>' +
+          return '<div class="coa-node' + (isSel ? ' selected' : '') + '" data-sel-acc="' + a.code + '">' +
+            '<span>' + (a.isGroup ? '📁' : '📄') + ' <b class="mono">' + KX.esc(a.code) + '</b> ' + KX.esc(a.name) + '</span>' +
           '</div>';
-        }).join('') || '<div class="table-empty">لا توجد حسابات مطابقة</div>';
-        bindNodeEvents();
+        }).join('') || '<div class="table-empty">لا توجد نتائج</div>';
+        bindTreeClicks();
         return;
       }
 
@@ -356,31 +340,19 @@
         const nodes = accounts.filter(function (a) {
           return parentCode ? a.parent === parentCode : (!a.parent || !accounts.some(function (p) { return p.code === a.parent; }));
         });
-        if (!nodes.length) return '';
-
         return nodes.map(function (a) {
-          const children = accounts.filter(function (c) { return c.parent === a.code; });
-          const hasKids = children.length > 0;
+          const kids = accounts.filter(function (c) { return c.parent === a.code; });
+          const hasKids = kids.length > 0;
           const isExp = !!expandedSet[a.code];
           const isSel = a.code === selectedCode;
-          const isDis = a.active === false;
-          const totalBal = computeSubtreeBalance(a.code);
-
           return '<div>' +
-            '<div class="coa-node' + (isSel ? ' selected' : '') + (isDis ? ' disabled' : '') + '" data-sel-acc="' + a.code + '">' +
-              '<div style="display:flex;align-items:center;gap:7px;min-width:0;">' +
-                (hasKids
-                  ? '<span class="coa-tog" data-tog-acc="' + a.code + '">' + (isExp ? '▾' : '▸') + '</span>'
-                  : '<span style="width:22px;display:inline-block;"></span>') +
+            '<div class="coa-node' + (isSel ? ' selected' : '') + (a.active === false ? ' disabled' : '') + '" data-sel-acc="' + a.code + '">' +
+              '<div style="display:flex;align-items:center;gap:6px;min-width:0;">' +
+                (hasKids ? '<span class="coa-tog" data-tog-acc="' + a.code + '">' + (isExp ? '▾' : '▸') + '</span>' : '<span style="width:20px;"></span>') +
                 '<span>' + (hasKids || a.isGroup ? '📁' : '📄') + '</span>' +
-                '<b class="mono" style="color:var(--primary);font-size:.84rem;">' + KX.esc(a.code) + '</b>' +
-                '<span style="font-weight:' + (hasKids || a.isGroup ? '800' : '600') + ';white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + KX.esc(a.name) + '</span>' +
-                (isDis ? '<span class="badge red" style="font-size:.66rem;">موقوف</span>' : '') +
+                '<span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + KX.esc(a.name) + '</span>' +
               '</div>' +
-              '<div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">' +
-                '<b class="num" style="font-size:.84rem;">' + KX.fmt(totalBal) + '</b>' +
-                '<button type="button" class="btn btn-outline btn-sm" style="padding:2px 7px;font-size:.72rem;" data-quick-sub="' + a.code + '" title="إضافة حساب فرعي تحته">+</button>' +
-              '</div>' +
+              '<small class="mono text-muted">' + KX.esc(a.code) + '</small>' +
             '</div>' +
             (hasKids && isExp ? '<div class="coa-children">' + buildBranch(a.code) + '</div>' : '') +
           '</div>';
@@ -388,10 +360,10 @@
       }
 
       host.innerHTML = buildBranch('');
-      bindNodeEvents();
+      bindTreeClicks();
     }
 
-    function bindNodeEvents() {
+    function bindTreeClicks() {
       const host = document.getElementById('coaTreeHost');
       host.querySelectorAll('[data-tog-acc]').forEach(function (t) {
         t.onclick = function (e) {
@@ -401,108 +373,172 @@
           renderTree();
         };
       });
-      host.querySelectorAll('[data-quick-sub]').forEach(function (b) {
-        b.onclick = function (e) {
-          e.stopPropagation();
-          const c = b.getAttribute('data-quick-sub');
-          const accObj = accounts.find(function (a) { return a.code === c; });
-          if (accObj) openAccountModal('sub', accObj);
-        };
-      });
       host.querySelectorAll('[data-sel-acc]').forEach(function (row) {
         row.onclick = function () {
           selectedCode = row.getAttribute('data-sel-acc');
-          renderTree();
-          renderInspector();
+          expandedSet[selectedCode] = true;
+          renderAll();
         };
       });
     }
 
-    function renderInspector() {
-      const pane = document.getElementById('coaInspectorHost');
-      const r = accounts.find(function (a) { return a.code === selectedCode; }) || accounts[0];
-      if (!r) {
-        pane.innerHTML = '<div class="table-empty">اختر حساباً من الشجرة لعرض تفاصيله</div>';
+    function renderStage() {
+      const stage = document.getElementById('coaMainStage');
+      const curAcc = selectedCode ? accounts.find(function (a) { return a.code === selectedCode; }) : null;
+      const children = selectedCode
+        ? accounts.filter(function (a) { return a.parent === selectedCode; })
+        : accounts.filter(function (a) { return !a.parent || !accounts.some(function (p) { return p.code === a.parent; }); });
+
+      const isLeaf = curAcc && children.length === 0 && !curAcc.isGroup;
+      const totalStageBal = curAcc ? computeSubtreeBalance(curAcc.code) : KX.sum(children.map(function (c) { return computeSubtreeBalance(c.code); }));
+      const natureLabel = curAcc ? (Acc.isDebitNormal(curAcc.type) ? 'مدين' : 'دائن') : 'إجمالي الدليل';
+
+      const topBarHtml =
+        '<div class="card" style="padding:14px 18px;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">' +
+          '<div style="display:flex;align-items:center;gap:12px;">' +
+            (isLeaf
+              ? '<button type="button" class="btn btn-green" id="stageAddJe">+ أضف قيد</button>'
+              : '<button type="button" class="btn btn-green" id="stageAddAcc">+ أضف حساب</button>') +
+            '<div style="padding:6px 14px;background:#f8fafc;border:1px solid var(--border);border-radius:10px;">' +
+              '<div class="num" style="font-size:1.05rem;font-weight:900;">' + KX.money(totalStageBal) + '</div>' +
+              '<div class="form-hint">' + natureLabel + '</div>' +
+            '</div>' +
+          '</div>' +
+          '<div style="text-align:end;">' +
+            '<h3 style="font-size:1.1rem;font-weight:900;">' + KX.esc(curAcc ? curAcc.name : 'دليل الحسابات الرئيسي') + (curAcc ? ' <small class="mono text-primary">#' + KX.esc(curAcc.code) + '</small>' : '') + '</h3>' +
+            '<div class="form-hint">' + (curAcc ? (curAcc.type + (curAcc.active === false ? ' • موقوف' : '')) : 'الأقسام الرئيسية للشجرة المحاسبية') + '</div>' +
+          '</div>' +
+        '</div>';
+
+      if (isLeaf) {
+        const moves = [];
+        let running = 0;
+        const isDrNorm = Acc.isDebitNormal(curAcc.type);
+        const sortedJe = journal.slice().sort(function (a, b) { return (a.date + a.createdAt).localeCompare(b.date + b.createdAt); });
+
+        sortedJe.forEach(function (j) {
+          (j.lines || []).forEach(function (ln) {
+            if (ln.code === curAcc.code) {
+              const before = running;
+              const dr = Number(ln.debit || 0);
+              const cr = Number(ln.credit || 0);
+              running = KX.round2(running + (isDrNorm ? (dr - cr) : (cr - dr)));
+              moves.push({ id: j.id, date: j.date, no: j.no, memo: ln.memo || j.memo, debit: dr, credit: cr, before: before, after: running });
+            }
+          });
+        });
+
+        stage.innerHTML = topBarHtml +
+          '<div class="card" style="padding:0;overflow:hidden;">' +
+            UI.table({
+              columns: [
+                { label: 'المستند', fmt: function (r) { return '<b>' + KX.esc(r.no) + '</b> <small class="text-muted">(' + KX.dateAr(r.date) + ')</small><div class="form-hint">' + KX.esc(r.memo || '—') + '</div>'; } },
+                { label: 'مدين', cls: 'num', fmt: function (r) { return r.debit ? ('<b>' + KX.fmt(r.debit) + '</b>') : '—'; } },
+                { label: 'دائن', cls: 'num', fmt: function (r) { return r.credit ? ('<b>' + KX.fmt(r.credit) + '</b>') : '—'; } },
+                { label: 'الرصيد بعد', cls: 'num', fmt: function (r) { return '<b>' + KX.money(r.after) + '</b>'; } },
+                { label: 'الرصيد قبل', cls: 'num', fmt: function (r) { return '<span class="text-muted">' + KX.money(r.before) + '</span>'; } }
+              ],
+              rows: moves.slice().reverse(),
+              emptyMsg: 'لا توجد قيود مسجلة على هذا الحساب بعد — اضغط «+ أضف قيد»',
+              onRow: function (r) { KX.App.navigate('journal_detail', r.id); }
+            }) +
+          '</div>';
+
+        document.getElementById('stageAddJe').onclick = function () { KX.App.navigate('new_journal'); };
         return;
       }
-      const isActive = r.active !== false;
-      const hasChildren = accounts.some(function (c) { return c.parent === r.code; });
-      const hasEntries = !!usedCodes[r.code];
-      const b = bal[r.code] || { debit: 0, credit: 0, net: 0 };
-      const subtreeBal = computeSubtreeBalance(r.code);
-      const parentObj = r.parent ? accounts.find(function (a) { return a.code === r.parent; }) : null;
 
-      const recentMoves = [];
-      journal.forEach(function (j) {
-        (j.lines || []).forEach(function (ln) {
-          if (ln.code === r.code) recentMoves.push({ id: j.id, date: j.date, no: j.no, memo: j.memo, debit: ln.debit || 0, credit: ln.credit || 0 });
-        });
+      const listHtml = children.map(function (c, idx) {
+        const cBal = computeSubtreeBalance(c.code);
+        const cNat = Acc.isDebitNormal(c.type) ? 'مدين' : 'دائن';
+        const hasKids = accounts.some(function (x) { return x.parent === c.code; });
+        return '<div class="coa-child-row" data-drill-code="' + c.code + '">' +
+          '<div style="display:flex;align-items:center;gap:12px;">' +
+            '<div style="position:relative;" onclick="event.stopPropagation();">' +
+              '<button type="button" class="btn btn-outline btn-sm" data-c-menu="' + idx + '" style="padding:3px 9px;">•••</button>' +
+              '<div class="kx-user-menu" id="coaChildDD_' + idx + '" style="width:185px;inset-inline-start:0;top:calc(100% + 4px);">' +
+                '<button type="button" data-c-act="open" data-code="' + c.code + '">👁️ عرض</button>' +
+                '<button type="button" data-c-act="edit" data-code="' + c.code + '">✏️ تعديل</button>' +
+                '<button type="button" data-c-act="sub" data-code="' + c.code + '">➕ إضافة فرعي</button>' +
+                '<button type="button" data-c-act="toggle" data-code="' + c.code + '">' + (c.active === false ? '▶️ تفعيل' : '⏸️ إيقاف') + '</button>' +
+                '<hr class="kx-dd-sep">' +
+                '<button type="button" class="danger" data-c-act="del" data-code="' + c.code + '">🗑️ حذف</button>' +
+              '</div>' +
+            '</div>' +
+            '<div>' +
+              '<div class="num" style="font-weight:900;font-size:.95rem;">' + KX.fmt(cBal) + '</div>' +
+              '<div class="form-hint">' + cNat + '</div>' +
+            '</div>' +
+          '</div>' +
+          '<div style="display:flex;align-items:center;gap:12px;text-align:end;">' +
+            '<div>' +
+              '<div style="font-weight:800;font-size:.95rem;">' + KX.esc(c.name) + '</div>' +
+              '<div class="form-hint mono">#' + KX.esc(c.code) + '</div>' +
+            '</div>' +
+            '<div style="width:36px;height:36px;border-radius:9px;background:#1e3a8a;color:#fff;display:flex;align-items:center;justify-content:center;font-size:1.1rem;">' + (hasKids || c.isGroup ? '📁' : '📄') + '</div>' +
+          '</div>' +
+        '</div>';
+      }).join('') || '<div class="table-empty">لا توجد حسابات فرعية — اضغط «+ أضف حساب»</div>';
+
+      stage.innerHTML = topBarHtml + '<div class="card" style="padding:0;overflow:visible;">' + listHtml + '</div>';
+
+      document.getElementById('stageAddAcc').onclick = function () {
+        openAccountModal(curAcc ? 'sub' : 'main', curAcc);
+      };
+
+      stage.querySelectorAll('[data-drill-code]').forEach(function (row) {
+        row.onclick = function () {
+          selectedCode = row.getAttribute('data-drill-code');
+          expandedSet[selectedCode] = true;
+          renderAll();
+        };
       });
 
-      pane.innerHTML =
-        '<div class="card-title">' +
-          '<span>' + (hasChildren || r.isGroup ? '📁' : '📄') + ' ' + KX.esc(r.name) + '</span>' +
-          (isActive ? UI.badge('نشط ويعمل', 'green') : UI.badge('موقوف / معطّل', 'red')) +
-        '</div>' +
-        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;background:var(--primary-50);padding:12px;border-radius:12px;margin-bottom:14px;font-size:.86rem;">' +
-          '<div><span class="form-hint">كود الحساب</span><div><b class="mono" style="color:var(--primary);">' + KX.esc(r.code) + '</b></div></div>' +
-          '<div><span class="form-hint">التصنيف المحاسبي</span><div><b>' + KX.esc(r.type) + '</b></div></div>' +
-          '<div><span class="form-hint">الحساب الرئيسي (الأب)</span><div><b>' + (parentObj ? KX.esc(parentObj.code + ' — ' + parentObj.name) : 'حساب رئيسي (المستوى الأول)') + '</b></div></div>' +
-          '<div><span class="form-hint">طبيعة الحساب</span><div><b>' + (Acc.isDebitNormal(r.type) ? 'مدين بطبيعته' : 'دائن بطبيعته') + '</b></div></div>' +
-        '</div>' +
-        '<div class="kpi-row" style="margin-bottom:14px;">' +
-          UI.stat('إجمالي الرصيد (شامل الفرعي)', KX.money(subtreeBal), 'c-cyan') +
-          UI.stat('حركة المدين المباشر', KX.money(b.debit), 'c-green') +
-          UI.stat('حركة الدائن المباشر', KX.money(b.credit), 'c-amber') +
-        '</div>' +
-        '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">' +
-          '<button type="button" class="btn btn-primary btn-sm" id="insAddSub">➕ إضافة حساب فرعي</button>' +
-          '<button type="button" class="btn btn-outline btn-sm" id="insEdit">✏️ تعديل الحساب</button>' +
-          '<button type="button" class="btn btn-outline btn-sm" id="insToggle">' + (isActive ? '⏸️ إيقاف / تعطيل' : '▶️ إعادة التفعيل') + '</button>' +
-          '<button type="button" class="btn btn-danger-soft btn-sm" id="insDel">🗑️ حذف</button>' +
-        '</div>' +
-        '<div class="card-title" style="font-size:.9rem;">📋 آخر الحركات والقيود على الحساب (' + recentMoves.length + ')</div>' +
-        UI.table({
-          columns: [
-            { label: 'التاريخ', key: 'date', fmt: function (v) { return KX.dateAr(v); } },
-            { label: 'القيد', key: 'no', fmt: function (v) { return '<b class="mono">' + KX.esc(v) + '</b>'; } },
-            { label: 'مدين', key: 'debit', fmt: function (v) { return v ? KX.fmt(v) : '—'; }, cls: 'num' },
-            { label: 'دائن', key: 'credit', fmt: function (v) { return v ? KX.fmt(v) : '—'; }, cls: 'num' }
-          ],
-          rows: recentMoves.slice().reverse().slice(0, 8),
-          emptyMsg: 'لا توجد قيود مباشرة على هذا الحساب',
-          onRow: function (m) { KX.App.navigate('journal_detail', m.id); }
-        });
+      stage.querySelectorAll('[data-c-menu]').forEach(function (btn) {
+        btn.onclick = function (e) {
+          e.stopPropagation();
+          const ddId = 'coaChildDD_' + btn.getAttribute('data-c-menu');
+          stage.querySelectorAll('.kx-user-menu').forEach(function (m) { if (m.id !== ddId) m.classList.remove('open'); });
+          document.getElementById(ddId).classList.toggle('open');
+        };
+      });
 
-      document.getElementById('insAddSub').onclick = function () { openAccountModal('sub', r); };
-      document.getElementById('insEdit').onclick = function () { openAccountModal('edit', r); };
-      document.getElementById('insToggle').onclick = async function () {
-        r.active = !isActive;
-        await KX.DB.put('accounts', r);
-        await KX.DB.audit('coa_toggle', (r.active ? 'تفعيل حساب: ' : 'إيقاف حساب: ') + r.code + ' — ' + r.name);
-        UI.toast(r.active ? '✅ تم إعادة تفعيل الحساب للعمل' : '⏸️ تم إيقاف الحساب مؤقتاً', 'info');
-        accounts = (await KX.DB.all('accounts')).sort(function (a, b) { return String(a.code).localeCompare(String(b.code)); });
-        renderTree();
-        renderInspector();
-      };
-      document.getElementById('insDel').onclick = async function () {
-        if (hasChildren) return UI.toast('لا يمكن حذف حساب يندرج تحته حسابات فرعية — احذف الفرعية أولاً', 'error');
-        if (hasEntries) return UI.toast('لا يمكن حذف حساب عليه قيود محاسبية — يمكنك إيقافه/تعطيله بدلاً من الحذف', 'error');
-        if (!(await UI.confirm('هل أنت متأكد من حذف الحساب "' + r.name + '" نهائياً؟', { danger: true }))) return;
-        await KX.DB.del('accounts', r.code);
-        await KX.DB.audit('coa_delete', 'حذف حساب: ' + r.code + ' — ' + r.name);
-        UI.toast('🗑️ تم حذف الحساب من الدليل', 'success');
-        accounts = (await KX.DB.all('accounts')).sort(function (a, b) { return String(a.code).localeCompare(String(b.code)); });
-        selectedCode = accounts[0] ? accounts[0].code : null;
-        renderTree();
-        renderInspector();
-      };
+      stage.querySelectorAll('[data-c-act]').forEach(function (btn) {
+        btn.onclick = async function (e) {
+          e.stopPropagation();
+          const act = btn.getAttribute('data-c-act');
+          const code = btn.getAttribute('data-code');
+          const target = accounts.find(function (a) { return a.code === code; });
+          if (!target) return;
+
+          if (act === 'open') { selectedCode = code; expandedSet[code] = true; renderAll(); }
+          if (act === 'edit') { openAccountModal('edit', target); }
+          if (act === 'sub') { openAccountModal('sub', target); }
+          if (act === 'toggle') {
+            target.active = (target.active === false);
+            await KX.DB.put('accounts', target);
+            accounts = (await KX.DB.all('accounts')).sort(function (a, b) { return String(a.code).localeCompare(String(b.code)); });
+            renderAll();
+          }
+          if (act === 'del') {
+            if (accounts.some(function (x) { return x.parent === code; })) return UI.toast('احذف الحسابات الفرعية أولاً', 'error');
+            if (usedCodes[code]) return UI.toast('الحساب عليه قيود محاسبية — أوقفه بدلاً من الحذف', 'error');
+            if (!(await UI.confirm('حذف الحساب نهائياً؟', { danger: true }))) return;
+            await KX.DB.del('accounts', code);
+            accounts = (await KX.DB.all('accounts')).sort(function (a, b) { return String(a.code).localeCompare(String(b.code)); });
+            renderAll();
+          }
+        };
+      });
+    }
+
+    function renderAll() {
+      renderBreadcrumbs();
+      renderTree();
+      renderStage();
     }
 
     document.getElementById('coaQ').oninput = renderTree;
-    document.getElementById('coaType').onchange = renderTree;
-    document.getElementById('coaStatus').onchange = renderTree;
-
     document.getElementById('coaExpandAll').onclick = function () {
       accounts.forEach(function (a) { expandedSet[a.code] = true; });
       renderTree();
@@ -511,18 +547,12 @@
       Object.keys(expandedSet).forEach(function (k) { delete expandedSet[k]; });
       renderTree();
     };
-    document.getElementById('coaAddMain').onclick = function () { openAccountModal('main', null); };
-    document.getElementById('coaAddSub').onclick = function () {
-      const cur = accounts.find(function (a) { return a.code === selectedCode; });
-      openAccountModal('sub', cur || null);
-    };
 
-    renderTree();
-    renderInspector();
+    renderAll();
   };
+
   /* ============================================================
-     Part 2 of 2: General Journal (With Manual Entry Editing & Reversal)
-     & New/Edit Journal Entry Screen (#/new_journal)
+     General Journal & New/Edit Manual Journal Entry (#/new_journal)
      ============================================================ */
   PAGES.journal = async function (root) {
     const rows = (await KX.DB.all('journal')).sort(function (a, b) {
@@ -674,9 +704,6 @@
     document.getElementById('jrNew').onclick = function () { KX.App.navigate('new_journal'); };
   };
 
-  /* ============================================================
-     PAGE: New / Edit Manual Journal Entry (#/new_journal)
-     ============================================================ */
   PAGES.new_journal = async function (root, editId) {
     const accounts = (await KX.DB.all('accounts')).filter(function (a) { return a.active !== false; }).sort(function (a, b) {
       return String(a.code).localeCompare(String(b.code));
