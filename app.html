@@ -8,9 +8,7 @@
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#0b1120">
   <link rel="icon" type="image/png" href="assets/logo-icon.png">
-  <link rel="preconnect" href="https://googleapis.com">
-  <link rel="preconnect" href="https://gstatic.com" crossorigin>
-    <link rel="stylesheet" href="css/fonts.css">
+  <link rel="stylesheet" href="css/fonts.css">
   <link rel="stylesheet" href="css/korvexa.css">
 </head>
 <body>
@@ -23,38 +21,41 @@
 
   <div class="app-shell">
     <aside class="sidebar" id="sidebar">
-      <div class="sb-brand">
+      <div class="sidebar-brand">
         <img src="assets/logo-icon.png" alt="Korvexa" id="brandLogoSm">
         <div>
-          <div class="b-title">Korvexa ERP</div>
+          <div class="b-name">Korvexa ERP</div>
           <div class="b-sub" id="sbTagline">شريكك الرقمي لإدارة أعمالك</div>
         </div>
       </div>
 
-      <nav class="sb-nav" id="sidebarNav"></nav>
+      <nav class="sidebar-nav" id="sidebarNav"></nav>
 
-      <div class="sb-foot">
-        <span class="pulse"></span>
-        <span>Korvexa Cloud ERP متصل سحابياً</span>
+      <div class="sidebar-foot">
+        <span>● Korvexa Cloud ERP متصل سحابياً</span>
       </div>
     </aside>
 
-    <div class="main-wrap">
+    <div class="main-area">
       <header class="topbar">
-        <div class="tb-left">
-          <button type="button" class="nav-toggle" id="navToggle" aria-label="القائمة">☰</button>
+        <button type="button" class="icon-btn" id="navToggle" aria-label="القائمة">☰</button>
+        <div class="brand-mini">
           <div>
-            <div class="tb-title" id="topCompany">Korvexa Cloud ERP</div>
-            <div class="tb-sub" id="topSub">شريكك الرقمي لإدارة أعمالك</div>
-          </div>
-          <div class="tb-support-badges" id="topSupportBadges">
-            <span class="badge-acc-no" title="رقم الحساب الفريد للمنشأة">🆔 <span id="topAccountNo">—</span></span>
-            <span class="badge-pin-live" title="رمز التحقق المؤقت للدعم الفني (يتجدد تلقائياً كل 5 دقائق)">🔐 <span id="topSupportPin">------</span> <small id="topPinTimer">05:00</small></span>
+            <div class="company-name" id="topCompany">Korvexa Cloud ERP</div>
+            <div class="company-sub" id="topSub">شريكك الرقمي لإدارة أعمالك</div>
           </div>
         </div>
 
-        <div class="tb-right">
-          <button type="button" class="icon-btn" id="btnAppLang" title="تغيير لغة الواجهة / Switch Language">EN 🌐</button>
+        <div class="kx-support-pill" id="topSupportBadges" title="رقم الحساب ورمز الدعم اللحظي">
+          <span>🆔 <b class="mono" id="topAccountNo">—</b></span>
+          <span>|</span>
+          <span>🔐 <b class="mono" id="topSupportPin">------</b> <small id="topPinTimer">05:00</small></span>
+        </div>
+
+        <div class="topbar-spacer"></div>
+
+        <div class="tb-actions">
+          <button type="button" class="kx-lang-pill" id="btnAppLang" title="تغيير لغة الواجهة">EN 🌐</button>
           <button type="button" class="icon-btn" id="btnCloudSync" title="مزامنة البيانات السحابية الآن">☁️</button>
           <button type="button" class="icon-btn" id="btnPalette" title="بحث وانتقال سريع (Ctrl+K)">⌘</button>
           <button type="button" class="icon-btn" id="btnTheme" title="الوضع الليلي / النهاري">🌓</button>
@@ -62,7 +63,7 @@
           <div class="kx-user-wrap" id="userMenuWrap">
             <div class="user-pill" id="userPill" title="خيارات الحساب والمؤسسة">
               <div class="u-av" id="userAv">م</div>
-              <div class="u-info">
+              <div>
                 <div class="u-name" id="userName">مستخدم</div>
                 <div class="u-role" id="userRole">مالك المنشأة</div>
               </div>
@@ -74,7 +75,7 @@
               <button type="button" id="mnuOrgSettings">⚙️ إعدادات المؤسسة والشركة</button>
               <button type="button" id="mnuAccountInfo">🏢 معلومات الحساب: <b class="mono" id="ddAccountNo">—</b></button>
               <button type="button" id="mnuSupportInfo">🔐 رمز الدعم اللحظي: <b class="mono" id="ddSupportPin">------</b></button>
-              <button type="button" id="mnuUpgradePlan">🔄 تجديد / ترقية الباقة</button>
+              <button type="button" class="kx-dd-upgrade" id="mnuUpgradePlan">🔄 تجديد / ترقية الباقة</button>
               <hr class="kx-dd-sep">
               <button type="button" class="danger" id="mnuLogout">🚪 تسجيل الخروج الآمن</button>
             </div>
@@ -82,11 +83,11 @@
         </div>
       </header>
 
-      <main class="page-area" id="pageHost"></main>
+      <main class="page-host" id="pageHost"></main>
     </div>
   </div>
 
-  <div class="toast-stack" id="toastStack"></div>
+  <div class="toast-host" id="toastStack"></div>
 
   <script>
     (function () {
