@@ -1,6 +1,6 @@
 /* ============================================================================
-   Korvexa Cloud ERP v32.1 — Direct Iframe Print, Real PDF Download &
-   Universal Excel / CSV Importer (Customers, Suppliers, Products, Price Lists)
+   Korvexa Cloud ERP v33.1 — Universal Report Enhancer (All 151 Reports),
+   Full-Render PDF Download, Direct Print & Excel / CSV Data Importer
    ============================================================================ */
 (function () {
   'use strict';
@@ -24,6 +24,9 @@
     });
   })();
 
+  /* ==========================================================================
+     1. الطباعة المباشرة الفورية في نفس الصفحة + تنزيل ملف PDF حقيقي ممتلئ 100%
+     ========================================================================== */
   function buildPrintableHtml(title, bodyHtml, settings) {
     const s = settings || {};
     const company = s.companyName || (document.getElementById('topCompany') && document.getElementById('topCompany').textContent) || 'Korvexa Cloud ERP';
@@ -71,34 +74,53 @@
   };
 
   UI.downloadPdf = async function (title, bodyHtml, settings) {
-    UI.toast('⏳ جارٍ إنشاء وتنزيل ملف PDF...', 'info');
-    const container = document.createElement('div');
-    container.dir = 'rtl';
-    container.style.cssText = 'position:fixed;left:-9999px;top:0;width:1050px;background:#fff;padding:20px;font-family:"Cairo","Segoe UI",Tahoma,sans-serif;color:#0f172a;';
-    container.innerHTML =
-      '<div style="display:flex;justify-content:space-between;border-bottom:2px solid #1e293b;padding-bottom:10px;margin-bottom:14px;">' +
-        '<h2 style="margin:0;font-size:18px;">' + KX.esc((settings && settings.companyName) || 'Korvexa Cloud ERP') + '</h2>' +
-        '<div><b>' + KX.esc(title) + '</b><div style="font-size:11px;color:#64748b;">' + KX.today() + '</div></div>' +
+    if (!window.html2pdf) {
+      return UI.toast('⚠️ مكتبة PDF قيد التحميل، أعد المحاولة خلال ثوانٍ', 'warn');
+    }
+
+    const company = (settings && settings.companyName) || (document.getElementById('topCompany') && document.getElementById('topCompany').textContent) || 'Korvexa Cloud ERP';
+    const overlay = document.createElement('div');
+    overlay.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.72);z-index:99999;overflow:auto;padding:24px;display:flex;justify-content:center;align-items:flex-start;';
+
+    const sheet = document.createElement('div');
+    sheet.dir = 'rtl';
+    sheet.style.cssText = 'width:1040px;background:#ffffff;color:#0f172a;padding:22px;border-radius:10px;font-family:"Cairo","Segoe UI",Tahoma,Arial,sans-serif;box-shadow:0 20px 50px rgba(0,0,0,.4);';
+    sheet.innerHTML =
+      '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #0f172a;padding-bottom:10px;margin-bottom:14px;">' +
+        '<div><h2 style="margin:0;font-size:18px;color:#0f172a;">' + KX.esc(company) + '</h2></div>' +
+        '<div style="text-align:left;"><b style="font-size:14px;">' + KX.esc(title) + '</b><div style="font-size:11px;color:#475569;">تاريخ الإصدار: ' + KX.today() + '</div></div>' +
       '</div>' +
-      '<style>table{width:100%;border-collapse:collapse;font-size:11px;}th{background:#1e293b;color:#fff;padding:6px;border:1px solid #1e293b;}td{padding:5px 6px;border:1px solid #cbd5e1;}.meta{display:flex;gap:12px;flex-wrap:wrap;background:#f8fafc;padding:8px;border:1px solid #cbd5e1;border-radius:6px;margin-bottom:10px;}</style>' +
+      '<style>' +
+        'table{width:100% !important;border-collapse:collapse;font-size:11px;color:#0f172a;}' +
+        'th{background:#1e293b !important;color:#ffffff !important;padding:6px 8px;border:1px solid #1e293b;text-align:right;}' +
+        'td{padding:5px 8px;border:1px solid #cbd5e1;text-align:right;background:#ffffff;color:#0f172a;}' +
+        '.badge{padding:2px 6px;border-radius:6px;font-size:10px;font-weight:700;display:inline-block;}' +
+        '.badge.green{background:#dcfce7;color:#166534;}' +
+        '.badge.red{background:#fee2e2;color:#991b1b;}' +
+        '.badge.blue{background:#dbeafe;color:#1e40af;}' +
+        '.badge.gray{background:#f1f5f9;color:#475569;}' +
+      '</style>' +
       bodyHtml;
-    document.body.appendChild(container);
+
+    overlay.appendChild(sheet);
+    document.body.appendChild(overlay);
+
+    sheet.querySelectorAll('tr[data-zero-hidden="1"]').forEach(function (tr) { tr.remove(); });
 
     const safeName = String(title || 'report').replace(/[\\/:*?"<>|]/g, '_') + '_' + KX.today() + '.pdf';
 
-    if (window.html2pdf) {
+    try {
+      await new Promise(function (r) { setTimeout(r, 150); });
       await window.html2pdf().set({
         margin: 8,
         filename: safeName,
         image: { type: 'jpeg', quality: 0.96 },
-        html2canvas: { scale: 2, useCORS: true },
+        html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff', scrollY: 0 },
         jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' }
-      }).from(container).save();
-      container.remove();
+      }).from(sheet).save();
       UI.toast('✅ تم تنزيل ملف PDF بنجاح: ' + safeName, 'success');
-    } else {
-      container.remove();
-      UI.toast('⚠️ مكتبة PDF قيد التحميل، أعد المحاولة خلال ثوانٍ', 'warn');
+    } finally {
+      overlay.remove();
     }
   };
 
@@ -125,6 +147,85 @@
     UI.downloadPdf(title, html);
   }, true);
 
+  /* ==========================================================================
+     2. معزز جميع التقارير في النظام (All Reports):
+        - توضيح حالة الرصيد (مدين / دائن / متزن) تلقائياً في كل التقارير
+        - خيار «إخفاء الأرصدة الصفرية» في شريط كل تقرير
+     ========================================================================== */
+  function parseArabicOrEnglishNumber(txt) {
+    if (!txt) return 0;
+    const cleaned = String(txt)
+      .replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); })
+      .replace(/[^0-9.\-]/g, '');
+    return parseFloat(cleaned) || 0;
+  }
+
+  function enhanceBiReportOutput() {
+    const outHost = document.getElementById('biOutputHost');
+    if (!outHost) return;
+
+    const headerBar = outHost.querySelector('.card .flex-row');
+    const table = outHost.querySelector('table.kx-table');
+    if (!table) return;
+
+    if (headerBar && !document.getElementById('kxHideZeroWrap')) {
+      const wrap = document.createElement('label');
+      wrap.id = 'kxHideZeroWrap';
+      wrap.className = 'check-line';
+      wrap.style.cssText = 'background:#f8fafc;border:1px solid var(--border);padding:5px 10px;border-radius:8px;font-size:.78rem;cursor:pointer;';
+      wrap.innerHTML = '<input type="checkbox" id="kxHideZeroChk"> <span>إخفاء الأرصدة الصفرية (0.00)</span>';
+      headerBar.prepend(wrap);
+
+      document.getElementById('kxHideZeroChk').onchange = function () {
+        const hideZero = this.checked;
+        table.querySelectorAll('tbody tr').forEach(function (tr) {
+          if (tr.getAttribute('data-is-zero') === '1') {
+            tr.style.display = hideZero ? 'none' : '';
+            tr.setAttribute('data-zero-hidden', hideZero ? '1' : '0');
+          }
+        });
+      };
+    }
+
+    const headers = Array.from(table.querySelectorAll('thead th')).map(function (th) { return th.textContent.trim(); });
+    const amountColIdx = headers.findIndex(function (h) {
+      return h.includes('الإجمالي') || h.includes('الرصيد') || h.includes('المتبقي') || h.includes('الصافي') || h.includes('القيمة');
+    });
+    if (amountColIdx === -1) return;
+
+    table.querySelectorAll('tbody tr').forEach(function (tr) {
+      if (tr.getAttribute('data-dc-tagged') === '1') return;
+      const cells = tr.querySelectorAll('td');
+      const targetCell = cells[amountColIdx];
+      if (!targetCell) return;
+
+      const val = parseArabicOrEnglishNumber(targetCell.textContent);
+      const isZero = Math.abs(val) < 0.005;
+      tr.setAttribute('data-is-zero', isZero ? '1' : '0');
+      tr.setAttribute('data-dc-tagged', '1');
+
+      let tagHtml = '';
+      if (isZero) {
+        tagHtml = ' <span class="badge gray" style="font-size:.68rem;">متزن</span>';
+      } else if (val > 0) {
+        tagHtml = ' <span class="badge red" style="font-size:.68rem;">مدين</span>';
+      } else {
+        tagHtml = ' <span class="badge green" style="font-size:.68rem;">دائن</span>';
+      }
+      targetCell.insertAdjacentHTML('beforeend', tagHtml);
+    });
+  }
+
+  const observer = new MutationObserver(function () {
+    enhanceBiReportOutput();
+  });
+  document.addEventListener('DOMContentLoaded', function () {
+    observer.observe(document.body, { childList: true, subtree: true });
+  });
+
+  /* ==========================================================================
+     3. شاشة استيراد البيانات الشاملة من Excel & CSV (PAGES.data_import)
+     ========================================================================== */
   const IMPORT_SCHEMAS = {
     customers: {
       title: 'استيراد العملاء (Customers)',
