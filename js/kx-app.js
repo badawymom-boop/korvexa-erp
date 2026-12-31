@@ -1,6 +1,6 @@
 /* ============================================================================
-   Korvexa Cloud ERP v27.5 — Complete Bilingual Engine (All Modules AR/EN),
-   Live DOM Observer, Accordion Sidebar & Clean Native Architecture
+   Korvexa Cloud ERP v27.6 — Exact-Match Bilingual Engine (AR/EN),
+   Clean DOM Observer, Accordion Sidebar & Native Account Sync
    ============================================================================ */
 (function () {
   'use strict';
@@ -98,12 +98,14 @@
     ] }
   ];
 
-  // قاموس شامل يغطي جميع وحدات وصفحات النظام
-  const EN_DICT = {
-    // القائمة العلوية والمستخدم
+  // قاموس مطابقة العبارات الكاملة فقط (يمنع تقطيع الكلمات أو خلط اللغتين)
+  const EXACT_DICT = {
+    // الشريط العلوي وقائمة المستخدم
     'حسابي': 'My Account',
     'رقم الدعم:': 'Support PIN:',
     'رقم الحساب:': 'Account No:',
+    'حساب:': 'Account:',
+    'الدعم:': 'Support:',
     'تغيير البريد الإلكتروني': 'Change Email',
     'تغيير كلمة المرور': 'Change Password',
     'تطبيقات وإعدادات Korvexa': 'Korvexa Apps & Settings',
@@ -111,7 +113,9 @@
     'تجديد الاشتراك': 'Renew Subscription',
     'تسجيل الخروج': 'Sign Out',
     'الفرع الرئيسي': 'Main Branch',
+    'الفرع الرئيسي — القاهرة': 'Main Branch — Cairo',
     'متصل سحابياً': 'Cloud Connected',
+    'Korvexa Cloud ERP متصل سحابياً': 'Korvexa Cloud ERP — Cloud Connected',
 
     // لوحة التحكم
     'مبيعات اليوم': "Today's Sales",
@@ -135,78 +139,76 @@
     'المبيعات مقابل المشتريات (آخر 6 أشهر)': 'Sales vs Purchases (Last 6 Months)',
     'ملخص التدفقات الشهرية': 'Monthly Cash Flow Summary',
     'عرض النواقص': 'View Low Stock',
-    'تنبيه نواقص المخزون': 'Low Stock Alert',
 
-    // المبيعات والفواتير ونقاط البيع
+    // صفحة الإعدادات بالكامل
+    'إعدادات النظام والفريق والعمل': 'System, Team & Operations Settings',
+    'إعدادات النظام وفريق العمل': 'System & Team Settings',
+    '(بيانات المنشأة، العملة الأساسية، الضرائب والترقيم، الفروع، والمستخدمون)': '(Company Profile, Base Currency, Taxes & Numbering, Branches, and Users)',
+    'الشركة والعملة': 'Company & Currency',
+    'الضرائب والترقيم': 'Taxes & Numbering',
+    'الفروع والمواقع': 'Branches & Locations',
+    'الاشتراك والخطة': 'Subscription & Plan',
+    'فريق العمل والمستخدمون': 'Team & Users',
+    'أمان حسابي': 'Account Security',
+    'النسخ الاحتياطي': 'Backup & Restore',
+    'سجل التدقيق': 'Audit Log',
+    'حول النظام': 'About System',
+    'بيانات الشركة والعملة الأساسية': 'Company Profile & Base Currency',
+    'اسم الشركة': 'Company Name',
+    'اسم المنشأة': 'Company Name',
+    'الهاتف': 'Phone',
+    'البريد الإلكتروني': 'Email',
+    'الرقم الضريبي': 'Tax ID / VAT',
+    'العنوان': 'Address',
+    'العملة الأساسية للتقارير والدفاتر (22 دولة عربية + دولية)': 'Base Currency for Reports & Ledgers (22 Arab + Global)',
+    'ملاحظة أسفل المستندات المطبوعة': 'Footer Note on Printed Documents',
+    'شعار الشركة (يظهر في الواجهة والمستندات المطبوعة)': 'Company Logo (Displayed in UI & Printed Documents)',
+    'تغيير الشعار': 'Change Logo',
+    'حفظ بيانات المنشأة': 'Save Company Settings',
+    'استوديو قوالب الطباعة': 'Print Templates Studio',
+    'خريطة توجيه الحسابات': 'Account Mapping',
+    'وسائل الدفع الديناميكية': 'Payment Methods',
+
+    // صفحة معلومات الحساب والباقة
+    'معلومات الحساب واستهلاك الباقة': 'Account Info & Plan Usage',
+    'باقة الحساب الحالية': 'Current Subscription Plan',
+    'ترقية وتجديد الباقة': 'Upgrade & Renew Plan',
+    'إدارة الاشتراك والفوترة': 'Manage Subscription & Billing',
+    'تفاصيل المنشأة والهوية التقنية': 'Workspace & Technical Identity',
+    'العملة الافتراضية': 'Default Currency',
+    'المنطقة الزمنية': 'Time Zone',
+    'صيغة التاريخ': 'Date Format',
+    'استهلاك موارد الباقة': 'Plan Resource Usage',
+    'المستخدمون': 'Users',
+    'الفروع والمستودعات': 'Branches & Warehouses',
+    'الخزائن والبنوك': 'Treasuries & Banks',
+    'العملاء والموردون': 'Customers & Suppliers',
+    'تنزيل نسخة احتياطية': 'Download Backup',
+    'شراء مستخدم/زيادة +': 'Add Seat / Upgrade +',
+    'مشمول بلا حدود': 'Unlimited Included',
+
+    // المبيعات والمشتريات والمخزون والمالية والحسابات والموارد البشرية
     'إنشاء فاتورة': 'Create Invoice',
-    'فاتورة مبيعات': 'Sales Invoice',
     'أوامر البيع': 'Sales Orders',
     'عروض الأسعار': 'Quotations',
     'مرتجعات المبيعات': 'Sales Returns',
-    'رقم الفاتورة': 'Invoice No.',
-    'العميل': 'Customer',
-    'عميل نقدي': 'Walk-in Customer',
-    'الصنف': 'Item',
-    'الكمية': 'Qty',
-    'السعر': 'Price',
-    'الخصم': 'Discount',
-    'الضريبة': 'Tax',
-    'الإجمالي': 'Total',
-    'المجموع الفرعي': 'Subtotal',
-    'المبلغ المدفوع': 'Paid Amount',
-    'المتبقي': 'Remaining',
-    'طريقة الدفع': 'Payment Method',
-    'نقدي': 'Cash',
-    'تحويل بنكي': 'Bank Transfer',
-    'شبكة / بطاقة': 'Card / POS',
-    'آجل': 'Credit',
-    'حفظ واعتماد': 'Save & Approve',
-    'حفظ كمسودة': 'Save Draft',
-    'إتمام البيع': 'Complete Sale',
-    'سلة المبيعات': 'Cart',
-
-    // العملاء والموردون
     'إدارة العملاء': 'Manage Customers',
-    'عميل جديد': 'New Customer',
     'كشف حساب عميل': 'Customer Statement',
     'إدارة الموردين': 'Manage Suppliers',
-    'مورد جديد': 'New Supplier',
     'كشف حساب مورد': 'Supplier Statement',
-    'الرقم الضريبي': 'Tax ID / VAT',
-    'العنوان': 'Address',
-    'الحد الائتماني': 'Credit Limit',
-    'مدين': 'Debit',
-    'دائن': 'Credit',
-    'الرصيد الافتتاحي': 'Opening Balance',
-    'الرصيد الحالي': 'Current Balance',
-
-    // المشتريات والمخزون
     'فواتير الشراء': 'Purchase Bills',
     'فاتورة شراء جديدة': 'New Purchase Bill',
     'مرتجعات المشتريات': 'Purchase Returns',
     'المنتجات والخدمات': 'Products & Services',
-    'صنف جديد': 'New Item',
     'أرصدة المخزون': 'Stock Levels',
     'المستودعات والمخازن': 'Warehouses',
     'كارت حركة صنف': 'Item Stock Card',
     'التحويلات المخزنية': 'Stock Transfers',
     'الجرد والتسويات': 'Stock Adjustments',
     'الأذون المخزنية': 'Stock Vouchers',
-    'سعر الشراء': 'Cost Price',
-    'سعر البيع': 'Selling Price',
-    'الباركود': 'Barcode',
-    'الوحدة': 'Unit',
-    'التصنيف': 'Category',
-    'حد إعادة الطلب': 'Reorder Level',
-    'الرصيد المتاح': 'Available Stock',
-
-    // المالية والخزينة والحسابات
-    'الخزائن والبنوك': 'Treasuries & Banks',
-    'وسائل الدفع الديناميكية': 'Payment Methods',
     'الشيكات الصادرة': 'Outgoing Checks',
     'تقرير مقاصة الشيكات': 'Checks Clearing Report',
     'المصروفات': 'Expenses',
-    'مصروف جديد': 'New Expense',
     'تحويلات السيولة': 'Liquidity Transfers',
     'دليل الحسابات': 'Chart of Accounts',
     'توجيه الحسابات الافتراضية': 'Account Mapping',
@@ -216,17 +218,7 @@
     'قائمة الدخل': 'Income Statement',
     'الميزانية العمومية': 'Balance Sheet',
     'الأصول الثابتة': 'Fixed Assets',
-    'الخزينة': 'Treasury',
-    'البيان': 'Description',
-    'رقم القيد': 'Entry No.',
-    'الأصول': 'Assets',
-    'الالتزامات': 'Liabilities',
-    'حقوق الملكية': 'Equity',
-    'الإيرادات': 'Revenue',
-
-    // الموارد البشرية والبصمة
     'سجل الموظفين': 'Employees Directory',
-    'موظف جديد': 'New Employee',
     'الهيكل التنظيمي والحضور الجغرافي': 'Org Structure & GPS Attendance',
     'الحضور والانصراف': 'Attendance',
     'الإجازات': 'Leaves',
@@ -234,13 +226,6 @@
     'أجهزة البصمة': 'Biometric Devices',
     'التبصيم المباشر': 'Live Punch',
     'شيت البصمة': 'Biometric Sheet',
-    'المسمى الوظيفي': 'Job Title',
-    'القسم': 'Department',
-    'الراتب الأساسي': 'Basic Salary',
-    'حضور': 'Check In',
-    'انصراف': 'Check Out',
-
-    // الأسطول والتسويق والضرائب والتقارير
     'لوحة الأسطول': 'Fleet Dashboard',
     'المركبات والسيارات': 'Vehicles',
     'السائقون': 'Drivers',
@@ -255,32 +240,35 @@
     'المساعد الذكي': 'AI Assistant',
     'مولد التقارير الذكي': 'Custom Report Builder',
     'مكتبة التقارير': 'Reports Library',
+    'إدارة التصنيفات والأقسام والوحدات': 'Categories, Departments & Units',
 
-    // الإعدادات والحساب والباقة
-    'معلومات الحساب واستهلاك الباقة': 'Account Info & Plan Usage',
-    'باقة الحساب الحالية': 'Current Subscription Plan',
-    'ترقية وتجديد الباقة': 'Upgrade & Renew Plan',
-    'إدارة الاشتراك والفوترة': 'Manage Subscription & Billing',
-    'تفاصيل المنشأة والهوية التقنية': 'Workspace & Technical Identity',
-    'اسم المنشأة': 'Company Name',
-    'العملة الافتراضية': 'Default Currency',
-    'المنطقة الزمنية': 'Time Zone',
-    'صيغة التاريخ': 'Date Format',
-    'استهلاك موارد الباقة': 'Plan Resource Usage',
-    'المستخدمون': 'Users',
-    'الفروع والمستودعات': 'Branches & Warehouses',
-    'تنزيل نسخة احتياطية': 'Download Backup',
-    'شراء مستخدم/زيادة +': 'Add Seat / Upgrade +',
-    'مشمول بلا حدود': 'Unlimited Included',
-    'إعدادات النظام والفريق والعمل': 'System, Team & Operations Settings',
-    'المنشأة والعملة': 'Company & Currency',
-    'الضرائب والأرقام': 'Taxes & Numbering',
-    'فريق العمل والمستخدمون': 'Team & Users',
-    'أمان الحساب': 'Account Security',
-    'حفظ بيانات المنشأة': 'Save Company Settings',
-    'الملف الشخصي': 'My Profile',
-
-    // أزرار وحالات عامة
+    // عناصر الجداول والنماذج الشائعة
+    'رقم الفاتورة': 'Invoice No.',
+    'العميل': 'Customer',
+    'المورد': 'Supplier',
+    'الصنف': 'Item',
+    'الكمية': 'Qty',
+    'السعر': 'Price',
+    'الخصم': 'Discount',
+    'الضريبة': 'Tax',
+    'الإجمالي': 'Total',
+    'المجموع الفرعي': 'Subtotal',
+    'المبلغ المدفوع': 'Paid Amount',
+    'المتبقي': 'Remaining',
+    'طريقة الدفع': 'Payment Method',
+    'التاريخ': 'Date',
+    'الحالة': 'Status',
+    'معتمد': 'Approved',
+    'مسودة': 'Draft',
+    'ملغي': 'Cancelled',
+    'مدفوع': 'Paid',
+    'غير مدفوع': 'Unpaid',
+    'جزئي': 'Partial',
+    'الاسم': 'Name',
+    'الكود': 'Code',
+    'الرصيد': 'Balance',
+    'ملاحظات': 'Notes',
+    'إجراءات': 'Actions',
     'حفظ': 'Save',
     'إلغاء': 'Cancel',
     'إغلاق': 'Close',
@@ -291,52 +279,21 @@
     'تصدير': 'Export',
     'بحث': 'Search',
     'تصفية': 'Filter',
-    'من تاريخ': 'From Date',
-    'إلى تاريخ': 'To Date',
-    'التاريخ': 'Date',
-    'الحالة': 'Status',
-    'معتمد': 'Approved',
-    'مسودة': 'Draft',
-    'ملغي': 'Cancelled',
-    'مدفوع': 'Paid',
-    'غير مدفوع': 'Unpaid',
-    'جزئي': 'Partial',
-    'نشط': 'Active',
-    'غير نشط': 'Inactive',
-    'الاسم': 'Name',
-    'الكود': 'Code',
-    'الهاتف': 'Phone',
-    'البريد الإلكتروني': 'Email',
-    'الرصيد': 'Balance',
-    'ملاحظات': 'Notes',
-    'إجراءات': 'Actions',
     'لا توجد بيانات': 'No data available',
     'لا توجد نتائج': 'No results found'
   };
 
-  // ترتيب المفاتيح من الأطول للأقصر لضمان دقة الترجمة وعدم تداخل الكلمات
-  const SORTED_KEYS = Object.keys(EN_DICT).sort(function (a, b) { return b.length - a.length; });
-
-  function translateText(str) {
+  function translateExact(str) {
     if (!str || typeof str !== 'string') return str;
     const trimmed = str.trim();
     if (!trimmed) return str;
-    if (EN_DICT[trimmed]) return str.replace(trimmed, EN_DICT[trimmed]);
-
-    let result = str;
-    for (let i = 0; i < SORTED_KEYS.length; i++) {
-      const k = SORTED_KEYS[i];
-      if (result.includes(k)) {
-        result = result.split(k).join(EN_DICT[k]);
-      }
-    }
-    return result;
+    if (EXACT_DICT[trimmed]) return str.replace(trimmed, EXACT_DICT[trimmed]);
+    return str;
   }
 
   function translateDOMTree(rootEl) {
     if (!rootEl || getAppLang() !== 'en') return;
 
-    // 1. ترجمة النصوص الظاهرة
     const walker = document.createTreeWalker(rootEl, NodeFilter.SHOW_TEXT, null, false);
     const nodes = [];
     let n;
@@ -345,17 +302,16 @@
       if (n.nodeValue && /[\u0600-\u06FF]/.test(n.nodeValue)) nodes.push(n);
     }
     nodes.forEach(function (node) {
-      const translated = translateText(node.nodeValue);
+      const translated = translateExact(node.nodeValue);
       if (translated !== node.nodeValue) node.nodeValue = translated;
     });
 
-    // 2. ترجمة الـ placeholder والـ title داخل الحقول والأزرار
     if (rootEl.querySelectorAll) {
       rootEl.querySelectorAll('[placeholder], [title]').forEach(function (el) {
         const ph = el.getAttribute('placeholder');
-        if (ph && /[\u0600-\u06FF]/.test(ph)) el.setAttribute('placeholder', translateText(ph));
+        if (ph && /[\u0600-\u06FF]/.test(ph)) el.setAttribute('placeholder', translateExact(ph));
         const ti = el.getAttribute('title');
-        if (ti && /[\u0600-\u06FF]/.test(ti)) el.setAttribute('title', translateText(ti));
+        if (ti && /[\u0600-\u06FF]/.test(ti)) el.setAttribute('title', translateExact(ti));
       });
     }
   }
