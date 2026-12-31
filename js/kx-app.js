@@ -39,6 +39,14 @@
       { id: 'stock_adjustments', title: 'الجرد والتسويات', titleEn: 'Stock Adjustments', icon: '⚖️' },
       { id: 'stock_vouchers', title: 'الأذون المخزنية', titleEn: 'Stock Vouchers', icon: '📋' }
     ] },
+         { group: 'التصنيع', groupEn: 'Manufacturing', icon: '🛠️', items: [
+      { id: 'mfg_bom', title: 'قوائم مواد الإنتاج (BOM)', titleEn: 'Bill of Materials', icon: '📋' },
+      { id: 'mfg_plans', title: 'خطط الإنتاج', titleEn: 'Production Plans', icon: '📅' },
+      { id: 'mfg_orders', title: 'أوامر التصنيع', titleEn: 'Manufacturing Orders', icon: '⚙️' },
+      { id: 'mfg_overhead', title: 'التكاليف غير المباشرة', titleEn: 'Indirect Costs', icon: '💸' },
+      { id: 'mfg_stations', title: 'محطات العمل', titleEn: 'Workstations', icon: '🏭' },
+      { id: 'mfg_settings', title: 'إعدادات التصنيع', titleEn: 'Manufacturing Settings', icon: '🔧' }
+    ] },
     { group: 'المالية والخزينة', groupEn: 'Finance & Treasury', icon: '💰', items: [
       { id: 'treasuries', title: 'الخزائن والبنوك', titleEn: 'Treasuries & Banks', icon: '🏦' },
       { id: 'payment_methods', title: 'وسائل الدفع الديناميكية', titleEn: 'Payment Methods', icon: '💳' },
