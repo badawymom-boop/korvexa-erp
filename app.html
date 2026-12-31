@@ -107,7 +107,7 @@
 
   <script>
     (function () {
-      var v = Date.now();
+     var v = encodeURIComponent(document.lastModified || '27.9');
       var scripts = [
         'js/kx-core.js',
         'js/kx-db.js',
