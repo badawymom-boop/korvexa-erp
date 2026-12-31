@@ -90,11 +90,18 @@
       { id: 'custom_reports', title: 'مولد التقارير الذكي', titleEn: 'Custom Report Builder', icon: '🛠️' },
       { id: 'reports', title: 'مكتبة التقارير', titleEn: 'Reports Library', icon: '📊' }
     ] },
-    { group: 'الإعدادات والحساب', groupEn: 'Settings & Account', icon: '⚙️', items: [
-      { id: 'settings', title: 'إعدادات المنشأة والفريق', titleEn: 'Company & Team Settings', icon: '⚙️' },
-      { id: 'master_taxonomies', title: 'إدارة التصنيفات والأقسام والوحدات', titleEn: 'Categories & Departments', icon: '🗂️' },
+        { group: 'الإعدادات والحساب', groupEn: 'Settings & Account', icon: '⚙️', items: [
+      { id: 'account_info', title: 'معلومات الحساب والباقة', titleEn: 'Account & Plan Info', icon: '🏢' },
+      { id: 'settings_company', title: 'إعدادات الشركة والعملة', titleEn: 'Company & Currency', icon: '⚙️' },
+      { id: 'settings_branches', title: 'الفروع والمواقع', titleEn: 'Branches & Locations', icon: '🏬' },
+      { id: 'settings_users', title: 'فريق العمل وصلاحيات الفروع', titleEn: 'Team & Branch Permissions', icon: '👥' },
+      { id: 'payment_methods', title: 'وسائل الدفع الديناميكية', titleEn: 'Payment Methods', icon: '💳' },
+      { id: 'settings_tax', title: 'الضرائب والترقيم المتسلسل', titleEn: 'Taxes & Numbering', icon: '🧾' },
+      { id: 'acc_mapping', title: 'توجيه الحسابات الافتراضية', titleEn: 'Account Mapping', icon: '🧭' },
       { id: 'print_templates', title: 'استوديو قوالب الطباعة', titleEn: 'Print Templates Studio', icon: '🖨️' },
-      { id: 'account_info', title: 'معلومات الحساب والباقة', titleEn: 'Account & Quota Info', icon: '🏢' }
+      { id: 'master_taxonomies', title: 'التصنيفات والأقسام والوحدات', titleEn: 'Categories & Units', icon: '🗂️' },
+      { id: 'settings_security', title: 'أمان الحساب وكلمة المرور', titleEn: 'Account Security', icon: '🔐' },
+      { id: 'settings_backup', title: 'النسخ الاحتياطي والتدقيق', titleEn: 'Backup & Audit Log', icon: '💾' }
     ] }
   ];
 
