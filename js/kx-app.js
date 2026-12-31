@@ -1,6 +1,6 @@
 /* ============================================================================
-   Korvexa Cloud ERP v27.2 — Main Application Shell, Accordion Sidebar,
-   Unified Support PIN, Compact Modern Dashboard & Separated Navigation
+   Korvexa Cloud ERP v27.3 — Main Application Shell, Accordion Sidebar,
+   Unified Support PIN, Clean Native Architecture
    ============================================================================ */
 (function () {
   'use strict';
@@ -126,57 +126,7 @@
     } catch (e) { return iso; }
   }
 
-  function injectAccordionStyles() {
-    if (document.getElementById('kxAccordionCss')) return;
-    const st = document.createElement('style');
-    st.id = 'kxAccordionCss';
-    st.textContent =
-      '.sb-acc-group{margin:3px 8px;border-radius:8px;overflow:hidden}' +
-      '.sb-acc-head{width:100%;display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border:none;border-radius:8px;background:rgba(255,255,255,.04);color:inherit;font-family:inherit;font-weight:700;font-size:.82rem;cursor:pointer;transition:background .18s ease}' +
-      '.sb-acc-head:hover{background:rgba(255,255,255,.09)}' +
-      '.sb-acc-head .acc-left{display:flex;align-items:center;gap:8px}' +
-      '.sb-acc-head .acc-chev{font-size:.7rem;opacity:.75;transition:transform .22s ease}' +
-      '.sb-acc-group.open .sb-acc-head{background:rgba(37,99,235,.22);color:#fff}' +
-      '.sb-acc-group.open .acc-chev{transform:rotate(180deg)}' +
-      '.sb-acc-body{display:none;padding:3px 0}' +
-      '.sb-acc-group.open .sb-acc-body{display:block}' +
-      '.sb-acc-body .sb-item{padding-inline-start:26px!important;font-size:.78rem!important;padding-top:6px!important;padding-bottom:6px!important}' +
-
-      '.topbar{padding:6px 16px!important;min-height:46px!important;border-bottom:1px solid rgba(148,163,184,.15)!important}' +
-      '.topbar h1,#topCompany{font-size:1rem!important;margin:0!important;line-height:1.2!important}' +
-      '#topSub{font-size:.68rem!important;opacity:.75!important}' +
-      '.page-head{padding:4px 0 8px!important;margin-bottom:8px!important;display:flex!important;align-items:center!important;justify-content:space-between!important;flex-wrap:wrap!important;gap:8px!important}' +
-      '.page-head h1{font-size:1.05rem!important;margin:0!important;font-weight:800!important}' +
-      '.page-head p{font-size:.74rem!important;margin:2px 0 0!important;opacity:.75!important}' +
-      '.page-head .btn{padding:5px 11px!important;font-size:.76rem!important;border-radius:7px!important}' +
-
-      '.kx-quick-bar{display:grid!important;grid-template-columns:repeat(8,1fr)!important;gap:8px!important;margin-bottom:10px!important}' +
-      '@media(max-width:1100px){.kx-quick-bar{grid-template-columns:repeat(4,1fr)!important}}' +
-      '.kx-q-item{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;padding:8px 4px!important;border-radius:9px!important;background:var(--card-bg,#fff)!important;border:1px solid rgba(148,163,184,.18)!important;cursor:pointer!important;transition:all .16s ease!important;text-align:center!important}' +
-      '.kx-q-item:hover{transform:translateY(-2px)!important;border-color:#2563eb!important;box-shadow:0 4px 12px rgba(37,99,235,.12)!important}' +
-      '.kx-q-ico{width:28px!important;height:28px!important;border-radius:7px!important;display:flex!important;align-items:center!important;justify-content:center!important;font-size:.9rem!important;color:#fff!important;margin-bottom:4px!important}' +
-      '.kx-q-lbl{font-size:.73rem!important;font-weight:700!important;white-space:nowrap!important}' +
-
-      '.alert-box.warn{padding:6px 12px!important;font-size:.77rem!important;border-radius:8px!important;margin-bottom:10px!important}' +
-      '.alert-box.warn .btn{padding:3px 9px!important;font-size:.72rem!important}' +
-
-      '#pageHost .kx-kpi-strip{display:grid!important;grid-template-columns:repeat(8,minmax(0,1fr))!important;gap:7px!important;margin-bottom:10px!important}' +
-      '@media(max-width:1280px){#pageHost .kx-kpi-strip{grid-template-columns:repeat(4,minmax(0,1fr))!important}}' +
-      '@media(max-width:640px){#pageHost .kx-kpi-strip{grid-template-columns:repeat(2,minmax(0,1fr))!important}}' +
-      '#pageHost .kx-kpi-strip > div{padding:8px 9px!important;border-radius:9px!important;min-height:auto!important;border:1px solid rgba(148,163,184,.18)!important;box-shadow:0 1px 2px rgba(0,0,0,.03)!important;display:flex!important;flex-direction:column!important;justify-content:center!important;transition:transform .15s ease!important}' +
-      '#pageHost .kx-kpi-strip > div:hover{transform:translateY(-1px)!important}' +
-      '#pageHost .kx-kpi-strip > div div:first-child{font-size:.68rem!important;opacity:.8!important;margin-bottom:2px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}' +
-      '#pageHost .kx-kpi-strip > div div:nth-child(2){font-size:.88rem!important;font-weight:800!important;line-height:1.25!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}' +
-      '#pageHost .kx-kpi-strip > div div:nth-child(3){font-size:.63rem!important;opacity:.68!important;margin-top:2px!important;white-space:nowrap!important}' +
-
-      '#pageHost .grid-2{gap:10px!important}' +
-      '#pageHost .card{padding:12px 14px!important;border-radius:10px!important;border:1px solid rgba(148,163,184,.18)!important;box-shadow:0 1px 3px rgba(0,0,0,.03)!important}' +
-      '#pageHost .card-title{font-size:.85rem!important;font-weight:800!important;margin-bottom:8px!important;padding-bottom:6px!important;border-bottom:1px solid rgba(148,163,184,.12)!important}';
-    document.head.appendChild(st);
-  }
-
   function buildSidebar() {
-    injectAccordionStyles();
     const nav = document.getElementById('sidebarNav');
     if (!nav) return;
     nav.innerHTML = '';
@@ -255,15 +205,20 @@
 
     const sbSess = KX.Cloud && KX.Cloud.getSession();
     const tenant = sbSess && sbSess.tenant;
+    const accNo = (tenant && tenant.account_number) || 'KX-LOCAL';
     const accNoEl = document.getElementById('topAccountNo');
-    if (accNoEl) accNoEl.textContent = (tenant && tenant.account_number) || 'KX-LOCAL';
+    const ddAccEl = document.getElementById('ddAccountNo');
+    if (accNoEl) accNoEl.textContent = accNo;
+    if (ddAccEl) ddAccEl.textContent = accNo;
 
     function updatePinDisplay() {
       if (!KX.getSupportPinData) return;
       const pinData = KX.getSupportPinData();
       const pinEl = document.getElementById('topSupportPin');
+      const ddPinEl = document.getElementById('ddSupportPin');
       const timerEl = document.getElementById('topPinTimer');
       if (pinEl) pinEl.textContent = pinData.pin;
+      if (ddPinEl) ddPinEl.textContent = pinData.pin;
       if (timerEl) {
         const m = String(Math.floor(pinData.remainingSeconds / 60)).padStart(2, '0');
         const s = String(pinData.remainingSeconds % 60).padStart(2, '0');
@@ -304,6 +259,15 @@
     bindMenuNav('mnuSupportInfo', 'account_info');
     bindMenuNav('mnuUpgradePlan', 'upgrade_plan');
     bindMenuNav('mnuOrgSettings', 'settings');
+
+    const mnuOut = document.getElementById('mnuLogout');
+    if (mnuOut) {
+      mnuOut.onclick = async function (e) {
+        e.preventDefault();
+        if (userDropdown) userDropdown.classList.remove('open');
+        await KX.Auth.logout();
+      };
+    }
   }
 
   App.navigate = function (route, param) {
@@ -393,7 +357,7 @@
     root.appendChild(quickBar);
     quickBar.querySelectorAll('[data-go]').forEach(function (el) { el.onclick = function () { App.navigate(el.getAttribute('data-go')); }; });
 
-    root.appendChild(UI.el('<div class="kpi-row kx-kpi-strip">' +
+    root.appendChild(UI.el('<div class="kpi-row">' +
       UI.stat('مبيعات اليوم', KX.money(salesToday), 'c-green', sales.filter(function (d) { return d.date === today; }).length + ' فاتورة') +
       UI.stat('مبيعات الشهر', KX.money(salesMonth), 'c-cyan') +
       UI.stat('مشتريات الشهر', KX.money(purchMonth), 'c-amber') +
@@ -405,7 +369,7 @@
       '</div>'));
 
     if (lowStock.length) {
-      root.appendChild(UI.el('<div class="alert-box warn" style="display:flex;justify-content:space-between;align-items:center;">' +
+      root.appendChild(UI.el('<div class="alert-box warn-box" style="display:flex;justify-content:space-between;align-items:center;">' +
         '<span>⚠️ تنبيه نواقص المخزون: يوجد <b>' + lowStock.length + '</b> صنف وصل أو قلّ عن حد إعادة الطلب</span>' +
         '<button type="button" class="btn btn-outline btn-sm" id="dbLowBtn">عرض النواقص</button></div>'));
       document.getElementById('dbLowBtn').onclick = function () { App.navigate('stock_levels'); };
@@ -439,12 +403,10 @@
       const f = items.filter(function (i) { return !q || (i.title + ' ' + i.group).toLowerCase().includes(q.toLowerCase()); });
       const box = m.body.querySelector('#palList');
       box.innerHTML = f.map(function (i) {
-        return '<div class="flex-row" data-r="' + i.route + '" style="padding:10px 12px;border-radius:10px;cursor:pointer;justify-content:space-between;">' +
+        return '<div class="pal-item" data-r="' + i.route + '" style="justify-content:space-between;">' +
           '<span>' + i.icon + ' <b>' + KX.esc(i.title) + '</b></span><span class="form-hint">' + KX.esc(i.group) + '</span></div>';
       }).join('') || '<div class="table-empty">لا توجد نتائج</div>';
       box.querySelectorAll('[data-r]').forEach(function (el) {
-        el.onmouseenter = function () { el.style.background = 'var(--primary-50)'; };
-        el.onmouseleave = function () { el.style.background = ''; };
         el.onclick = function () { m.close(); App.navigate(el.getAttribute('data-r')); };
       });
     }
@@ -505,9 +467,6 @@
       document.getElementById('navOverlay').classList.toggle('show');
     };
     document.getElementById('navOverlay').onclick = closeMobileNav;
-
-    const btnOut = document.getElementById('btnLogout');
-    if (btnOut) btnOut.onclick = async function (e) { e.preventDefault(); await KX.Auth.logout(); };
 
     const initial = (window.location.hash || '#dashboard').replace('#', '');
     App.navigate(initial || 'dashboard');
