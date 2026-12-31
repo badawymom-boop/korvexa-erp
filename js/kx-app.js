@@ -1,6 +1,6 @@
 /* ============================================================================
-   Korvexa Cloud ERP v30.1 — Unified Clean Sidebar (Zero Duplicates),
-   Complete 4-Screen POS Suite & Executive Dashboard
+   Korvexa Cloud ERP v31.0 — Complete Daftra-Aligned Sidebar (Zero Duplicates),
+   Direct Domain Report Routes, 4-Screen POS Suite & Executive Dashboard
    ============================================================================ */
 (function () {
   'use strict';
@@ -107,10 +107,14 @@
       { id: 'site_builder', title: 'منشئ الموقع والمتجر', titleEn: 'Store & Site Builder', icon: '🌐' }
     ] },
     { group: 'التقارير', groupEn: 'Reports', icon: '📊', items: [
-      { id: 'reports', title: 'مكتبة التقارير', titleEn: 'Reports Library', icon: '📊' },
-      { id: 'trial_balance', title: 'ميزان المراجعة', titleEn: 'Trial Balance', icon: '⚖️' },
-      { id: 'income_statement', title: 'قائمة الدخل', titleEn: 'Income Statement', icon: '📈' },
-      { id: 'balance_sheet', title: 'الميزانية العمومية', titleEn: 'Balance Sheet', icon: '🏛️' },
+      { id: 'rep_sales', title: 'تقارير المبيعات', titleEn: 'Sales Reports', icon: '📈' },
+      { id: 'rep_purchases', title: 'تقارير المشتريات', titleEn: 'Purchase Reports', icon: '🚚' },
+      { id: 'rep_accounting', title: 'تقارير الحسابات العامة', titleEn: 'Accounting Reports', icon: '📒' },
+      { id: 'rep_cheques', title: 'تقارير الشيكات والسيولة', titleEn: 'Checks & Cash Reports', icon: '🧾' },
+      { id: 'rep_manufacturing', title: 'تقارير التصنيع', titleEn: 'Manufacturing Reports', icon: '🛠️' },
+      { id: 'rep_employees', title: 'تقارير الموظفين', titleEn: 'Employee Reports', icon: '👔' },
+      { id: 'rep_clients', title: 'تقارير العملاء', titleEn: 'Client Reports', icon: '🤝' },
+      { id: 'rep_inventory', title: 'تقارير المخزون', titleEn: 'Inventory Reports', icon: '📦' },
       { id: 'custom_reports', title: 'مولد التقارير الذكي', titleEn: 'Smart Report Builder', icon: '🤖' },
       { id: 'tax_center', title: 'مركز الضرائب والفوترة', titleEn: 'Tax & E-Invoicing', icon: '🏛️' }
     ] },
@@ -124,6 +128,16 @@
       { id: 'settings_backup', title: 'النسخ الاحتياطي وسجل التدقيق', titleEn: 'Backup & Audit Log', icon: '💾' }
     ] }
   ];
+
+  /* Direct Domain Report Route Bindings */
+  KX.pages.rep_sales = function (r) { return KX.pages.reports ? KX.pages.reports(r, 'sales') : null; };
+  KX.pages.rep_purchases = function (r) { return KX.pages.reports ? KX.pages.reports(r, 'purchases') : null; };
+  KX.pages.rep_accounting = function (r) { return KX.pages.reports ? KX.pages.reports(r, 'accounting') : null; };
+  KX.pages.rep_cheques = function (r) { return KX.pages.reports ? KX.pages.reports(r, 'treasury') : null; };
+  KX.pages.rep_manufacturing = function (r) { return KX.pages.reports ? KX.pages.reports(r, 'inventory') : null; };
+  KX.pages.rep_employees = function (r) { return KX.pages.reports ? KX.pages.reports(r, 'hr') : null; };
+  KX.pages.rep_clients = function (r) { return KX.pages.reports ? KX.pages.reports(r, 'partners') : null; };
+  KX.pages.rep_inventory = function (r) { return KX.pages.reports ? KX.pages.reports(r, 'inventory') : null; };
 
   function getAppLang() { return localStorage.getItem('kx_app_lang') === 'en' ? 'en' : 'ar'; }
 
