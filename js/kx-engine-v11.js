@@ -18,7 +18,7 @@
      ============================================================ */
   const DEFAULT_PLANS_V11 = [
     {
-      id: 'trial', nameAr: 'تجربة مجانية (7 أيام)', nameEn: 'Free Trial (7 Days)', days: 7,
+      id: 'trial', nameAr: 'تجربة مجانية (14 أيام)', nameEn: 'Free Trial (14 Days)', days: 14,
       priceEGP: 0, priceUSD: 0, extraUserEGP: 0, extraUserUSD: 0,
       branches: 1, warehouses: 1, users: 1, supportSessions: 1, trainingSessions: 1,
       modules: ['sales', 'purchases', 'inventory', 'accounting', 'treasury', 'hr', 'fleet', 'marketing', 'site', 'tax', 'ai'],
