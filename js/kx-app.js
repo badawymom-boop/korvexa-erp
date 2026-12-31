@@ -274,8 +274,18 @@
     const mnuEmail = document.getElementById('mnuMyProfile');
     if (mnuEmail) mnuEmail.onclick = openSecurityTab;
 
-    const mnuSettings = document.getElementById('mnuOrgSettings');
-    if (mnuSettings) mnuSettings.onclick = function () { closeDD(); App.navigate('settings'); };
+   const mnuSettings = document.getElementById('mnuOrgSettings');
+if (mnuSettings) {
+  mnuSettings.onclick = function () {
+    closeDD();
+    App.navigate('settings');
+    setTimeout(function () {
+      document.querySelectorAll('.tab-btn').forEach(function (btn) {
+        if (btn.textContent.includes('الاشتراك') || btn.textContent.includes('Subscription')) btn.click();
+      });
+    }, 150);
+  };
+}
 
     const mnuAcc = document.getElementById('mnuAccountInfo');
     if (mnuAcc) mnuAcc.onclick = function () { closeDD(); App.navigate('account_info'); };
