@@ -1,6 +1,6 @@
 /* ============================================================================
-   Korvexa Cloud ERP v27.4 — Full Bilingual Engine (AR/EN),
-   Accordion Sidebar, Unified Support PIN & Clean Native Architecture
+   Korvexa Cloud ERP v27.5 — Complete Bilingual Engine (All Modules AR/EN),
+   Live DOM Observer, Accordion Sidebar & Clean Native Architecture
    ============================================================================ */
 (function () {
   'use strict';
@@ -42,10 +42,10 @@
     { group: 'المالية والخزينة', groupEn: 'Finance & Treasury', icon: '💰', items: [
       { id: 'treasuries', title: 'الخزائن والبنوك', titleEn: 'Treasuries & Banks', icon: '🏦' },
       { id: 'payment_methods', title: 'وسائل الدفع الديناميكية', titleEn: 'Payment Methods', icon: '💳' },
-      { id: 'receipt_vouchers', title: 'سندات القبض ', titleEn: 'Receipt Vouchers', icon: '📥' },
-      { id: 'payment_vouchers', title: 'سندات الصرف ', titleEn: 'Payment Vouchers', icon: '📤' },
-      { id: 'checks_in', title: 'الشيكات الواردة ', titleEn: 'Incoming Checks', icon: '📥' },
-      { id: 'checks_out', title: 'الشيكات الصادرة ', titleEn: 'Outgoing Checks', icon: '📤' },
+      { id: 'receipt_vouchers', title: 'سندات القبض', titleEn: 'Receipt Vouchers', icon: '📥' },
+      { id: 'payment_vouchers', title: 'سندات الصرف', titleEn: 'Payment Vouchers', icon: '📤' },
+      { id: 'checks_in', title: 'الشيكات الواردة', titleEn: 'Incoming Checks', icon: '📥' },
+      { id: 'checks_out', title: 'الشيكات الصادرة', titleEn: 'Outgoing Checks', icon: '📤' },
       { id: 'checks_clearing', title: 'تقرير مقاصة الشيكات', titleEn: 'Checks Clearing Report', icon: '⚖️' },
       { id: 'expenses', title: 'المصروفات', titleEn: 'Expenses', icon: '💸' },
       { id: 'treasury_transfers', title: 'تحويلات السيولة', titleEn: 'Liquidity Transfers', icon: '💱' }
@@ -98,8 +98,9 @@
     ] }
   ];
 
-  // قاموس ترجمة عبارات النظام والصفحات الداخلية إلى الإنجليزية
+  // قاموس شامل يغطي جميع وحدات وصفحات النظام
   const EN_DICT = {
+    // القائمة العلوية والمستخدم
     'حسابي': 'My Account',
     'رقم الدعم:': 'Support PIN:',
     'رقم الحساب:': 'Account No:',
@@ -109,6 +110,10 @@
     'تفضيل البريد الإلكتروني والباقة': 'Email & Plan Preferences',
     'تجديد الاشتراك': 'Renew Subscription',
     'تسجيل الخروج': 'Sign Out',
+    'الفرع الرئيسي': 'Main Branch',
+    'متصل سحابياً': 'Cloud Connected',
+
+    // لوحة التحكم
     'مبيعات اليوم': "Today's Sales",
     'مبيعات الشهر': 'Monthly Sales',
     'مشتريات الشهر': 'Monthly Purchases',
@@ -130,6 +135,128 @@
     'المبيعات مقابل المشتريات (آخر 6 أشهر)': 'Sales vs Purchases (Last 6 Months)',
     'ملخص التدفقات الشهرية': 'Monthly Cash Flow Summary',
     'عرض النواقص': 'View Low Stock',
+    'تنبيه نواقص المخزون': 'Low Stock Alert',
+
+    // المبيعات والفواتير ونقاط البيع
+    'إنشاء فاتورة': 'Create Invoice',
+    'فاتورة مبيعات': 'Sales Invoice',
+    'أوامر البيع': 'Sales Orders',
+    'عروض الأسعار': 'Quotations',
+    'مرتجعات المبيعات': 'Sales Returns',
+    'رقم الفاتورة': 'Invoice No.',
+    'العميل': 'Customer',
+    'عميل نقدي': 'Walk-in Customer',
+    'الصنف': 'Item',
+    'الكمية': 'Qty',
+    'السعر': 'Price',
+    'الخصم': 'Discount',
+    'الضريبة': 'Tax',
+    'الإجمالي': 'Total',
+    'المجموع الفرعي': 'Subtotal',
+    'المبلغ المدفوع': 'Paid Amount',
+    'المتبقي': 'Remaining',
+    'طريقة الدفع': 'Payment Method',
+    'نقدي': 'Cash',
+    'تحويل بنكي': 'Bank Transfer',
+    'شبكة / بطاقة': 'Card / POS',
+    'آجل': 'Credit',
+    'حفظ واعتماد': 'Save & Approve',
+    'حفظ كمسودة': 'Save Draft',
+    'إتمام البيع': 'Complete Sale',
+    'سلة المبيعات': 'Cart',
+
+    // العملاء والموردون
+    'إدارة العملاء': 'Manage Customers',
+    'عميل جديد': 'New Customer',
+    'كشف حساب عميل': 'Customer Statement',
+    'إدارة الموردين': 'Manage Suppliers',
+    'مورد جديد': 'New Supplier',
+    'كشف حساب مورد': 'Supplier Statement',
+    'الرقم الضريبي': 'Tax ID / VAT',
+    'العنوان': 'Address',
+    'الحد الائتماني': 'Credit Limit',
+    'مدين': 'Debit',
+    'دائن': 'Credit',
+    'الرصيد الافتتاحي': 'Opening Balance',
+    'الرصيد الحالي': 'Current Balance',
+
+    // المشتريات والمخزون
+    'فواتير الشراء': 'Purchase Bills',
+    'فاتورة شراء جديدة': 'New Purchase Bill',
+    'مرتجعات المشتريات': 'Purchase Returns',
+    'المنتجات والخدمات': 'Products & Services',
+    'صنف جديد': 'New Item',
+    'أرصدة المخزون': 'Stock Levels',
+    'المستودعات والمخازن': 'Warehouses',
+    'كارت حركة صنف': 'Item Stock Card',
+    'التحويلات المخزنية': 'Stock Transfers',
+    'الجرد والتسويات': 'Stock Adjustments',
+    'الأذون المخزنية': 'Stock Vouchers',
+    'سعر الشراء': 'Cost Price',
+    'سعر البيع': 'Selling Price',
+    'الباركود': 'Barcode',
+    'الوحدة': 'Unit',
+    'التصنيف': 'Category',
+    'حد إعادة الطلب': 'Reorder Level',
+    'الرصيد المتاح': 'Available Stock',
+
+    // المالية والخزينة والحسابات
+    'الخزائن والبنوك': 'Treasuries & Banks',
+    'وسائل الدفع الديناميكية': 'Payment Methods',
+    'الشيكات الصادرة': 'Outgoing Checks',
+    'تقرير مقاصة الشيكات': 'Checks Clearing Report',
+    'المصروفات': 'Expenses',
+    'مصروف جديد': 'New Expense',
+    'تحويلات السيولة': 'Liquidity Transfers',
+    'دليل الحسابات': 'Chart of Accounts',
+    'توجيه الحسابات الافتراضية': 'Account Mapping',
+    'دفتر اليومية': 'Journal Entries',
+    'قيد يومية جديد': 'New Journal Entry',
+    'ميزان المراجعة': 'Trial Balance',
+    'قائمة الدخل': 'Income Statement',
+    'الميزانية العمومية': 'Balance Sheet',
+    'الأصول الثابتة': 'Fixed Assets',
+    'الخزينة': 'Treasury',
+    'البيان': 'Description',
+    'رقم القيد': 'Entry No.',
+    'الأصول': 'Assets',
+    'الالتزامات': 'Liabilities',
+    'حقوق الملكية': 'Equity',
+    'الإيرادات': 'Revenue',
+
+    // الموارد البشرية والبصمة
+    'سجل الموظفين': 'Employees Directory',
+    'موظف جديد': 'New Employee',
+    'الهيكل التنظيمي والحضور الجغرافي': 'Org Structure & GPS Attendance',
+    'الحضور والانصراف': 'Attendance',
+    'الإجازات': 'Leaves',
+    'مسيرات الرواتب': 'Payroll',
+    'أجهزة البصمة': 'Biometric Devices',
+    'التبصيم المباشر': 'Live Punch',
+    'شيت البصمة': 'Biometric Sheet',
+    'المسمى الوظيفي': 'Job Title',
+    'القسم': 'Department',
+    'الراتب الأساسي': 'Basic Salary',
+    'حضور': 'Check In',
+    'انصراف': 'Check Out',
+
+    // الأسطول والتسويق والضرائب والتقارير
+    'لوحة الأسطول': 'Fleet Dashboard',
+    'المركبات والسيارات': 'Vehicles',
+    'السائقون': 'Drivers',
+    'الرحلات والمشاوير': 'Trips',
+    'الوقود والصيانة': 'Fuel & Maintenance',
+    'لوحة التسويق': 'Marketing Hub',
+    'الحملات التسويقية': 'Campaigns',
+    'أكواد الخصم': 'Promo Codes',
+    'برنامج الولاء': 'Loyalty Program',
+    'منشئ الموقع والمتجر': 'Store & Site Builder',
+    'مركز الضرائب والفوترة': 'Tax & E-Invoicing Center',
+    'المساعد الذكي': 'AI Assistant',
+    'مولد التقارير الذكي': 'Custom Report Builder',
+    'مكتبة التقارير': 'Reports Library',
+
+    // الإعدادات والحساب والباقة
     'معلومات الحساب واستهلاك الباقة': 'Account Info & Plan Usage',
     'باقة الحساب الحالية': 'Current Subscription Plan',
     'ترقية وتجديد الباقة': 'Upgrade & Renew Plan',
@@ -142,57 +269,109 @@
     'استهلاك موارد الباقة': 'Plan Resource Usage',
     'المستخدمون': 'Users',
     'الفروع والمستودعات': 'Branches & Warehouses',
-    'الخزائن والبنوك': 'Treasuries & Banks',
-    'العملاء والموردون': 'Customers & Suppliers',
     'تنزيل نسخة احتياطية': 'Download Backup',
     'شراء مستخدم/زيادة +': 'Add Seat / Upgrade +',
     'مشمول بلا حدود': 'Unlimited Included',
     'إعدادات النظام والفريق والعمل': 'System, Team & Operations Settings',
     'المنشأة والعملة': 'Company & Currency',
     'الضرائب والأرقام': 'Taxes & Numbering',
-    'الفروع والمستودعات': 'Branches & Warehouses',
     'فريق العمل والمستخدمون': 'Team & Users',
     'أمان الحساب': 'Account Security',
     'حفظ بيانات المنشأة': 'Save Company Settings',
+    'الملف الشخصي': 'My Profile',
+
+    // أزرار وحالات عامة
     'حفظ': 'Save',
     'إلغاء': 'Cancel',
+    'إغلاق': 'Close',
     'تعديل': 'Edit',
     'حذف': 'Delete',
+    'عرض': 'View',
     'طباعة': 'Print',
+    'تصدير': 'Export',
     'بحث': 'Search',
+    'تصفية': 'Filter',
+    'من تاريخ': 'From Date',
+    'إلى تاريخ': 'To Date',
     'التاريخ': 'Date',
     'الحالة': 'Status',
-    'الإجمالي': 'Total',
     'معتمد': 'Approved',
     'مسودة': 'Draft',
+    'ملغي': 'Cancelled',
+    'مدفوع': 'Paid',
+    'غير مدفوع': 'Unpaid',
+    'جزئي': 'Partial',
+    'نشط': 'Active',
+    'غير نشط': 'Inactive',
     'الاسم': 'Name',
+    'الكود': 'Code',
     'الهاتف': 'Phone',
     'البريد الإلكتروني': 'Email',
     'الرصيد': 'Balance',
-    'إجراءات': 'Actions'
+    'ملاحظات': 'Notes',
+    'إجراءات': 'Actions',
+    'لا توجد بيانات': 'No data available',
+    'لا توجد نتائج': 'No results found'
   };
 
-  function translateTreeToEnglish(rootEl) {
+  // ترتيب المفاتيح من الأطول للأقصر لضمان دقة الترجمة وعدم تداخل الكلمات
+  const SORTED_KEYS = Object.keys(EN_DICT).sort(function (a, b) { return b.length - a.length; });
+
+  function translateText(str) {
+    if (!str || typeof str !== 'string') return str;
+    const trimmed = str.trim();
+    if (!trimmed) return str;
+    if (EN_DICT[trimmed]) return str.replace(trimmed, EN_DICT[trimmed]);
+
+    let result = str;
+    for (let i = 0; i < SORTED_KEYS.length; i++) {
+      const k = SORTED_KEYS[i];
+      if (result.includes(k)) {
+        result = result.split(k).join(EN_DICT[k]);
+      }
+    }
+    return result;
+  }
+
+  function translateDOMTree(rootEl) {
     if (!rootEl || getAppLang() !== 'en') return;
+
+    // 1. ترجمة النصوص الظاهرة
     const walker = document.createTreeWalker(rootEl, NodeFilter.SHOW_TEXT, null, false);
     const nodes = [];
     let n;
     while ((n = walker.nextNode())) {
-      if (n.nodeValue && n.nodeValue.trim()) nodes.push(n);
+      if (n.parentElement && (n.parentElement.tagName === 'SCRIPT' || n.parentElement.tagName === 'STYLE')) continue;
+      if (n.nodeValue && /[\u0600-\u06FF]/.test(n.nodeValue)) nodes.push(n);
     }
     nodes.forEach(function (node) {
-      const raw = node.nodeValue;
-      const trimmed = raw.trim();
-      if (EN_DICT[trimmed]) {
-        node.nodeValue = raw.replace(trimmed, EN_DICT[trimmed]);
-      } else {
-        Object.keys(EN_DICT).forEach(function (arKey) {
-          if (node.nodeValue.includes(arKey)) {
-            node.nodeValue = node.nodeValue.replaceAll(arKey, EN_DICT[arKey]);
-          }
-        });
-      }
+      const translated = translateText(node.nodeValue);
+      if (translated !== node.nodeValue) node.nodeValue = translated;
     });
+
+    // 2. ترجمة الـ placeholder والـ title داخل الحقول والأزرار
+    if (rootEl.querySelectorAll) {
+      rootEl.querySelectorAll('[placeholder], [title]').forEach(function (el) {
+        const ph = el.getAttribute('placeholder');
+        if (ph && /[\u0600-\u06FF]/.test(ph)) el.setAttribute('placeholder', translateText(ph));
+        const ti = el.getAttribute('title');
+        if (ti && /[\u0600-\u06FF]/.test(ti)) el.setAttribute('title', translateText(ti));
+      });
+    }
+  }
+
+  let _domObserver = null;
+  function startGlobalTranslationObserver() {
+    if (_domObserver || getAppLang() !== 'en') return;
+    _domObserver = new MutationObserver(function (mutations) {
+      mutations.forEach(function (m) {
+        m.addedNodes.forEach(function (node) {
+          if (node.nodeType === 1) translateDOMTree(node);
+          else if (node.nodeType === 3 && node.parentElement) translateDOMTree(node.parentElement);
+        });
+      });
+    });
+    _domObserver.observe(document.body, { childList: true, subtree: true });
   }
 
   function getAppLang() { return localStorage.getItem('kx_app_lang') === 'en' ? 'en' : 'ar'; }
@@ -215,8 +394,8 @@
       roleEl.textContent = lang === 'en' ? (enRoles[r] || r) : (arRoles[r] || r);
     }
     if (lang === 'en') {
-      translateTreeToEnglish(document.querySelector('.topbar'));
-      translateTreeToEnglish(document.getElementById('userDropdown'));
+      translateDOMTree(document.body);
+      startGlobalTranslationObserver();
     }
   }
 
@@ -393,7 +572,7 @@
     host.innerHTML = '';
     const fn = KX.pages[route] || KX.pages.dashboard;
     Promise.resolve(fn(host, param)).then(function () {
-      if (getAppLang() === 'en') translateTreeToEnglish(host);
+      if (getAppLang() === 'en') translateDOMTree(host);
     }).catch(function (err) {
       console.error(err);
       host.innerHTML = '<div class="card"><h3 class="text-red">خطأ في تحميل الصفحة</h3><p>' + KX.esc(err.message) + '</p></div>';
@@ -493,13 +672,14 @@
 
   function openPalette() {
     const items = [];
+    const lang = getAppLang();
     NAV.forEach(function (g) {
-      if (g.items) g.items.forEach(function (it) { items.push({ title: it.title, group: g.group, icon: it.icon, route: it.id }); });
-      else items.push({ title: g.title, group: 'الرئيسية', icon: g.icon, route: g.id });
+      if (g.items) g.items.forEach(function (it) { items.push({ title: lang === 'en' ? it.titleEn : it.title, group: lang === 'en' ? g.groupEn : g.group, icon: it.icon, route: it.id }); });
+      else items.push({ title: lang === 'en' ? g.titleEn : g.title, group: lang === 'en' ? 'Main' : 'الرئيسية', icon: g.icon, route: g.id });
     });
     const m = UI.modal({
-      title: '⌘ الانتقال السريع لأي شاشة',
-      body: '<input class="form-control" id="palQ" placeholder="اكتب اسم الشاشة…" autofocus><div id="palList" style="margin-top:10px;max-height:320px;overflow-y:auto;"></div>',
+      title: lang === 'en' ? '⌘ Quick Navigation' : '⌘ الانتقال السريع لأي شاشة',
+      body: '<input class="form-control" id="palQ" placeholder="' + (lang === 'en' ? 'Type screen name…' : 'اكتب اسم الشاشة…') + '" autofocus><div id="palList" style="margin-top:10px;max-height:320px;overflow-y:auto;"></div>',
       footer: false
     });
     function render(q) {
@@ -508,7 +688,7 @@
       box.innerHTML = f.map(function (i) {
         return '<div class="pal-item" data-r="' + i.route + '" style="justify-content:space-between;">' +
           '<span>' + i.icon + ' <b>' + KX.esc(i.title) + '</b></span><span class="form-hint">' + KX.esc(i.group) + '</span></div>';
-      }).join('') || '<div class="table-empty">لا توجد نتائج</div>';
+      }).join('') || '<div class="table-empty">' + (lang === 'en' ? 'No results found' : 'لا توجد نتائج') + '</div>';
       box.querySelectorAll('[data-r]').forEach(function (el) {
         el.onclick = function () { m.close(); App.navigate(el.getAttribute('data-r')); };
       });
