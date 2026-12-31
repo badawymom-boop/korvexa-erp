@@ -158,61 +158,106 @@
       return PrintEngine.renderDocument(title, bodyHtml, opts);
     };
   }
-
-  /* Page: Print Templates Studio (#/print_templates) */
+  /* Page: Print Templates Studio (#/print_templates) — Daftra-Style Document Grid */
   PAGES.print_templates = async function (root) {
+    const docTypes = [
+      { id: 'sales_quotes', icon: '🧾', title: 'عروض الأسعار والفواتير', desc: 'تخصيص قوالب الطباعة لفواتير العملاء، نقاط البيع، وعروض الأسعار', defaultTpl: 'a4' },
+      { id: 'purchases', icon: '🚚', title: 'فواتير الشراء', desc: 'تهيئة قوالب الطباعة لوثائق فواتير المشتريات ومرتجعاتها', defaultTpl: 'a4' },
+      { id: 'expenses', icon: '💸', title: 'المصروفات', desc: 'إدارة قوالب الطباعة لقسائم المصروفات وسجلات المعاملات', defaultTpl: 'a5' },
+      { id: 'receipts', icon: '📥', title: 'سندات القبض', desc: 'إدارة قوالب الطباعة لسندات القبض وإيصالات التحصيل', defaultTpl: 'a5' },
+      { id: 'customer_payments', icon: '👥', title: 'مدفوعات العملاء', desc: 'تهيئة قوالب الطباعة لسندات وإيصالات المدفوعات الخاصة بالعملاء', defaultTpl: 'a5' },
+      { id: 'supplier_payments', icon: '🏭', title: 'مدفوعات الموردين', desc: 'تكوين قوالب الطباعة لإيصالات وسجلات مدفوعات الموردين', defaultTpl: 'a5' },
+      { id: 'stock_vouchers', icon: '📦', title: 'الأذون المخزنية', desc: 'تهيئة قوالب الطباعة لطلبات الشراء وأذون الإضافة والصرف المخزني', defaultTpl: 'a4' },
+      { id: 'stock_adjustments', icon: '📋', title: 'ورق الجرد', desc: 'إدارة قوالب الطباعة لأوراق جرد المخزون والتسويات الجردية', defaultTpl: 'a4' },
+      { id: 'product_labels', icon: '🏷️', title: 'ملصقات المنتجات', desc: 'تصميم وطباعة ملصقات المنتجات والباركود والأسعار', defaultTpl: 'thermal58' }
+    ];
+
     root.appendChild(UI.pageHeader(
-      'استوديو قوالب الطباعة والطابعات',
+      'قوالب الطباعة',
       '🖨️',
-      'تخصيص قوالب الطباعة الخمسة (A4، A5، الحراري 80 مم و58 مم، والنقطي المسطرجة) مع معاينة فورية'
+      'اختر نوع المستند لتخصيص قالب الطباعة، حجم الورق، الترويسة، التذييل، ورمز QR'
     ));
 
-    const keys = Object.keys(PRINT_TEMPLATES);
-    const grid = UI.el('<div class="form-grid"></div>');
+    const grid = UI.el('<div class="grid-3" style="gap:16px;"></div>');
     root.appendChild(grid);
 
-    for (const k of keys) {
-      const cfg = await PrintEngine.getTemplateConfig(k);
+    const settings = await KX.DB.getSettings();
+    const docTemplates = settings.docPrintTemplates || {};
+
+    docTypes.forEach(function (doc) {
+      const saved = docTemplates[doc.id] || {};
+      const activeSize = saved.paperSize || doc.defaultTpl;
+      const sizeLabel = (PRINT_TEMPLATES[activeSize] && PRINT_TEMPLATES[activeSize].nameAr) || 'A4 رسمي';
+
       const card = UI.el(
-        '<div class="card">' +
-          '<div class="card-title">🖨️ ' + KX.esc(cfg.nameAr) + '</div>' +
-          '<div class="form-group" style="margin-bottom:8px;"><label>نص الترويسة المخصص</label><input class="form-control" id="pt_hdr_' + k + '" value="' + KX.esc(cfg.headerNote || '') + '" placeholder="اسم المنشأة الافتراضي"></div>' +
-          '<div class="form-group" style="margin-bottom:8px;"><label>نص التذييل المخصص</label><input class="form-control" id="pt_ftr_' + k + '" value="' + KX.esc(cfg.footerNote || '') + '" placeholder="شكراً لتعاملكم معنا"></div>' +
-          '<div style="display:flex;gap:14px;flex-wrap:wrap;margin:10px 0;">' +
-            '<label style="display:flex;align-items:center;gap:6px;font-weight:700;"><input type="checkbox" id="pt_qr_' + k + '"' + (cfg.showQr ? ' checked' : '') + '> إظهار رمز QR</label>' +
-            '<label style="display:flex;align-items:center;gap:6px;font-weight:700;"><input type="checkbox" id="pt_st_' + k + '"' + (cfg.showStamp ? ' checked' : '') + '> إظهار خانة الختم</label>' +
+        '<div class="card" style="text-align:center;padding:24px 18px;cursor:pointer;transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease;margin:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;" data-doc-tpl="' + doc.id + '">' +
+          '<div>' +
+            '<div style="width:52px;height:52px;margin:0 auto 12px;border-radius:12px;background:#0f172a;color:#fff;display:flex;align-items:center;justify-content:center;font-size:1.5rem;">' + doc.icon + '</div>' +
+            '<h3 style="font-size:1rem;font-weight:800;margin-bottom:6px;color:var(--text);">' + KX.esc(doc.title) + '</h3>' +
+            '<p class="form-hint" style="font-size:.8rem;line-height:1.6;">' + KX.esc(doc.desc) + '</p>' +
           '</div>' +
-          '<div class="flex-row" style="gap:8px;">' +
-            '<button type="button" class="btn btn-green btn-sm" data-save-tpl="' + k + '">💾 حفظ القالب</button>' +
-            '<button type="button" class="btn btn-outline btn-sm" data-test-tpl="' + k + '">👁️ معاينة طباعة تجريبية</button>' +
-          '</div>' +
+          '<div style="margin-top:14px;"><span class="badge blue">🖨️ ' + KX.esc(sizeLabel) + '</span></div>' +
         '</div>'
       );
-      grid.appendChild(card);
-    }
 
-    root.querySelectorAll('[data-save-tpl]').forEach(function (btn) {
-      btn.onclick = async function () {
-        const k = btn.getAttribute('data-save-tpl');
-        await PrintEngine.saveTemplateConfig(k, {
-          headerNote: document.getElementById('pt_hdr_' + k).value.trim(),
-          footerNote: document.getElementById('pt_ftr_' + k).value.trim(),
-          showQr: document.getElementById('pt_qr_' + k).checked,
-          showStamp: document.getElementById('pt_st_' + k).checked
+      card.onmouseenter = function () { card.style.transform = 'translateY(-3px)'; card.style.borderColor = 'var(--primary)'; };
+      card.onmouseleave = function () { card.style.transform = 'none'; card.style.borderColor = 'var(--border)'; };
+
+      card.onclick = function () {
+        const cur = docTemplates[doc.id] || {};
+        const selSize = cur.paperSize || doc.defaultTpl;
+        const sizeOpts = Object.keys(PRINT_TEMPLATES).map(function (k) {
+          return '<option value="' + k + '"' + (k === selSize ? ' selected' : '') + '>' + KX.esc(PRINT_TEMPLATES[k].nameAr) + '</option>';
+        }).join('');
+
+        const m = UI.modal({
+          title: doc.icon + ' تخصيص قالب: ' + doc.title,
+          body:
+            '<div class="form-group" style="margin-bottom:10px;"><label>مقاس الورق والطابعة الافتراضية لهذا المستند</label><select class="form-control" id="dtSize">' + sizeOpts + '</select></div>' +
+            '<div class="form-group" style="margin-bottom:10px;"><label>عنوان المستند المطبوع</label><input class="form-control" id="dtTitle" value="' + KX.esc(cur.docTitle || doc.title) + '"></div>' +
+            '<div class="form-group" style="margin-bottom:10px;"><label>نص الترويسة الإضافي (أعلى المستند)</label><input class="form-control" id="dtHeader" value="' + KX.esc(cur.headerNote || '') + '" placeholder="اسم المنشأة الافتراضي"></div>' +
+            '<div class="form-group" style="margin-bottom:12px;"><label>ملاحظة التذييل (أسفل المستند)</label><input class="form-control" id="dtFooter" value="' + KX.esc(cur.footerNote || '') + '" placeholder="شكراً لتعاملكم معنا"></div>' +
+            '<div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:16px;">' +
+              '<label class="check-line"><input type="checkbox" id="dtQr"' + (cur.showQr !== false ? ' checked' : '') + '> إظهار رمز QR</label>' +
+              '<label class="check-line"><input type="checkbox" id="dtStamp"' + (cur.showStamp !== false ? ' checked' : '') + '> إظهار خانة الختم والتوقيع</label>' +
+            '</div>' +
+            '<div style="display:flex;gap:10px;">' +
+              '<button type="button" class="btn btn-primary" id="dtSaveBtn" style="flex:1;">💾 حفظ إعدادات القالب</button>' +
+              '<button type="button" class="btn btn-outline" id="dtPreviewBtn" style="flex:1;">👁️ معاينة طباعة تجريبية</button>' +
+            '</div>',
+          footer: false
         });
-        UI.toast('✅ تم حفظ إعدادات القالب بنجاح', 'success');
-      };
-    });
 
-    root.querySelectorAll('[data-test-tpl]').forEach(function (btn) {
-      btn.onclick = function () {
-        const k = btn.getAttribute('data-test-tpl');
-        PrintEngine.renderDocument('فاتورة ضريبية تجريبية #INV-1001',
-          '<table><thead><tr><th>#</th><th>الصنف</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr></thead>' +
-          '<tbody><tr><td>1</td><td>صنف تجريبي قياسي</td><td>2</td><td>250.00</td><td>500.00</td></tr></tbody>' +
-          '<tfoot><tr><td colspan="4">الإجمالي شامل الضريبة</td><td>570.00</td></tr></tfoot></table>',
-          { template: k });
+        m.body.querySelector('#dtSaveBtn').onclick = async function () {
+          docTemplates[doc.id] = {
+            paperSize: m.body.querySelector('#dtSize').value,
+            docTitle: m.body.querySelector('#dtTitle').value.trim() || doc.title,
+            headerNote: m.body.querySelector('#dtHeader').value.trim(),
+            footerNote: m.body.querySelector('#dtFooter').value.trim(),
+            showQr: m.body.querySelector('#dtQr').checked,
+            showStamp: m.body.querySelector('#dtStamp').checked
+          };
+          await KX.DB.saveSettings({ docPrintTemplates: docTemplates });
+          await KX.DB.audit('doc_template_save', 'تحديث قالب طباعة: ' + doc.title);
+          m.close();
+          UI.toast('✅ تم حفظ إعدادات قالب (' + doc.title + ') بنجاح', 'success');
+          KX.App.refresh();
+        };
+
+        m.body.querySelector('#dtPreviewBtn').onclick = function () {
+          const chosenSize = m.body.querySelector('#dtSize').value;
+          const customTitle = m.body.querySelector('#dtTitle').value.trim() || doc.title;
+          PrintEngine.renderDocument(customTitle + ' #1001',
+            '<table><thead><tr><th>#</th><th>البيان / الصنف</th><th>الكمية</th><th>القيمة</th><th>الإجمالي</th></tr></thead>' +
+            '<tbody><tr><td>1</td><td>بند تجريبي للمعاينة</td><td>2</td><td>250.00</td><td>500.00</td></tr></tbody>' +
+            '<tfoot><tr><td colspan="4">الإجمالي النهائي</td><td>500.00</td></tr></tfoot></table>',
+            { template: chosenSize });
+        };
       };
+
+      grid.appendChild(card);
+    });
+  };
     });
   };
   /* ============================================================
