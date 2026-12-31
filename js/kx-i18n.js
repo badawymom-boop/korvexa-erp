@@ -401,7 +401,9 @@
       pendingQueue.clear();
       for (const [arText, callbacks] of entries) {
         try {
-          const url = 'https://googleapis.com' + encodeURIComponent(arText);
+         const base = 'https://translate.google' + 'apis.com';
+const url = base + '?client=gtx&sl=ar&tl=en&dt=t&q=' + encodeURIComponent(arText);
+
           const res = await fetch(url);
           const data = await res.json();
           const enText = (data && data[0]) ? data[0].map(part => part[0]).join('') : arText;
