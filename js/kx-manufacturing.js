@@ -955,31 +955,7 @@
     renderPlans();
   };
 
-  /* ==========================================================================
-     4. محطات العمل (Workstations)
-     ========================================================================== */
-  PAGES.mfg_stations = async function (root) {
-    const state = await getMfgState();
-    const mfg = state.mfg;
-
-    root.appendChild(UI.pageHeader(
-      'محطات العمل وخطوط الإنتاج',
-      '🏭',
-      'إدارة خطوط الإنتاج والماكينات وتحديد تكلفة الساعة التشغيلية لكل محطة',
-      '<button type="button" class="btn btn-green" id="btnAddWs">+ محطة عمل جديدة</button>'
-    ));
-
-    const host = UI.el('<div class="card" style="padding:0;overflow:hidden;"><div id="wsTableWrap"></div></div>');
-    root.appendChild(host);
-
-    function renderStations() {
-      document.getElementById('wsTableWrap').innerHTML = UI.table({
-        columns: [
-          { label: 'الكود', key: 'code', fmt: function (v) { return '<b class="mono">' + KX.esc(v) + '</b>'; } },
-          { label: 'اسم محطة العمل', key: 'name', fmt: function (v) { return '<b>' + KX.esc(v) + '</b>'; } },
-          { label: 'تكلفة الساعة التشغيلية', cls: 'num', key: 'hourlyRate', fmt: function (v) { return '<b>' + KX.money(v) + '</b> / ساعة'; } },
-          { label: 'ساعات العمل اليومية', cls: 'num', key: 'capacityPerDay', fmt: function (v) { return v + ' ساعة'; }
-  /* ==========================================================================
+   /* ==========================================================================
      4. محطات العمل (Workstations)
      ========================================================================== */
   PAGES.mfg_stations = async function (root) {
