@@ -127,7 +127,7 @@
     } catch (e) { return iso; }
   }
 
-  function injectAccordionStyles() {
+   function injectAccordionStyles() {
     if (document.getElementById('kxAccordionCss')) return;
     const st = document.createElement('style');
     st.id = 'kxAccordionCss';
@@ -141,7 +141,23 @@
       '.sb-acc-group.open .acc-chev{transform:rotate(180deg)}' +
       '.sb-acc-body{display:none;padding:4px 0}' +
       '.sb-acc-group.open .sb-acc-body{display:block}' +
-      '.sb-acc-body .sb-item{padding-inline-start:28px!important;font-size:.82rem!important}';
+      '.sb-acc-body .sb-item{padding-inline-start:28px!important;font-size:.82rem!important}' +
+      '.topbar{padding:8px 16px!important;min-height:50px!important}' +
+      '.topbar h1,#topCompany{font-size:1.1rem!important;margin:0!important}' +
+      '#topSub{font-size:.72rem!important}' +
+      '.page-head{padding:8px 0!important;margin-bottom:8px!important}' +
+      '.page-head h1{font-size:1.2rem!important}' +
+      '.page-head p{font-size:.78rem!important}' +
+      '.kpi-row{gap:10px!important;margin-bottom:10px!important}' +
+      '.stat-card{padding:10px 14px!important;border-radius:10px!important}' +
+      '.stat-card .s-lbl{font-size:.76rem!important;margin-bottom:3px!important}' +
+      '.stat-card .s-val{font-size:1.1rem!important}' +
+      '.stat-card .s-sub{font-size:.68rem!important;margin-top:2px!important}' +
+      '.card{padding:12px 14px!important;border-radius:12px!important}' +
+      '.card-title{font-size:.92rem!important;margin-bottom:8px!important}' +
+      '.app-tile{padding:8px 6px!important}' +
+      '.app-tile .a-ico{width:32px!important;height:32px!important;font-size:.95rem!important}' +
+      '.app-tile .a-name{font-size:.74rem!important}';
     document.head.appendChild(st);
   }
 
@@ -235,8 +251,8 @@
       const timerEl = document.getElementById('topPinTimer');
       if (pinEl) pinEl.textContent = pinData.pin;
       if (timerEl) {
-        const m = String(Math.floor(pinData.remainingSec / 60)).padStart(2, '0');
-        const s = String(pinData.remainingSec % 60).padStart(2, '0');
+        const m = String(Math.floor(pinData.remainingSeconds / 60)).padStart(2, '0');
+        const s = String(pinData.remainingSeconds % 60).padStart(2, '0');
         timerEl.textContent = '(' + m + ':' + s + ')';
       }
     }
