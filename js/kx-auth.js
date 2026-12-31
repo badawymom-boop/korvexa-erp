@@ -182,8 +182,16 @@
     KX.session = merged;
     return merged;
   };
+  Auth.requireTenant = async function () {
+    const sess = await Auth.loadSession();
+    if (!sess || sess.scope !== 'tenant') {
+      window.location.href = 'login.html';
+      return null;
+    }
+    return sess;
+  };
 
-  Auth.logout = async function () {
+   Auth.logout = async function () {
     const isPlatform = KX.session && KX.session.scope === 'platform';
     if (!isPlatform && KX.session && KX.session.token) {
       await KX.DB.del('sessions', KX.session.token);
