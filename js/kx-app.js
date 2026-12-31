@@ -470,14 +470,14 @@ if (mnuSettings) {
     document.getElementById('userAv').textContent = (sess.fullName || sess.username || 'م').trim().charAt(0);
     if (s.logoData) document.getElementById('brandLogoSm').src = s.logoData;
 
-    const branches = await KX.DB.all('branches');
-    const brSel = document.getElementById('selBranch');
-    if (branches && branches.length > 0 && brSel) {
-      brSel.style.display = '';
-      brSel.innerHTML = branches.map(function (b) { return '<option value="' + b.id + '">📍 ' + KX.esc(b.name) + '</option>'; }).join('');
-      KX.currentBranch = localStorage.getItem('kx_branch') || branches[0].id;
-      brSel.value = KX.currentBranch;
-      brSel.onchange = function () { KX.currentBranch = brSel.value; localStorage.setItem('kx_branch', KX.currentBranch); App.refresh(); };
+      const branches = await KX.DB.all('branches');
+    if (branches && branches.length > 0) {
+      if (sess.branchId && sess.branchId !== 'all') {
+        KX.currentBranch = sess.branchId;
+      } else {
+        KX.currentBranch = localStorage.getItem('kx_branch') || branches[0].id;
+      }
+      localStorage.setItem('kx_branch', KX.currentBranch);
     }
 
     applyAppLanguage(getAppLang());
