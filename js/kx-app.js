@@ -267,42 +267,16 @@
     }
 
     function closeDD() { if (userDropdown) userDropdown.classList.remove('open'); }
-
-    function openSecurityTab() {
-      closeDD();
-      App.navigate('settings');
-      setTimeout(function () {
-        document.querySelectorAll('.tab-btn').forEach(function (btn) {
-          if (btn.textContent.includes('أمان') || btn.textContent.includes('Security')) btn.click();
-        });
-      }, 150);
-    }
-
-    const mnuEmail = document.getElementById('mnuMyProfile');
-    if (mnuEmail) mnuEmail.onclick = openSecurityTab;
-
-   const mnuSettings = document.getElementById('mnuOrgSettings');
-if (mnuSettings) {
-  mnuSettings.onclick = function () {
-    closeDD();
-    App.navigate('settings');
-    setTimeout(function () {
-      document.querySelectorAll('.tab-btn').forEach(function (btn) {
-        if (btn.textContent.includes('الاشتراك') || btn.textContent.includes('Subscription')) btn.click();
-      });
-    }, 150);
-  };
-}
-
+      const mnuEmail = document.getElementById('mnuMyProfile');
+    if (mnuEmail) mnuEmail.onclick = function () { closeDD(); App.navigate('settings_security'); };
+    const mnuSettings = document.getElementById('mnuOrgSettings');
+    if (mnuSettings) mnuSettings.onclick = function () { closeDD(); App.navigate('settings_company'); };
     const mnuAcc = document.getElementById('mnuAccountInfo');
     if (mnuAcc) mnuAcc.onclick = function () { closeDD(); App.navigate('account_info'); };
-
     const mnuSupport = document.getElementById('mnuSupportInfo');
     if (mnuSupport) mnuSupport.onclick = function () { closeDD(); App.navigate('account_info'); };
-
     const mnuUpgrade = document.getElementById('mnuUpgradePlan');
     if (mnuUpgrade) mnuUpgrade.onclick = function () { closeDD(); App.openUpgradeModal(); };
-
     const mnuOut = document.getElementById('mnuLogout');
     if (mnuOut) {
       mnuOut.onclick = async function (e) {
