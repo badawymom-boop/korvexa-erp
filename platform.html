@@ -15,20 +15,83 @@
     document.write('<link rel="stylesheet" href="css/korvexa.css?v=' + Date.now() + '">');
   </script>
   <style>
-    html, body { margin: 0; padding: 0; overflow-x: hidden; }
+    html, body {
+      margin: 0; padding: 0; overflow-x: hidden;
+      font-family: 'Cairo', 'Tajawal', sans-serif !important;
+    }
     .app-shell { display: flex !important; flex-direction: row !important; min-height: 100vh !important; width: 100% !important; }
     .sidebar {
       position: sticky !important; top: 0 !important;
-      width: 265px !important; min-width: 265px !important; max-width: 265px !important;
+      width: 268px !important; min-width: 268px !important; max-width: 268px !important;
       height: 100vh !important; flex-shrink: 0 !important;
+      display: flex !important; flex-direction: column !important;
     }
-    .main { flex: 1 1 auto !important; min-width: 0 !important; width: calc(100% - 265px) !important; margin: 0 !important; }
-    .sb-brand { display: flex !important; align-items: center !important; gap: 11px !important; padding: 14px 16px !important; }
-    .sb-brand img { width: 40px !important; height: 40px !important; object-fit: contain !important; border-radius: 10px !important; flex-shrink: 0 !important; }
+    .main {
+      flex: 1 1 auto !important; min-width: 0 !important;
+      width: calc(100% - 268px) !important; margin: 0 !important;
+    }
+    .page { padding: 22px 26px !important; max-width: 100% !important; box-sizing: border-box !important; }
+
+    /* Brand Header */
+    .sb-brand {
+      display: flex !important; align-items: center !important; gap: 12px !important;
+      padding: 16px 18px !important; border-bottom: 1px solid rgba(255,255,255,0.08) !important;
+    }
+    .sb-brand img {
+      width: 42px !important; height: 42px !important; object-fit: contain !important;
+      border-radius: 11px !important; flex-shrink: 0 !important;
+    }
+
+    /* Unified Single-Line Topbar */
+    .topbar {
+      display: flex !important; align-items: center !important; justify-content: space-between !important;
+      gap: 14px !important; padding: 12px 24px !important; flex-wrap: nowrap !important;
+      border-bottom: 1px solid var(--border, #e2e8f0) !important;
+    }
+    .tb-title { min-width: 0; }
+    .tb-title h1 { font-size: 1.15rem !important; font-weight: 900 !important; margin: 0 !important; white-space: nowrap; }
+    .tb-sub { font-size: .78rem !important; opacity: .75; }
+    .tb-actions {
+      display: flex !important; align-items: center !important; gap: 10px !important;
+      flex-shrink: 0 !important; margin-inline-start: auto !important;
+    }
+    .topbar .icon-btn {
+      display: inline-flex !important; align-items: center !important; justify-content: center !important;
+      height: 40px !important; padding: 0 13px !important; border-radius: 10px !important;
+      border: 1.5px solid var(--border, #e2e8f0) !important; background: var(--card, #ffffff) !important;
+      color: var(--text, #0f172a) !important; font-weight: 800 !important; font-size: .82rem !important;
+      cursor: pointer !important; white-space: nowrap !important; gap: 6px !important;
+    }
+    .topbar .icon-btn:hover { border-color: var(--primary, #2563eb) !important; color: var(--primary, #2563eb) !important; }
+    .user-pill {
+      display: inline-flex !important; align-items: center !important; gap: 10px !important;
+      height: 42px !important; padding: 4px 14px !important; border-radius: 12px !important;
+      border: 1.5px solid var(--border, #e2e8f0) !important; background: var(--card, #ffffff) !important;
+      white-space: nowrap !important; line-height: 1.2 !important;
+    }
+    .user-pill .u-name { font-weight: 800 !important; font-size: .84rem !important; }
+    .user-pill .u-role { font-size: .71rem !important; color: var(--primary, #2563eb) !important; font-weight: 700 !important; }
+
+    /* Polish Internal Tabs & Buttons */
+    #pageHost .tabs {
+      display: flex !important; gap: 8px !important; flex-wrap: wrap !important;
+      background: var(--card, #fff) !important; padding: 8px !important;
+      border-radius: 14px !important; border: 1px solid var(--border, #e2e8f0) !important;
+      margin-bottom: 16px !important;
+    }
+    #pageHost .tab-btn {
+      padding: 9px 16px !important; border-radius: 10px !important; font-weight: 800 !important;
+      font-size: .85rem !important; transition: all .18s ease !important;
+    }
+    /* Hide redundant inner logout button if rendered by legacy console */
+    #pageHost .page-actions a[href*="login.html"],
+    #pageHost .page-actions button[id*="Logout"] { display: none !important; }
+
     @media (max-width: 960px) {
       .sidebar { position: fixed !important; inset-inline-start: 0 !important; transform: translateX(100%) !important; z-index: 1100 !important; }
       .sidebar.open { transform: translateX(0) !important; }
       .main { width: 100% !important; }
+      .topbar { flex-wrap: wrap !important; }
     }
   </style>
 </head>
@@ -42,7 +105,7 @@
           <div class="sb-sub">لوحة مالك المنصة السحابية</div>
         </div>
       </div>
-      <nav class="sb-nav" id="ptNav" style="padding:10px 8px;">
+      <nav class="sb-nav" id="ptNav" style="padding:12px 10px;flex:1;">
         <button type="button" class="sb-item active" data-pt-tab="tenants">
           <span class="sb-ico">🏢</span><span>إدارة المشتركين والاشتراكات</span>
         </button>
@@ -64,8 +127,9 @@
           <div class="tb-sub">SaaS Owner & Cloud Administration Console</div>
         </div>
         <div class="tb-actions">
+          <button type="button" class="icon-btn" id="ptRefreshBtn" title="تحديث البيانات">🔄 تحديث</button>
           <button type="button" class="icon-btn" id="ptTheme" title="تبديل الوضع الليلي/النهاري">🌓</button>
-          <a href="login.html?mode=platform" class="icon-btn" id="ptLogoutBtn" title="تسجيل الخروج" style="text-decoration:none;">🚪 خروج</a>
+          <a href="login.html?mode=platform" class="icon-btn" id="ptLogoutBtn" title="تسجيل الخروج" style="text-decoration:none;color:#dc2626;border-color:#fecaca;">🚪 خروج</a>
           <div class="user-pill">
             <div class="u-av">م</div>
             <div>
@@ -107,6 +171,8 @@
   <script>
     document.addEventListener('DOMContentLoaded', async function () {
       const host = document.getElementById('pageHost');
+      let currentTab = 'tenants';
+
       try {
         const sess = await KX.Auth.loadSession();
         if (!sess || sess.scope !== 'platform') {
@@ -135,12 +201,15 @@
         };
 
         async function loadPlatformTab(tab) {
-          host.innerHTML = '<div style="text-align:center;padding:60px;color:var(--muted);font-weight:700;">⏳ جارٍ تحميل لوحة المنصة…</div>';
+          currentTab = tab;
+          host.innerHTML = '<div style="text-align:center;padding:60px;color:var(--muted);font-weight:700;">⏳ جارٍ تحميل البيانات…</div>';
           host.innerHTML = '';
           if (tab === 'console' && KX.pages && KX.pages.platform_console) {
             await KX.pages.platform_console(host);
           } else if (KX.SAAS && KX.SAAS.renderConsole) {
             await KX.SAAS.renderConsole(host);
+            /* Normalize Trial Days Label to 7 Days */
+            host.innerHTML = host.innerHTML.replace(/14\s*يوم/g, '7 أيام');
           } else if (KX.pages && KX.pages.platform_console) {
             await KX.pages.platform_console(host);
           }
@@ -148,6 +217,10 @@
           void host.offsetWidth;
           host.classList.add('fade-in');
         }
+
+        document.getElementById('ptRefreshBtn').onclick = function () {
+          loadPlatformTab(currentTab);
+        };
 
         document.querySelectorAll('[data-pt-tab]').forEach(function (btn) {
           btn.onclick = function () {
