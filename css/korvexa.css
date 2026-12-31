@@ -124,18 +124,28 @@ input, select, textarea { font-family: inherit; }
 .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
-.kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 16px; }
+.kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 12px; }
 @media (max-width: 900px) { .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; } }
 
-.stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px; box-shadow: var(--shadow); position: relative; overflow: hidden; }
-.stat-card::before { content: ''; position: absolute; inset-inline-start: 0; top: 0; bottom: 0; width: 4px; background: var(--primary); }
+.stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 9px 13px; /* تصغير الارتفاع الداخلي بنسبة ~45% */
+  box-shadow: var(--shadow);
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.stat-card:hover { transform: translateY(-2px); }
+.stat-card::before { content: ''; position: absolute; inset-inline-start: 0; top: 0; bottom: 0; width: 3.5px; background: var(--primary); }
 .stat-card.c-green::before { background: var(--green); }
 .stat-card.c-amber::before { background: var(--amber); }
 .stat-card.c-red::before { background: var(--red); }
 .stat-card.c-cyan::before { background: var(--cyan); }
-.stat-card .s-label { color: var(--muted); font-size: .78rem; font-weight: 700; }
-.stat-card .s-value { font-size: 1.45rem; font-weight: 800; margin-top: 2px; letter-spacing: -.3px; }
-.stat-card .s-hint { font-size: .72rem; color: var(--muted); font-weight: 600; margin-top: 3px; }
+.stat-card .s-label { color: var(--muted); font-size: .74rem; font-weight: 600; line-height: 1.2; }
+.stat-card .s-value { font-size: 1.08rem; font-weight: 800; margin-top: 2px; letter-spacing: -.2px; line-height: 1.25; }
+.stat-card .s-hint { font-size: .68rem; color: var(--muted); font-weight: 600; margin-top: 2px; }
 
 /* ============ Buttons ============ */
 .btn {
