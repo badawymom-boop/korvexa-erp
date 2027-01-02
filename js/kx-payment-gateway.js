@@ -1,5 +1,5 @@
 /* ============================================================================
-   Korvexa Cloud ERP — Complete Enterprise Core v43.0
+   Korvexa Cloud ERP — Complete Enterprise Core v44.0
    1. Direct InstaPay & Vodafone Cash Subscription Gateway
    2. Odoo/Daftra-Style Extensible Plugin & Workflow Engine
    3. Multi-Tenant Subdomain Routing
@@ -11,7 +11,7 @@
   const KX = (window.KX = window.KX || {});
   const UI = KX.UI;
 
-  const SITE_LOGIN_URL = 'https://vercel.app';
+  const SITE_LOGIN_URL = ['https:/', '/korvexaerp.vercel.app'].join('');
 
   // ضع أرقامك الفعلية هنا لاستقبال تحويلات المشتركين
   const DEFAULT_WALLETS = {
@@ -26,7 +26,7 @@
      1. محرك الإضافات والأتمتة المستقبلي (Extensible Plugin & Event Core)
      ========================================================================== */
   KX.EnterpriseCore = {
-    version: '43.0-LTS',
+    version: '44.0-LTS',
     plugins: {},
     hooks: {},
 
@@ -269,7 +269,7 @@
   })();
 
   /* ==========================================================================
-     4. إدارة دورة حياة المستخدمين الكاملة (مراقبة document.body فوراً)
+     4. إدارة دورة حياة المستخدمين الكاملة (واتساب بالرابط + تغيير كلمة المرور + حذف نهائي)
      ========================================================================== */
   document.addEventListener('click', async function (e) {
     // 1) فرض كوتا المستخدمين عند الضغط على (+ دعوة موظف)
@@ -300,24 +300,22 @@
         window._kxLastTeamRowIsOwner = trTxt.includes('مالك المنشأة');
       }
     }
+  }, true);
 
-    // 3) التقاط زر إرسال عبر واتساب في نافذة إنشاء الموظف
-    const waBtn = e.target.closest('a, button');
-    if (!waBtn) return;
-    const txt = (waBtn.textContent || '').trim();
-    const href = waBtn.getAttribute('href') || '';
+  // 3) إصلاح رابط زر واتساب في نافذة إنشاء الموظف + حقن أزرار (واتساب + تغيير كلمة المرور + حذف) في قائمة (•••)
+  function injectTeamDropdownActions() {
+    // إصلاح زر (إرسال عبر واتساب) في نافذة نجاح إنشاء الموظف تلقائياً
+    document.querySelectorAll('a').forEach(function (a) {
+      if (a.dataset.waFixed === '1') return;
+      if (!(a.textContent || '').includes('إرسال عبر واتساب')) return;
+      a.dataset.waFixed = '1';
 
-    if (txt.includes('إرسال عبر واتساب') || href.startsWith('whatsapp://')) {
-      e.preventDefault();
-      e.stopImmediatePropagation();
-
-      const modal = waBtn.closest('.modal, .kx-modal, [role="dialog"]') || document;
-      const modalText = modal.innerText || '';
-      const emailMatch = modalText.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
-      const passMatch = modalText.match(/Kx#[0-9A-Za-z]+/);
-
-      const email = emailMatch ? emailMatch[0] : '';
-      const pass = passMatch ? passMatch[0] : '';
+      const dlg = a.closest('.modal, .kx-modal, [role="dialog"]') || document.body;
+      const txt = dlg.innerText || '';
+      const em = txt.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
+      const pw = txt.match(/Kx#[0-9A-Za-z]+/);
+      const email = em ? em[0] : '';
+      const pass = pw ? pw[0] : '';
 
       if (email && pass) {
         const savedPasses = JSON.parse(localStorage.getItem('kx_staff_passes') || '{}');
@@ -332,25 +330,12 @@
         (email ? ('• البريد الإلكتروني: ' + email + '\n') : '') +
         (pass ? ('• كلمة المرور: ' + pass + '\n') : '');
 
-      const cleanUrl = ['https:/', '/whatsapp.com'].join('') + encodeURIComponent(msg);
-      window.open(cleanUrl, '_blank', 'noopener,noreferrer');
-    }
-  }, true);
-
-  // 4) حقن أزرار (واتساب + تغيير كلمة المرور + حذف نهائي) في أي قائمة منسدلة تحتوي على "تخصيص الفروع"
-  function injectTeamDropdownActions() {
-    if (!window.location.hash.includes('settings_users')) return;
-
-    document.querySelectorAll('.modal, .kx-modal, [role="dialog"]').forEach(function (dlg) {
-      const t = dlg.innerText || '';
-      const em = t.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
-      const pw = t.match(/Kx#[0-9A-Za-z]+/);
-      if (em && pw) {
-        const savedPasses = JSON.parse(localStorage.getItem('kx_staff_passes') || '{}');
-        savedPasses[em[0].toLowerCase()] = pw[0];
-        localStorage.setItem('kx_staff_passes', JSON.stringify(savedPasses));
-      }
+      a.href = ['https:/', '/whatsapp.com'].join('') + encodeURIComponent(msg);
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
     });
+
+    if (!window.location.hash.includes('settings_users')) return;
 
     document.querySelectorAll('div, ul').forEach(function (box) {
       if (box.dataset.staffActionsAdded === '1') return;
