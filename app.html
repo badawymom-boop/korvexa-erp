@@ -1,18 +1,21 @@
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<!doctype html>
+<html lang="ar" dir="rtl" id="htmlRoot">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Korvexa Cloud ERP</title>
   <link rel="icon" type="image/png" href="assets/logo-icon.png">
   <link rel="stylesheet" href="css/fonts.css">
   <link rel="stylesheet" href="css/app.css">
+  <style>
+    .sb-brand img { max-height: 44px; width: auto; object-fit: contain; }
+  </style>
 </head>
 <body>
   <div class="app-layout" id="appLayout">
     <aside class="sidebar" id="sidebar">
-      <div class="sb-top">
-        <a href="#dashboard" class="sb-brand">
+      <div class="sb-top" style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;">
+        <a href="#dashboard" class="sb-brand" style="display:flex;align-items:center;">
           <img src="assets/logo-full.png" onerror="this.src='assets/logo-icon.png'" alt="Korvexa Cloud ERP">
         </a>
         <button type="button" class="sb-close" id="sbCloseBtn">✕</button>
@@ -38,7 +41,7 @@
 
   <script>
     (async function () {
-      var v = '47.0';
+      var v = '49.0';
       try {
         var headRes = await fetch('js/kx-payment-gateway.js', { method: 'HEAD', cache: 'no-store' });
         var etag = headRes.headers.get('etag') || headRes.headers.get('last-modified');
@@ -66,7 +69,6 @@
         'js/kx-sitebuilder.js',
         'js/kx-tax.js',
         'js/kx-reports.js',
-        'js/kx-details.js',
         'js/kx-settings.js',
         'js/kx-verticals.js',
         'js/kx-manufacturing.js',
