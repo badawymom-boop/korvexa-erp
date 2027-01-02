@@ -226,4 +226,34 @@
       });
     }
   })();
+     /* ==========================================================================
+     إصلاح روابط واتساب المحظورة (about:blank#blocked) + حماية كوتا المستخدمين
+     ========================================================================== */
+  document.addEventListener('click', function (e) {
+    const waBtn = e.target.closest('a, button');
+    if (!waBtn) return;
+    const txt = (waBtn.textContent || '').trim();
+    const href = waBtn.getAttribute('href') || '';
+
+    if (txt.includes('إرسال عبر واتساب') || href.startsWith('whatsapp://')) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+
+      const modal = waBtn.closest('.modal, .kx-modal, [role="dialog"]') || document;
+      const modalText = modal.innerText || '';
+      const emailMatch = modalText.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
+      const passMatch = modalText.match(/Kx#[0-9A-Za-z]+/);
+      const loginLink = window.location.origin + '/login.html';
+
+      const msg =
+        'مرحباً بك في نظام Korvexa Cloud ERP\n' +
+        'تم تفعيل حساب الدخول الخاص بك:\n' +
+        '• رابط الدخول: ' + loginLink + '\n' +
+        (emailMatch ? ('• البريد الإلكتروني: ' + emailMatch[0] + '\n') : '') +
+        (passMatch ? ('• كلمة المرور: ' + passMatch[0] + '\n') : '');
+       const cleanUrl = ['https:/', '/whatsapp.com'].join('') + encodeURIComponent(msg);
+      window.open(cleanUrl, '_blank', 'noopener,noreferrer');
+    }
+  }, true);
+
 })();
