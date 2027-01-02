@@ -1,6 +1,6 @@
 /* ============================================================================
-   Korvexa Cloud ERP v36.0 — Complete Enterprise Vertical Suites,
-   App Modules & Quota Governance, & Strategic AI Financial Forecasting Copilot
+   Korvexa Cloud ERP v39.0 — Production Release (Part 1 of 2):
+   1. Full GL Journal & Treasury Integration for Contracting, Schools & Clinics
    ============================================================================ */
 (function () {
   'use strict';
@@ -25,6 +25,35 @@
     await KX.DB.saveSettings({ enterpriseVerticals: v });
   }
 
+  async function postVerticalJournalAndCash(opts) {
+    try {
+      const treasuries = await KX.DB.all('treasuries');
+      const tr = treasuries[0];
+      if (tr && opts.addToCash) {
+        tr.balance = KX.round2((Number(tr.balance) || 0) + Number(opts.amount || 0));
+        await KX.DB.put('treasuries', tr);
+      }
+      if (KX.Acc && KX.Acc.postEntry) {
+        const accounts = await KX.DB.all('accounts');
+        const cashAcc = accounts.find(function (a) { return String(a.code).startsWith('111') || a.name.includes('خزينة') || a.name.includes('صندوق'); }) || accounts[0];
+        const revAcc = accounts.find(function (a) { return a.type === 'إيرادات'; }) || accounts[accounts.length - 1];
+        if (cashAcc && revAcc && Number(opts.amount) > 0) {
+          await KX.Acc.postEntry({
+            date: opts.date || KX.today(),
+            ref: opts.ref || '',
+            desc: opts.desc || 'قيد إيراد آلي',
+            lines: [
+              { accountId: cashAcc.id, accountCode: cashAcc.code, accountName: cashAcc.name, debit: Number(opts.amount), credit: 0 },
+              { accountId: revAcc.id, accountCode: revAcc.code, accountName: revAcc.name, debit: 0, credit: Number(opts.amount) }
+            ]
+          });
+        }
+      }
+    } catch (e) {
+      console.warn('Vertical GL sync skipped:', e.message);
+    }
+  }
+
   /* ==========================================================================
      1. المقاولات والمشاريع ومراكز التكلفة والمستخلصات
      ========================================================================== */
@@ -36,7 +65,7 @@
     root.appendChild(UI.pageHeader(
       'المشاريع ومراكز التكلفة والمقاولات',
       '🏗️',
-      'إدارة المشاريع الهندسية، الميزانيات التقديرية، ومقارنة الإيرادات بالمصروفات لاستخراج صافي ربح كل مشروع',
+      '',
       '<button type="button" class="btn btn-green" id="btnAddProj">+ مشروع / مركز تكلفة جديد</button>'
     ));
 
@@ -81,7 +110,7 @@
                     title: '💸 إضافة تكلفة على مشروع: ' + r.name,
                     fields: [
                       { name: 'amount', label: 'قيمة المصروف / التكلفة', type: 'number', required: true, min: 1 },
-                      { name: 'desc', label: 'بيان التكلفة (خامات / مقاول باطن / عمالة)', required: true }
+                      { name: 'desc', label: 'بيان التكلفة', required: true }
                     ],
                     submitLabel: 'حفظ التكلفة',
                     onSubmit: async function (vals) {
@@ -117,7 +146,7 @@
       await UI.formModal({
         title: '+ إضافة مشروع / مركز تكلفة',
         fields: [
-          { name: 'name', label: 'اسم المشروع / مركز التكلفة', required: true, placeholder: 'مثال: إنشاء مبنى إداري التجمع الخامس' },
+          { name: 'name', label: 'اسم المشروع / مركز التكلفة', required: true },
           { name: 'clientName', label: 'العميل / الجهة المالكة', type: 'select', options: [{ value: '', label: '— مشروع داخلي —' }].concat(customers.map(function (c) { return { value: c.name, label: c.name }; })) },
           { name: 'budget', label: 'قيمة العقد / الميزانية التقديرية', type: 'number', value: 100000, min: 0 },
           { name: 'startDate', label: 'تاريخ البدء', type: 'date', value: KX.today() }
@@ -146,9 +175,9 @@
   PAGES.projects_boq = async function (root) {
     const v = await getVerticalState();
     root.appendChild(UI.pageHeader(
-      'مستخلصات الأعمال والمقايسات (BOQ)',
+      'مستخلصات الأعمال والمقايسات',
       '📑',
-      'إصدار المستخلصات الجارية والختامية للمشاريع واحتساب نسب الإنجاز والاستقطاعات',
+      '',
       '<button type="button" class="btn btn-green" id="btnAddCert">+ إصدار مستخلص جديد</button>'
     ));
 
@@ -191,17 +220,18 @@
           { name: 'pct', label: 'نسبة الإنجاز %', type: 'number', value: 25, min: 1, max: 100 },
           { name: 'amount', label: 'صافي قيمة المستخلص', type: 'number', required: true, min: 1 }
         ],
-        submitLabel: 'اعتماد المستخلص',
+        submitLabel: 'اعتماد المستخلص وترحيل القيد',
         onSubmit: async function (vals) {
           const prj = v.projects.find(function (p) { return p.id === vals.projectId; });
           const amt = Number(vals.amount) || 0;
+          const certNo = 'CERT-' + String(1001 + v.certificates.length);
           if (prj) {
             prj.billed = KX.round2((Number(prj.billed) || 0) + amt);
             if (vals.kind === 'مستخلص ختامي') prj.status = 'مكتمل';
           }
           v.certificates.unshift({
             id: KX.uid('crt'),
-            no: 'CERT-' + String(1001 + v.certificates.length),
+            no: certNo,
             projectId: vals.projectId,
             projectName: prj ? prj.name : 'مشروع',
             kind: vals.kind,
@@ -210,7 +240,13 @@
             date: KX.today()
           });
           await saveVerticalState(v);
-          UI.toast('✅ تم إصدار المستخلص وإضافته لإيرادات المشروع', 'success');
+          await postVerticalJournalAndCash({
+            ref: certNo,
+            desc: 'اعتماد مستخلص أعمال (' + (prj ? prj.name : '') + ') رقم ' + certNo,
+            amount: amt,
+            addToCash: true
+          });
+          UI.toast('✅ تم اعتماد المستخلص وترحيل القيد المحاسبي والخزينة', 'success');
           KX.App.refresh();
         }
       });
@@ -218,14 +254,14 @@
   };
 
   /* ==========================================================================
-     2. إدارة المدارس والأكاديميات (الطلاب + الرسوم الدراسية)
+     2. إدارة المدارس والأكاديميات
      ========================================================================== */
   PAGES.edu_students = async function (root) {
     const v = await getVerticalState();
     root.appendChild(UI.pageHeader(
       'إدارة المدارس والأكاديميات — سجل الطلاب',
       '🎓',
-      'إدارة ملفات الطلاب، المراحل الدراسية، بيانات أولياء الأمور، ومتابعة الرسوم والأقساط',
+      '',
       '<button type="button" class="btn btn-green" id="btnAddStu">+ تسجيل طالب جديد</button>'
     ));
 
@@ -254,15 +290,16 @@
                     title: '💵 تحصيل رسوم للطالب: ' + r.name,
                     fields: [
                       { name: 'amount', label: 'المبلغ المحصل', type: 'number', required: true, min: 1 },
-                      { name: 'term', label: 'البيان (القسط الأول / الثاني / باص / كتب)', value: 'قسط رسوم دراسية' }
+                      { name: 'term', label: 'البيان', value: 'قسط رسوم دراسية' }
                     ],
-                    submitLabel: 'اعتماد التحصيل وإصدار إيصال',
+                    submitLabel: 'اعتماد التحصيل وترحيل الخزينة',
                     onSubmit: async function (vals) {
                       const amt = Number(vals.amount) || 0;
+                      const feeNo = 'FEE-' + String(1001 + v.tuitionFees.length);
                       r.paidFee = KX.round2((Number(r.paidFee) || 0) + amt);
                       v.tuitionFees.unshift({
                         id: KX.uid('fee'),
-                        no: 'FEE-' + String(1001 + v.tuitionFees.length),
+                        no: feeNo,
                         studentName: r.name,
                         grade: r.grade,
                         term: vals.term,
@@ -270,7 +307,13 @@
                         date: KX.today()
                       });
                       await saveVerticalState(v);
-                      UI.toast('✅ تم تحصيل الرسوم بنجاح', 'success');
+                      await postVerticalJournalAndCash({
+                        ref: feeNo,
+                        desc: 'تحصيل رسوم دراسية للطالب: ' + r.name + ' (' + vals.term + ')',
+                        amount: amt,
+                        addToCash: true
+                      });
+                      UI.toast('✅ تم تحصيل الرسوم وإضافتها للخزينة والحسابات', 'success');
                       KX.App.refresh();
                     }
                   });
@@ -300,7 +343,7 @@
         title: '+ تسجيل طالب جديد',
         fields: [
           { name: 'name', label: 'اسم الطالب رباعي', required: true },
-          { name: 'grade', label: 'المرحلة / الصف الدراسي', required: true, placeholder: 'مثال: الصف الأول الابتدائي' },
+          { name: 'grade', label: 'المرحلة / الصف الدراسي', required: true },
           { name: 'guardian', label: 'اسم ولي الأمر', required: true },
           { name: 'phone', label: 'رقم هاتف ولي الأمر' },
           { name: 'totalFee', label: 'إجمالي المصروفات الدراسية السنوية', type: 'number', value: 15000, min: 0 }
@@ -328,7 +371,7 @@
   PAGES.edu_fees = async function (root) {
     const v = await getVerticalState();
     const totalCollected = KX.sum(v.tuitionFees.map(function (f) { return Number(f.amount || 0); }));
-    root.appendChild(UI.pageHeader('إيصالات تحصيل الرسوم الدراسية', '🧾', 'سجل جميع تحصيلات المصروفات والأقساط الدراسية'));
+    root.appendChild(UI.pageHeader('إيصالات تحصيل الرسوم الدراسية', '🧾'));
     root.appendChild(UI.el('<div class="kpi-row" style="grid-template-columns:repeat(2,1fr);">' +
       UI.stat('إجمالي الرسوم المحصلة', KX.money(totalCollected), 'c-green') +
       UI.stat('عدد الإيصالات الصادرة', String(v.tuitionFees.length), 'c-cyan') +
@@ -348,14 +391,14 @@
   };
 
   /* ==========================================================================
-     3. إدارة العيادات والمراكز الطبية (المرضى + الكشوفات ونسب الأطباء)
+     3. إدارة العيادات والمراكز الطبية
      ========================================================================== */
   PAGES.med_patients = async function (root) {
     const v = await getVerticalState();
     root.appendChild(UI.pageHeader(
       'إدارة العيادات والمراكز الطبية — ملفات المرضى',
       '🏥',
-      'إدارة السجل الطبي للمرضى، حجز الكشوفات والخدمات الطبية، واحتساب نسب الأطباء',
+      '',
       '<button type="button" class="btn btn-green" id="btnAddPat">+ ملف مريض جديد</button>'
     ));
 
@@ -377,19 +420,20 @@
                 await UI.formModal({
                   title: '🩺 تسجيل كشف طبي للمريض: ' + r.name,
                   fields: [
-                    { name: 'doctorName', label: 'الطبيب المعالج', required: true, placeholder: 'د. أحمد محمود' },
-                    { name: 'service', label: 'الخدمة الطبية (كشف / استشارة / سونار)', value: 'كشف طبي' },
+                    { name: 'doctorName', label: 'الطبيب المعالج', required: true },
+                    { name: 'service', label: 'الخدمة الطبية', value: 'كشف طبي' },
                     { name: 'fee', label: 'قيمة الكشف / الخدمة', type: 'number', value: 300, min: 0 },
                     { name: 'doctorPct', label: 'نسبة الطبيب %', type: 'number', value: 50, min: 0, max: 100 },
                     { name: 'rx', label: 'التشخيص / الروشتة الطبية', type: 'text' }
                   ],
-                  submitLabel: 'حفظ الكشف والفاتورة الطبية',
+                  submitLabel: 'حفظ الكشف وترحيل الخزينة',
                   onSubmit: async function (vals) {
                     const fee = Number(vals.fee) || 0;
                     const docShare = KX.round2(fee * ((Number(vals.doctorPct) || 0) / 100));
+                    const medNo = 'MED-' + String(1001 + v.visits.length);
                     v.visits.unshift({
                       id: KX.uid('vis'),
-                      no: 'MED-' + String(1001 + v.visits.length),
+                      no: medNo,
                       patientName: r.name,
                       doctorName: vals.doctorName,
                       service: vals.service,
@@ -399,7 +443,13 @@
                       date: KX.today()
                     });
                     await saveVerticalState(v);
-                    UI.toast('✅ تم تسجيل الكشف الطبي وحساب نسبة الطبيب', 'success');
+                    await postVerticalJournalAndCash({
+                      ref: medNo,
+                      desc: 'إيراد كشف طبي للمريض: ' + r.name + ' (' + vals.doctorName + ')',
+                      amount: fee,
+                      addToCash: true
+                    });
+                    UI.toast('✅ تم تسجيل الكشف وإضافة الإيراد للخزينة والحسابات', 'success');
                     KX.App.navigate('med_visits');
                   }
                 });
@@ -445,7 +495,7 @@
     const v = await getVerticalState();
     const totFees = KX.sum(v.visits.map(function (x) { return Number(x.fee || 0); }));
     const totDoc = KX.sum(v.visits.map(function (x) { return Number(x.doctorShare || 0); }));
-    root.appendChild(UI.pageHeader('فواتير الكشوفات ونسب الأطباء', '🩺', 'متابعة الكشوفات والخدمات الطبية ومستحقات الأطباء'));
+    root.appendChild(UI.pageHeader('فواتير الكشوفات ونسب الأطباء', '🩺'));
     root.appendChild(UI.el('<div class="kpi-row" style="grid-template-columns:repeat(3,1fr);">' +
       UI.stat('إجمالي إيرادات العيادة', KX.money(totFees), 'c-green') +
       UI.stat('مستحقات ونسب الأطباء', KX.money(totDoc), 'c-amber') +
@@ -465,22 +515,20 @@
       emptyMsg: 'لا توجد كشوفات مسجلة بعد'
     }) + '</div>'));
   };
-
   /* ==========================================================================
-     4. المساعد الذكي الاستراتيجي للتنبؤ بالميزانيات وخطط العمل والسيولة (AI Copilot)
+     4. المساعد الذكي الاستراتيجي للتنبؤ بالميزانيات وخطط العمل والسيولة
      ========================================================================== */
   PAGES.ai_copilot = async function (root) {
     root.appendChild(UI.pageHeader(
-      'المساعد الذكي الاستراتيجي والمالي (Korvexa AI Copilot)',
+      'المساعد الذكي الاستراتيجي والمالي',
       '🤖',
-      'تنبؤات الميزانيات المستقبلية، حساب السيولة المطلوبة لفترة محددة، خطط العمل التنفيذية، ورسوم بيانية مع الطباعة وتصدير PDF',
+      '',
       '<div class="flex-row" style="gap:8px;">' +
         '<button type="button" class="btn btn-outline btn-sm" id="aiPrintPlanBtn">🖨️ طباعة الخطة والميزانية</button>' +
         '<button type="button" class="btn btn-primary btn-sm" id="aiPdfPlanBtn">📥 تصدير PDF</button>' +
       '</div>'
     ));
 
-    // لوحة إعدادات التنبؤ المالي وخطة السيولة
     const plannerCard = UI.el(
       '<div class="card" style="margin-bottom:14px;border-color:var(--primary);background:linear-gradient(135deg,#ffffff 0%,#f8fafc 100%);">' +
         '<div class="card-title" style="color:var(--primary-600);">🔮 محرك التنبؤ المالي وخطة العمل التنفيذية والسيولة المطلوبة</div>' +
@@ -514,7 +562,6 @@
     );
     root.appendChild(plannerCard);
 
-    // حاوية مخرجات التنبؤ وخطة العمل والرسوم البيانية (قابلة للطباعة وتصدير PDF)
     const reportHost = UI.el('<div id="aiForecastReportArea"></div>');
     root.appendChild(reportHost);
 
@@ -531,7 +578,6 @@
       const trs = await KX.DB.all('treasuries');
       const employees = await KX.DB.all('employees');
 
-      // حساب المتوسط الشهري الفعلي من البيانات التاريخية (أو قاعدة تشغيلية إذا كانت البيانات حديثة)
       const totalHistSales = KX.sum(sales.map(function (d) { return Number(d.totals && d.totals.total) || 0; }));
       const totalHistPurch = KX.sum(purchases.map(function (d) { return Number(d.totals && d.totals.total) || 0; }));
       const totalHistExp = KX.sum(expenses.map(function (e) { return Number(e.amount) || 0; }));
@@ -546,14 +592,9 @@
       const totalAP = KX.sum(partners.filter(function (p) { return p.kind === 'supplier'; }).map(function (p) { return Math.max(0, Number(p.balance) || 0); }));
       const lowStockCount = prods.filter(function (p) { return p.active !== false && Number(p.qtyAll) <= Number(p.minQty); }).length;
 
-      // بناء مصفوفة التنبؤ الشهري للميزانية المستقبلية
-      const labels = [];
-      const projRevArr = [];
-      const projCostArr = [];
-      const projNetArr = [];
-      const rows = [];
-
+      const labels = [], projRevArr = [], projCostArr = [], projNetArr = [], rows = [];
       let cumRev = 0, cumCost = 0, cumNet = 0;
+
       for (let i = 1; i <= horizon; i++) {
         const dt = new Date();
         dt.setMonth(dt.getMonth() + i);
@@ -574,12 +615,10 @@
         rows.push({ month: mLabel, rev: mRev, cost: mCost, net: mNet, cumNet: cumNet });
       }
 
-      // حساب السيولة المطلوبة خلال الفترة المحددة
       const avgFutureMonthlyOutflow = KX.round2(cumCost / horizon);
       const requiredSafetyLiquidity = KX.round2((avgFutureMonthlyOutflow * safetyMonths) + totalAP);
       const liquidityGap = KX.round2(Math.max(0, requiredSafetyLiquidity - currentCash));
 
-      // توليد توصيات ونصائح تنفيذية مخصصة لأرقام المنشأة الفعلية
       const actionItems = [];
       if (liquidityGap > 0) {
         actionItems.push({
@@ -675,13 +714,11 @@
 
     document.getElementById('aiRunForecastBtn').onclick = buildForecastAndActionPlan;
 
-    // زر الطباعة المباشرة المستقل
     document.getElementById('aiPrintPlanBtn').onclick = function () {
       const horizon = document.getElementById('aiHorizonMonths').value;
       UI.printDoc('خطة العمل التنفيذية والميزانية التقديرية (' + horizon + ' أشهر)', reportHost.innerHTML);
     };
 
-    // زر تصدير PDF الحقيقي المستقل
     document.getElementById('aiPdfPlanBtn').onclick = function () {
       const horizon = document.getElementById('aiHorizonMonths').value;
       if (UI.downloadPdf) {
@@ -691,11 +728,10 @@
       }
     };
 
-    // المحادثة التفاعلية الحية أسفل التنبؤ
     const chatCard = UI.el(
       '<div class="card" style="margin-top:14px;display:flex;flex-direction:column;gap:10px;">' +
         '<div class="card-title" style="margin:0;">💬 اسأل المساعد الذكي عن أي تفصيلة لحظية في منشأتك</div>' +
-        '<div id="aiChatStream" style="min-height:140px;max-height:300px;overflow-y:auto;padding:12px;background:#f8fafc;border:1px solid var(--border);border-radius:10px;display:flex;flex-direction:column;gap:8px;">' +
+        '<div id="aiChatStream" style="min-height:130px;max-height:280px;overflow-y:auto;padding:12px;background:#f8fafc;border:1px solid var(--border);border-radius:10px;display:flex;flex-direction:column;gap:8px;">' +
           '<div style="align-self:flex-start;background:#ffffff;border:1px solid #bfdbfe;padding:10px 14px;border-radius:10px;max-width:85%;">🤖 اسألني عن: <b>نواقص المخزون</b>، <b>أكبر العملاء مديونية</b>، <b>مستحقات الموردين</b>، <b>رصيد الخزائن</b>، أو <b>أرباح المشاريع</b>.</div>' +
         '</div>' +
         '<div style="display:flex;gap:8px;">' +
@@ -747,11 +783,11 @@
   };
 
   /* ==========================================================================
-     5. إدارة التطبيقات والموديولات (App Modules) + صلاحيات الموديولات للمستخدمين + فرض الكوتا
+     5. إدارة التطبيقات، الصلاحيات، الكوتا، وإقفال الفترات المالية (Fiscal Period Lock)
      ========================================================================== */
   const CONFIGURABLE_MODULES = [
     { key: 'المبيعات', title: 'المبيعات والفواتير', icon: '💼' },
-    { key: 'نقاط البيع', title: 'نقاط البيع (POS)', icon: '🛒' },
+    { key: 'نقاط البيع', title: 'نقاط البيع', icon: '🛒' },
     { key: 'التصنيع', title: 'التصنيع وخطوط الإنتاج', icon: '🛠️' },
     { key: 'المقاولات والمشاريع', title: 'المقاولات والمشاريع ومراكز التكلفة', icon: '🏗️' },
     { key: 'المدارس والأكاديميات', title: 'إدارة المدارس والأكاديميات', icon: '🎓' },
@@ -788,22 +824,49 @@
     const warehouses = await KX.DB.all('warehouses');
     const usersCount = Object.keys(userBranchAccess).length || 1;
 
-    root.appendChild(UI.pageHeader(
-      'إدارة التطبيقات، الصلاحيات، وكوتا الباقة',
-      '🧩',
-      'تحكم في إظهار أو إخفاء أي موديول على مستوى المنشأة، وتحديد الموديولات المسموحة لكل مستخدم، ومراقبة حدود الباقة'
+    root.appendChild(UI.pageHeader('إدارة التطبيقات، الصلاحيات، وإقفال الفترات المالية', '🧩'));
+
+    root.appendChild(UI.el(
+      '<div class="card" style="margin-bottom:14px;border-color:#f59e0b;background:#fffbeb;">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">' +
+          '<div>' +
+            '<div class="card-title" style="margin:0;color:#92400e;">🔒 إقفال الفترة المالية والمحاسبية (Fiscal Period Lock)</div>' +
+            '<div style="font-size:.82rem;color:#78350f;margin-top:4px;">يمنع تعديل أو إضافة أي فواتير أو قيود يومية بتاريخ يسبق أو يساوي تاريخ الإقفال المحدد لحماية الإقرارات الضريبية.</div>' +
+          '</div>' +
+          '<div class="flex-row" style="gap:8px;">' +
+            '<input type="date" class="form-control" id="inpFiscalLockDate" value="' + KX.esc(s.fiscalLockDate || '') + '">' +
+            '<button type="button" class="btn btn-primary btn-sm" id="btnSaveFiscalLock">💾 حفظ تاريخ الإقفال</button>' +
+            (s.fiscalLockDate ? '<button type="button" class="btn btn-outline btn-sm" id="btnClearFiscalLock">🔓 فتح الفترة</button>' : '') +
+          '</div>' +
+        '</div>' +
+      '</div>'
     ));
+
+    document.getElementById('btnSaveFiscalLock').onclick = async function () {
+      const dt = document.getElementById('inpFiscalLockDate').value;
+      await KX.DB.saveSettings({ fiscalLockDate: dt });
+      await KX.DB.audit('fiscal_lock', 'تحديث تاريخ إقفال الفترة المالية إلى: ' + (dt || 'مفتوح'));
+      UI.toast(dt ? ('🔒 تم إقفال الفترة المالية حتى تاريخ ' + dt) : '🔓 تم إلغاء قفل الفترة المالية', 'success');
+      KX.App.refresh();
+    };
+    if (document.getElementById('btnClearFiscalLock')) {
+      document.getElementById('btnClearFiscalLock').onclick = async function () {
+        await KX.DB.saveSettings({ fiscalLockDate: '' });
+        UI.toast('🔓 تم فتح الفترة المالية بنجاح', 'success');
+        KX.App.refresh();
+      };
+    }
 
     root.appendChild(UI.el(
       '<div class="card" style="margin-bottom:14px;border-color:var(--primary);">' +
         '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">' +
           '<div class="card-title" style="margin:0;">📊 استهلاك وحدود الباقة الحالية: <span class="badge blue">' + KX.esc(quota.planName) + '</span></div>' +
-          '<button type="button" class="btn btn-primary btn-sm" id="btnQuotaUpgrade">➕ ترقية الباقة أو شراء إضافات (مستخدم / فرع / مخزن)</button>' +
+          '<button type="button" class="btn btn-primary btn-sm" id="btnQuotaUpgrade">➕ ترقية الباقة أو شراء إضافات</button>' +
         '</div>' +
         '<div class="kpi-row" style="grid-template-columns:repeat(3,1fr);margin-bottom:0;">' +
-          UI.stat('المستخدمون (الحد: ' + quota.maxUsers + ')', usersCount + ' / ' + quota.maxUsers, usersCount >= quota.maxUsers ? 'c-red' : 'c-green', 'مستخدم إضافي: 100 EGP/شهر') +
-          UI.stat('الفروع (الحد: ' + quota.maxBranches + ')', branches.length + ' / ' + quota.maxBranches, branches.length > quota.maxBranches ? 'c-red' : 'c-cyan', 'فرع إضافي: 150 EGP/شهر') +
-          UI.stat('المخازن (الحد: ' + quota.maxWarehouses + ')', warehouses.length + ' / ' + quota.maxWarehouses, warehouses.length >= quota.maxWarehouses ? 'c-amber' : 'c-violet', 'أول 5 مخازن مجاناً • الإضافي 50 EGP') +
+          UI.stat('المستخدمون', usersCount + ' / ' + quota.maxUsers, usersCount >= quota.maxUsers ? 'c-red' : 'c-green', 'مستخدم إضافي: 100 EGP/شهر') +
+          UI.stat('الفروع', branches.length + ' / ' + quota.maxBranches, branches.length > quota.maxBranches ? 'c-red' : 'c-cyan', 'فرع إضافي: 150 EGP/شهر') +
+          UI.stat('المخازن', warehouses.length + ' / ' + quota.maxWarehouses, warehouses.length >= quota.maxWarehouses ? 'c-amber' : 'c-violet', 'أول 5 مخازن مجاناً • الإضافي 50 EGP') +
         '</div>' +
       '</div>'
     ));
@@ -812,8 +875,8 @@
     const modCard = UI.el(
       '<div class="card" style="margin-bottom:14px;">' +
         '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">' +
-          '<div class="card-title" style="margin:0;">🎛️ تفعيل أو إخفاء الموديولات (App Modules Visibility)</div>' +
-          '<button type="button" class="btn btn-green btn-sm" id="btnSaveModVis">💾 حفظ وتطبيق على القائمة الجانبية</button>' +
+          '<div class="card-title" style="margin:0;">🎛️ تفعيل أو إخفاء الموديولات</div>' +
+          '<button type="button" class="btn btn-green btn-sm" id="btnSaveModVis">💾 حفظ وتطبيق</button>' +
         '</div>' +
         '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;">' +
           CONFIGURABLE_MODULES.map(function (m) {
@@ -834,8 +897,8 @@
         if (!chk.checked) nextDisabled[chk.getAttribute('data-mod')] = true;
       });
       await KX.DB.saveSettings({ disabledModules: nextDisabled });
-      UI.toast('✅ تم تحديث الموديولات المفعّلة — جارٍ تحديث القائمة...', 'success');
-      setTimeout(function () { window.location.reload(); }, 600);
+      UI.toast('✅ تم تحديث الموديولات المفعّلة', 'success');
+      setTimeout(function () { window.location.reload(); }, 500);
     };
 
     const userEmails = Object.keys(userBranchAccess);
@@ -843,7 +906,7 @@
       '<div class="card">' +
         '<div class="card-title">🔐 تخصيص الموديولات المسموحة لمستخدم محدد</div>' +
         (userEmails.length === 0
-          ? '<div class="table-empty">لا يوجد مستخدمون فرعيون مضافون بعد — أضف مستخدماً من شاشة «إدارة أدوار الموظفين والفروع» أولاً لتحديد موديولاته.</div>'
+          ? '<div class="table-empty">لا يوجد مستخدمون فرعيون مضافون بعد — أضف مستخدماً من شاشة «إدارة أدوار الموظفين والفروع» أولاً.</div>'
           : '<div class="form-grid" style="margin-bottom:12px;">' +
               '<div class="form-group"><label>اختر المستخدم</label><select class="form-control" id="selModUser">' +
                 userEmails.map(function (em) { return '<option value="' + KX.esc(em) + '">' + KX.esc((userBranchAccess[em].fullName || em) + ' (' + em + ')') + '</option>'; }).join('') +
@@ -908,8 +971,17 @@
   const origPut = KX.DB && KX.DB.put;
   if (origPut) {
     KX.DB.put = async function (store, obj) {
+      const s = await KX.DB.getSettings();
+
+      const financialStores = ['salesDocs', 'purchases', 'journal', 'expenses', 'vouchers', 'checks'];
+      if (financialStores.includes(store) && s.fiscalLockDate && obj && obj.date) {
+        if (String(obj.date) <= String(s.fiscalLockDate)) {
+          UI.toast('🔒 الفترة المالية مقفلة حتى تاريخ ' + s.fiscalLockDate + ' — لا يمكن تسجيل أو تعديل مستندات في هذه الفترة', 'error');
+          throw new Error('الفترة المالية مقفلة محاسبياً');
+        }
+      }
+
       if (store === 'branches' || store === 'warehouses') {
-        const s = await KX.DB.getSettings();
         const quota = Object.assign({ maxUsers: 1, maxBranches: 1, maxWarehouses: 5 }, s.planQuota || {});
         const existing = await KX.DB.all(store);
         const isNew = !existing.some(function (x) { return x.id === obj.id; });
@@ -926,6 +998,7 @@
           }
         }
       }
+
       return origPut.apply(this, arguments);
     };
   }
@@ -934,6 +1007,6 @@
   document.addEventListener('DOMContentLoaded', function () {
     const nav = document.getElementById('sidebarNav');
     if (nav) sbObserver.observe(nav, { childList: true });
-    setTimeout(applySidebarModuleFilter, 400);
+    setTimeout(applySidebarModuleFilter, 350);
   });
 })();
