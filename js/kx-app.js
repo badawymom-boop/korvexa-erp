@@ -12,8 +12,7 @@
 
   const NAV = [
     { id: 'dashboard', title: 'لوحة التحكم', titleEn: 'Dashboard', icon: '🏠' },
-    { id: 'ai_copilot', title: 'المساعد الذكي (AI Copilot)', titleEn: 'AI Executive Copilot', icon: '🤖' },
-    { group: 'المبيعات', groupEn: 'Sales', icon: '💼', items: [
+      { group: 'المبيعات', groupEn: 'Sales', icon: '💼', items: [
       { id: 'sales_orders', title: 'إدارة أوامر البيع', titleEn: 'Sales Orders', icon: '📋' },
       { id: 'invoices', title: 'إدارة الفواتير', titleEn: 'Invoices', icon: '🧾' },
       { id: 'new_invoice', title: 'إنشاء فاتورة', titleEn: 'New Invoice', icon: '➕' },
