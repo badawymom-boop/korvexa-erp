@@ -88,9 +88,9 @@
   </div>
 
   <div class="toast-host" id="toastStack"></div>
-      <script>
+     <script>
     (async function () {
-      var v = '44.0';
+      var v = '45.0';
       try {
         var headRes = await fetch('js/kx-payment-gateway.js', { method: 'HEAD', cache: 'no-store' });
         var etag = headRes.headers.get('etag') || headRes.headers.get('last-modified');
@@ -148,3 +148,4 @@
   </script>
 </body>
 </html>
+
