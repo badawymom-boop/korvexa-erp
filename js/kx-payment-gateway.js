@@ -255,5 +255,61 @@
       window.open(cleanUrl, '_blank', 'noopener,noreferrer');
     }
   }, true);
+  /* ==========================================================================
+     فرض كوتا المستخدمين على زر (+ دعوة موظف) + زر واتساب في جدول فريق العمل
+     ========================================================================== */
+  document.addEventListener('click', async function (e) {
+    const inviteBtn = e.target.closest('button');
+    if (inviteBtn && (inviteBtn.textContent || '').includes('دعوة موظف')) {
+      if (KX.DB) {
+        const s = await KX.DB.getSettings();
+        const quota = Object.assign({ maxUsers: 1 }, s.planQuota || {});
+        const currentUsers = Object.keys(s.userBranchAccess || {}).length || 1;
+        if (currentUsers >= quota.maxUsers) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          UI.toast('⚠️ وصلت للحد الأقصى للمستخدمين في باقتك (' + quota.maxUsers + ' مستخدم) — أضف مستخدماً إضافياً (100 EGP/شهر)', 'error');
+          if (KX.App && KX.App.openUpgradeModal) KX.App.openUpgradeModal();
+        }
+      }
+    }
+  }, true);
+
+  // إضافة خيار إرسال بيانات الدخول واتساب في قائمة (•••) بجدول فريق العمل
+  const teamObserver = new MutationObserver(function () {
+    if (!window.location.hash.includes('settings_users')) return;
+    document.querySelectorAll('.action-menu, .dropdown-menu, [role="menu"]').forEach(function (menu) {
+      if (menu.dataset.waAdded === '1') return;
+      if (!(menu.innerText || '').includes('تخصيص الفروع')) return;
+      menu.dataset.waAdded = '1';
+
+      const row = menu.closest('tr');
+      const rowText = row ? row.innerText : '';
+      const emailMatch = rowText.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
+      const email = emailMatch ? emailMatch[0] : '';
+
+      const item = document.createElement('button');
+      item.type = 'button';
+      item.className = menu.querySelector('button')?.className || 'btn btn-sm';
+      item.style.cssText = 'width:100%;text-align:right;color:#059669;font-weight:800;';
+      item.innerHTML = '💬 إرسال بيانات الدخول واتساب';
+      item.onclick = function () {
+        const loginLink = window.location.origin + '/login.html';
+        const msg =
+          'مرحباً بك في نظام Korvexa Cloud ERP\n' +
+          'بيانات الدخول الخاصة بك:\n' +
+          '• رابط الدخول: ' + loginLink + '\n' +
+          (email ? ('• البريد الإلكتروني: ' + email + '\n') : '');
+        const cleanUrl = ['https:/', '/whatsapp.com'].join('') + encodeURIComponent(msg);
+        window.open(cleanUrl, '_blank', 'noopener,noreferrer');
+      };
+      menu.prepend(item);
+    });
+  });
+
+  document.addEventListener('DOMContentLoaded', function () {
+    const host = document.getElementById('pageHost');
+    if (host) teamObserver.observe(host, { childList: true, subtree: true });
+  });
 
 })();
