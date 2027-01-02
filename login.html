@@ -311,6 +311,17 @@
             <label data-i18n="su_comp">اسم المنشأة / الشركة *</label>
             <input class="form-control" id="suName" placeholder="شركة النور للتجارة والتوزيع">
           </div>
+                    <div class="form-group" style="margin-top:10px;">
+            <label>رابط الدخول المخصص لمنشأتك (Subdomain) *</label>
+            <div style="display:flex;align-items:center;direction:ltr;background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;overflow:hidden;">
+              <input type="text" id="regCompanySlug" class="form-control" placeholder="alaqeed" required
+                     style="border:none;background:transparent;text-align:left;font-weight:800;"
+                     oninput="this.value=this.value.toLowerCase().replace(/[^a-z0-9-]/g,'')">
+              <span style="padding:0 12px;color:#64748b;font-weight:800;font-size:.85rem;white-space:nowrap;">.korvexa.com</span>
+            </div>
+            <small style="color:#64748b;font-size:.75rem;">حروف إنجليزية صغيرة وأرقام فقط (مثال: alaqeed ليصبح korvexa.com)</small>
+          </div>
+
           <div class="form-group" style="margin-top:10px;">
             <label data-i18n="su_owner">اسم المدير العام (Admin) *</label>
             <input class="form-control" id="suOwnerName" placeholder="أحمد محمد">
