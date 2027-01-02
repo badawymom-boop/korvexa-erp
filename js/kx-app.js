@@ -1,6 +1,7 @@
 /* ============================================================================
-   Korvexa Cloud ERP v31.0 — Complete Daftra-Aligned Sidebar (Zero Duplicates),
-   Direct Domain Report Routes, 4-Screen POS Suite & Executive Dashboard
+   Korvexa Cloud ERP v35.0 — Complete Enterprise Sidebar (Zero Duplicates),
+   AI Executive Copilot, Sector Suites (Contracting, Schools, Clinics) &
+   Unified Competitive Pricing Plans
    ============================================================================ */
 (function () {
   'use strict';
@@ -11,6 +12,7 @@
 
   const NAV = [
     { id: 'dashboard', title: 'لوحة التحكم', titleEn: 'Dashboard', icon: '🏠' },
+    { id: 'ai_copilot', title: 'المساعد الذكي (AI Copilot)', titleEn: 'AI Executive Copilot', icon: '🤖' },
     { group: 'المبيعات', groupEn: 'Sales', icon: '💼', items: [
       { id: 'sales_orders', title: 'إدارة أوامر البيع', titleEn: 'Sales Orders', icon: '📋' },
       { id: 'invoices', title: 'إدارة الفواتير', titleEn: 'Invoices', icon: '🧾' },
@@ -33,6 +35,18 @@
       { id: 'mfg_overhead', title: 'التكاليف غير المباشرة', titleEn: 'Indirect Costs', icon: '💸' },
       { id: 'mfg_stations', title: 'محطات العمل', titleEn: 'Workstations', icon: '🏭' },
       { id: 'mfg_settings', title: 'الإعدادات', titleEn: 'Manufacturing Settings', icon: '🔧' }
+    ] },
+    { group: 'المقاولات والمشاريع', groupEn: 'Projects & Contracting', icon: '🏗️', items: [
+      { id: 'projects_list', title: 'المشاريع ومراكز التكلفة', titleEn: 'Projects & Cost Centers', icon: '🏗️' },
+      { id: 'projects_boq', title: 'مستخلصات الأعمال (BOQ)', titleEn: 'Work Certificates (BOQ)', icon: '📑' }
+    ] },
+    { group: 'المدارس والأكاديميات', groupEn: 'Schools & Academies', icon: '🎓', items: [
+      { id: 'edu_students', title: 'سجل الطلاب والأقساط', titleEn: 'Students & Tuition', icon: '🎓' },
+      { id: 'edu_fees', title: 'إيصالات الرسوم الدراسية', titleEn: 'Tuition Receipts', icon: '🧾' }
+    ] },
+    { group: 'العيادات والمراكز الطبية', groupEn: 'Clinics & Medical', icon: '🏥', items: [
+      { id: 'med_patients', title: 'ملفات المرضى', titleEn: 'Patients Registry', icon: '🏥' },
+      { id: 'med_visits', title: 'الكشوفات ونسب الأطباء', titleEn: 'Medical Visits & Shares', icon: '🩺' }
     ] },
     { group: 'العملاء', groupEn: 'Customers', icon: '🤝', items: [
       { id: 'customers', title: 'إدارة العملاء', titleEn: 'Customers', icon: '👥' },
@@ -121,14 +135,14 @@
     { group: 'القوالب', groupEn: 'Templates', icon: '🖨️', items: [
       { id: 'print_templates', title: 'قوالب الطباعة', titleEn: 'Print Templates', icon: '🖨️' }
     ] },
-       { group: 'الإعدادات', groupEn: 'Settings', icon: '⚙️', items: [
+    { group: 'الإعدادات', groupEn: 'Settings', icon: '⚙️', items: [
       { id: 'account_info', title: 'معلومات الحساب', titleEn: 'Account Info', icon: '🏢' },
       { id: 'settings_company', title: 'إعدادات الحساب والعملة', titleEn: 'Company & Currency', icon: '⚙️' },
       { id: 'data_import', title: 'استيراد البيانات (Excel / CSV)', titleEn: 'Import Data (Excel / CSV)', icon: '📥' },
       { id: 'settings_security', title: 'أمان الحساب وكلمة المرور', titleEn: 'Account Security', icon: '🔐' },
       { id: 'settings_backup', title: 'النسخ الاحتياطي وسجل التدقيق', titleEn: 'Backup & Audit Log', icon: '💾' }
     ] }
-      ];
+  ];
 
   /* Direct Domain Report Route Bindings */
   KX.pages.rep_sales = function (r) { return KX.pages.reports ? KX.pages.reports(r, 'sales') : null; };
@@ -149,9 +163,7 @@
     const btnLang = document.getElementById('btnAppLang');
     if (btnLang) btnLang.textContent = lang === 'en' ? 'عربي 🌐' : 'EN 🌐';
     const tag = document.getElementById('sbTagline');
-    const topSub = document.getElementById('topSub');
     if (tag) tag.textContent = lang === 'en' ? 'Your Digital Business Partner' : 'شريكك الرقمي لإدارة أعمالك';
-    if (topSub) topSub.textContent = lang === 'en' ? 'Your Digital Business Partner' : 'شريكك الرقمي لإدارة أعمالك';
     const roleEl = document.getElementById('userRole');
     if (roleEl && KX.session) {
       const r = KX.session.role || 'owner';
@@ -231,26 +243,39 @@
     if (ov) ov.classList.remove('show');
   }
 
+  /* ==========================================================================
+     Unified Competitive Plans & Add-ons Modal (Matches index.html 100%)
+     ========================================================================== */
   App.openUpgradeModal = function () {
     const liveAcc = (KX.Support && KX.Support.getAccountNo) ? KX.Support.getAccountNo() : 'KX-1001';
     const isEn = getAppLang() === 'en';
     const m = UI.modal({
-      title: isEn ? ('🔄 Upgrade & Renew Subscription — #' + liveAcc) : ('🔄 ترقية الباقة وتجديد الاشتراك — #' + liveAcc),
-      body: '<div class="grid-3" style="gap:10px;text-align:center;">' +
-        '<div class="card" style="margin:0;"><h4>' + (isEn ? 'Starter Plan' : 'الباقة الأساسية') + '</h4><div style="font-size:1.4rem;font-weight:900;color:var(--primary);margin:8px 0;">299 EGP<small>' + (isEn ? '/mo' : '/شهر') + '</small></div><p class="form-hint">' + (isEn ? '1 User • Unlimited Invoices & Stock' : '1 مستخدم • فواتير ومخزون غير محدود') + '</p><button type="button" class="btn btn-outline btn-sm" style="margin-top:10px;width:100%;" data-plan="Starter">' + (isEn ? 'Select Plan' : 'اختيار الباقة') + '</button></div>' +
-        '<div class="card" style="margin:0;border-color:var(--primary);"><h4>' + (isEn ? 'Business Plan' : 'باقة الأعمال') + '</h4><div style="font-size:1.4rem;font-weight:900;color:var(--green);margin:8px 0;">599 EGP<small>' + (isEn ? '/mo' : '/شهر') + '</small></div><p class="form-hint">' + (isEn ? '3 Users • Multi-Branch & Full GL' : '3 مستخدمين • فروع وحسابات كاملة') + '</p><button type="button" class="btn btn-primary btn-sm" style="margin-top:10px;width:100%;" data-plan="Business">' + (isEn ? 'Upgrade Now' : 'ترقية الآن') + '</button></div>' +
-        '<div class="card" style="margin:0;"><h4>' + (isEn ? 'Enterprise Plan' : 'باقة المؤسسات') + '</h4><div style="font-size:1.4rem;font-weight:900;color:var(--violet);margin:8px 0;">999 EGP<small>' + (isEn ? '/mo' : '/شهر') + '</small></div><p class="form-hint">' + (isEn ? '10 Users • Priority Support & AI' : '10 مستخدمين • دعم مباشر وميزات AI') + '</p><button type="button" class="btn btn-outline btn-sm" style="margin-top:10px;width:100%;" data-plan="Enterprise">' + (isEn ? 'Select Plan' : 'اختيار الباقة') + '</button></div>' +
-      '</div>',
+      title: isEn ? ('🔄 Plans & Add-ons — #' + liveAcc) : ('🔄 الباقات والإضافات المرنة — #' + liveAcc),
+      wide: true,
+      body:
+        '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;text-align:center;margin-bottom:14px;">' +
+          '<div class="card" style="margin:0;"><h4>' + (isEn ? 'Starter' : 'الأساسية') + '</h4><div style="font-size:1.35rem;font-weight:900;color:var(--primary);margin:6px 0;">350 EGP<small>' + (isEn ? '/mo' : '/شهر') + '</small></div><p class="form-hint">' + (isEn ? '1 Admin • 1 Branch • 5 Warehouses' : '1 مستخدم (Admin) • فرع 1 • 5 مخازن') + '</p><button type="button" class="btn btn-outline btn-sm" style="margin-top:8px;width:100%;" data-plan="Starter (350 EGP)">' + (isEn ? 'Select' : 'اختيار') + '</button></div>' +
+          '<div class="card" style="margin:0;border-color:var(--primary);"><h4>' + (isEn ? 'Pro' : 'الاحترافية') + '</h4><div style="font-size:1.35rem;font-weight:900;color:var(--green);margin:6px 0;">650 EGP<small>' + (isEn ? '/mo' : '/شهر') + '</small></div><p class="form-hint">' + (isEn ? '3 Users • 1 Branch • 5 Warehouses' : '3 مستخدمين • فرع 1 • 5 مخازن') + '</p><button type="button" class="btn btn-primary btn-sm" style="margin-top:8px;width:100%;" data-plan="Pro (650 EGP)">' + (isEn ? 'Upgrade' : 'ترقية الآن') + '</button></div>' +
+          '<div class="card" style="margin:0;"><h4>' + (isEn ? 'Business' : 'الأعمال') + '</h4><div style="font-size:1.35rem;font-weight:900;color:var(--cyan);margin:6px 0;">1,150 EGP<small>' + (isEn ? '/mo' : '/شهر') + '</small></div><p class="form-hint">' + (isEn ? '7 Users • 3 Branches • 10 Warehouses' : '7 مستخدمين • 3 فروع • 10 مخازن') + '</p><button type="button" class="btn btn-outline btn-sm" style="margin-top:8px;width:100%;" data-plan="Business (1,150 EGP)">' + (isEn ? 'Select' : 'اختيار') + '</button></div>' +
+          '<div class="card" style="margin:0;"><h4>' + (isEn ? 'Enterprise' : 'المؤسسية') + '</h4><div style="font-size:1.35rem;font-weight:900;color:var(--violet);margin:6px 0;">2,200 EGP<small>' + (isEn ? '/mo' : '/شهر') + '</small></div><p class="form-hint">' + (isEn ? '20 Users • 10 Branches • 25 Warehouses' : '20 مستخدماً • 10 فروع • 25 مخزناً') + '</p><button type="button" class="btn btn-outline btn-sm" style="margin-top:8px;width:100%;" data-plan="Enterprise (2,200 EGP)">' + (isEn ? 'Select' : 'اختيار') + '</button></div>' +
+        '</div>' +
+        '<div style="padding:12px;background:#f8fafc;border:1px solid var(--border);border-radius:10px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">' +
+          '<div><b>➕ ' + (isEn ? 'Flexible Add-ons:' : 'إضافات مرنة لأي باقة:') + '</b> ' +
+          '<span class="badge blue">' + (isEn ? '+1 User: 100 EGP/mo' : '+1 مستخدم إضافي: 100 EGP/شهر') + '</span> ' +
+          '<span class="badge green">' + (isEn ? '+1 Branch: 150 EGP/mo' : '+1 فرع إضافي: 150 EGP/شهر') + '</span> ' +
+          '<span class="badge amber">' + (isEn ? '+1 Warehouse (>5): 50 EGP/mo' : '+1 مخزن إضافي (فوق 5): 50 EGP/شهر') + '</span></div>' +
+          '<button type="button" class="btn btn-outline btn-sm" data-plan="Custom Add-on Request">' + (isEn ? 'Request Add-on' : 'طلب إضافة') + '</button>' +
+        '</div>',
       footer: false
     });
     m.body.querySelectorAll('[data-plan]').forEach(function (btn) {
       btn.onclick = function () {
         const p = btn.getAttribute('data-plan');
-        KX.DB.audit('plan_upgrade_request', 'طلب ترقية/تجديد إلى باقة ' + p + ' لحساب #' + liveAcc);
+        KX.DB.audit('plan_upgrade_request', 'طلب باقة/إضافة (' + p + ') لحساب #' + liveAcc);
         m.close();
         UI.toast(isEn
-          ? ('✅ Subscription renewal/upgrade request (' + p + ') sent for #' + liveAcc)
-          : ('✅ تم إرسال طلب تجديد/ترقية الباقة (' + p + ') لحساب #' + liveAcc + ' بنجاح!'), 'success');
+          ? ('✅ Plan/Add-on request (' + p + ') sent for #' + liveAcc)
+          : ('✅ تم إرسال طلب الباقة/الإضافة (' + p + ') لحساب #' + liveAcc + ' بنجاح!'), 'success');
       };
     });
   };
@@ -533,13 +558,13 @@
       '<div class="flex-row" style="gap:6px;flex-wrap:wrap;">' +
         '<button type="button" class="btn btn-primary" id="dbInv">' + (isEn ? '➕ New Invoice' : '➕ فاتورة جديدة') + '</button>' +
         '<button type="button" class="btn btn-cyan" id="dbPos">' + (isEn ? '🛒 Point of Sale' : '🛒 نقاط البيع') + '</button>' +
-        '<button type="button" class="btn btn-green" id="dbRec">' + (isEn ? '📥 Receipt Voucher' : '📥 سند قبض') + '</button>' +
+        '<button type="button" class="btn btn-violet" id="dbAi">' + (isEn ? '🤖 AI Copilot' : '🤖 المساعد الذكي') + '</button>' +
       '</div>'
     ));
 
     document.getElementById('dbInv').onclick = function () { App.navigate('new_invoice'); };
     document.getElementById('dbPos').onclick = function () { App.navigate('pos'); };
-    document.getElementById('dbRec').onclick = function () { App.navigate('receipt_vouchers'); };
+    document.getElementById('dbAi').onclick = function () { App.navigate('ai_copilot'); };
 
     const tiles = [
       ['invoices', '🧾', isEn ? 'Manage Invoices' : 'إدارة الفواتير', '#2563eb'],
@@ -547,8 +572,8 @@
       ['products', '🏷️', isEn ? 'Products' : 'الأصناف', '#10b981'],
       ['customers', '👥', isEn ? 'Customers' : 'العملاء', '#8b5cf6'],
       ['purchases', '📦', isEn ? 'Purchases' : 'المشتريات', '#f59e0b'],
-      ['receipt_vouchers', '📥', isEn ? 'Receipt Vouchers' : 'مدفوعات العملاء', '#0d9488'],
-      ['payment_vouchers', '📤', isEn ? 'Payment Vouchers' : 'مدفوعات الموردين', '#ec4899'],
+      ['projects_list', '🏗️', isEn ? 'Projects & BOQ' : 'المشاريع والمقاولات', '#0d9488'],
+      ['ai_copilot', '🤖', isEn ? 'AI Copilot' : 'المساعد الذكي', '#ec4899'],
       ['checks_in', '🏦', isEn ? 'Incoming Checks' : 'الشيكات المستلمة', '#6366f1']
     ];
     const quickBar = UI.el('<div class="kx-quick-bar">' + tiles.map(function (t) {
