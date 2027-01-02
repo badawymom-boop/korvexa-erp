@@ -1,10 +1,9 @@
 /* ============================================================================
-   Korvexa Cloud ERP — Future-Proof Enterprise Core v42.0 (2027–2037 Architecture)
-   1. Hybrid Billing Engine (InstaPay, Vodafone Cash & Future API Gateways)
-   2. Granular RBAC & Full Staff Lifecycle (WhatsApp + Link, Password Reset, Hard Delete)
-   3. Dynamic Plugin & Module Registry (Odoo-Style Extensibility)
-   4. Automated Event Hooks & External Webhook Dispatcher
-   5. Multi-Tenant Subdomain Router
+   Korvexa Cloud ERP — Complete Enterprise Core v43.0
+   1. Direct InstaPay & Vodafone Cash Subscription Gateway
+   2. Odoo/Daftra-Style Extensible Plugin & Workflow Engine
+   3. Multi-Tenant Subdomain Routing
+   4. Complete Team Lifecycle (WhatsApp + Site Link, Password Change, Hard Delete)
    ============================================================================ */
 (function () {
   'use strict';
@@ -14,41 +13,37 @@
 
   const SITE_LOGIN_URL = 'https://vercel.app';
 
-  // إعدادات التحصيل المباشر (ضع أرقامك الفعلية هنا)
+  // ضع أرقامك الفعلية هنا لاستقبال تحويلات المشتركين
   const DEFAULT_WALLETS = {
-    instapayHandle: 'badawymom@instapay',
-    instapayPhone:  '+2010033372099',
-    vcashNumber:    '+201003372099',
-    whatsappAdmin:  '+201003372099', // رقم الواتساب بصيغة دولية بدون + لاستقبال الإيصالات
+    instapayHandle: 'korvexa@instapay',
+    instapayPhone:  '01000000000',
+    vcashNumber:    '01000000000',
+    whatsappAdmin:  '201000000000', // رقم الواتساب بصيغة دولية بدون + لاستقبال الإيصالات
     receiverName:   'إدارة منصة Korvexa Cloud ERP'
   };
 
   /* ==========================================================================
-     1. محرك الإضافات والأتمتة المستقبلي (Odoo/Daftra-Style Extensible Plugin Core)
+     1. محرك الإضافات والأتمتة المستقبلي (Extensible Plugin & Event Core)
      ========================================================================== */
   KX.EnterpriseCore = {
-    version: '42.0-LTS',
+    version: '43.0-LTS',
     plugins: {},
     hooks: {},
 
-    // تسجيل أي موديول أو توسعة مستقبلية دون تعديل نواة النظام
     registerPlugin: function (id, meta) {
       this.plugins[id] = Object.assign({ id: id, enabled: true, installedAt: KX.now() }, meta);
     },
 
-    // الاشتراك في أحداث النظام (مثل: onInvoiceApproved, onLowStock, onUserDeleted)
     on: function (eventName, handler) {
       if (!this.hooks[eventName]) this.hooks[eventName] = [];
       this.hooks[eventName].push(handler);
     },
 
-    // إطلاق حدث وتشغيل كافة الإجراءات المرتبطة به
     emit: async function (eventName, payload) {
       const list = this.hooks[eventName] || [];
       for (let i = 0; i < list.length; i++) {
         try { await list[i](payload); } catch (e) { console.warn('Hook error:', e); }
       }
-      // إرسال Webhook خارجي إذا قام المشترك بضبط رابط تكامل مستقبلي (ZATCA / ETA / ERP API)
       try {
         const s = await KX.DB.getSettings();
         if (s.externalWebhookUrl && s.externalWebhookEvents && s.externalWebhookEvents.includes(eventName)) {
@@ -274,11 +269,7 @@
   })();
 
   /* ==========================================================================
-     4. إدارة دورة حياة المستخدمين الكاملة (Odoo/Daftra RBAC & Staff Lifecycle)
-        - فرض كوتا المستخدمين
-        - إرسال رابط الدخول الرسمي + البريد + كلمة المرور عبر واتساب
-        - تغيير كلمة المرور الفوري
-        - حذف المستخدم نهائياً وسحب كافة صلاحياته
+     4. إدارة دورة حياة المستخدمين الكاملة (مراقبة document.body فوراً)
      ========================================================================== */
   document.addEventListener('click', async function (e) {
     // 1) فرض كوتا المستخدمين عند الضغط على (+ دعوة موظف)
@@ -298,7 +289,19 @@
       }
     }
 
-    // 2) التقاط زر إرسال عبر واتساب في نافذة إنشاء الموظف
+    // 2) التقاط البريد الإلكتروني للصف الذي تم الضغط على زر (•••) بجانبه
+    const dotsBtn = e.target.closest('button');
+    if (dotsBtn && (dotsBtn.textContent || '').trim() === '•••') {
+      const tr = dotsBtn.closest('tr');
+      if (tr) {
+        const trTxt = tr.innerText || '';
+        const em = trTxt.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
+        window._kxLastTeamRowEmail = em ? em[0] : '';
+        window._kxLastTeamRowIsOwner = trTxt.includes('مالك المنشأة');
+      }
+    }
+
+    // 3) التقاط زر إرسال عبر واتساب في نافذة إنشاء الموظف
     const waBtn = e.target.closest('a, button');
     if (!waBtn) return;
     const txt = (waBtn.textContent || '').trim();
@@ -334,8 +337,8 @@
     }
   }, true);
 
-  // 3) إضافة أزرار (واتساب + تغيير كلمة المرور + حذف نهائي) في قائمة (•••) بجدول فريق العمل
-  const teamObserver = new MutationObserver(function () {
+  // 4) حقن أزرار (واتساب + تغيير كلمة المرور + حذف نهائي) في أي قائمة منسدلة تحتوي على "تخصيص الفروع"
+  function injectTeamDropdownActions() {
     if (!window.location.hash.includes('settings_users')) return;
 
     document.querySelectorAll('.modal, .kx-modal, [role="dialog"]').forEach(function (dlg) {
@@ -349,25 +352,26 @@
       }
     });
 
-    document.querySelectorAll('.action-menu, .dropdown-menu, [role="menu"]').forEach(function (menu) {
-      if (menu.dataset.staffActionsAdded === '1') return;
-      if (!(menu.innerText || '').includes('تخصيص الفروع')) return;
-      menu.dataset.staffActionsAdded = '1';
+    document.querySelectorAll('div, ul').forEach(function (box) {
+      if (box.dataset.staffActionsAdded === '1') return;
+      const txt = box.innerText || '';
+      if (!txt.includes('تخصيص الفروع والصلاحيات') || !txt.includes('إيقاف الحساب مؤقتاً')) return;
+      if (box.querySelectorAll('button, a').length > 5) return;
 
-      const row = menu.closest('tr');
-      const rowText = row ? row.innerText : '';
-      const emailMatch = rowText.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
-      const email = emailMatch ? emailMatch[0] : '';
-      const isOwnerRow = rowText.includes('مالك المنشأة');
-      const baseBtnClass = menu.querySelector('button')?.className || 'btn btn-sm';
+      box.dataset.staffActionsAdded = '1';
+      const email = window._kxLastTeamRowEmail || '';
+      const isOwnerRow = Boolean(window._kxLastTeamRowIsOwner);
+      const sampleBtn = box.querySelector('button, a');
+      const baseBtnClass = sampleBtn ? sampleBtn.className : '';
 
       // أ) زر إرسال بيانات الدخول واتساب
       const waItem = document.createElement('button');
       waItem.type = 'button';
       waItem.className = baseBtnClass;
-      waItem.style.cssText = 'width:100%;text-align:right;color:#059669;font-weight:800;';
+      waItem.style.cssText = 'display:flex;align-items:center;gap:8px;width:100%;padding:8px 12px;border:none;background:transparent;text-align:right;color:#059669;font-weight:800;cursor:pointer;';
       waItem.innerHTML = '💬 إرسال بيانات الدخول واتساب';
       waItem.onclick = function () {
+        box.remove();
         const savedPasses = JSON.parse(localStorage.getItem('kx_staff_passes') || '{}');
         const pass = email ? (savedPasses[email.toLowerCase()] || '') : '';
         const msg =
@@ -379,15 +383,16 @@
         const cleanUrl = ['https:/', '/whatsapp.com'].join('') + encodeURIComponent(msg);
         window.open(cleanUrl, '_blank', 'noopener,noreferrer');
       };
-      menu.prepend(waItem);
+      box.prepend(waItem);
 
       // ب) زر تغيير كلمة المرور
       const passItem = document.createElement('button');
       passItem.type = 'button';
       passItem.className = baseBtnClass;
-      passItem.style.cssText = 'width:100%;text-align:right;color:#2563eb;font-weight:800;';
+      passItem.style.cssText = 'display:flex;align-items:center;gap:8px;width:100%;padding:8px 12px;border:none;background:transparent;text-align:right;color:#2563eb;font-weight:800;cursor:pointer;';
       passItem.innerHTML = '🔑 تغيير كلمة المرور';
       passItem.onclick = async function () {
+        box.remove();
         if (!email) return;
         const newPass = 'Kx#' + Math.floor(100000 + Math.random() * 900000);
         await UI.formModal({
@@ -416,16 +421,17 @@
           }
         });
       };
-      menu.appendChild(passItem);
+      box.appendChild(passItem);
 
-      // ج) زر حذف المستخدم نهائياً (لغير مالك المنشأة)
+      // ج) زر حذف المستخدم نهائياً
       if (!isOwnerRow && email) {
         const delItem = document.createElement('button');
         delItem.type = 'button';
         delItem.className = baseBtnClass;
-        delItem.style.cssText = 'width:100%;text-align:right;color:#dc2626;font-weight:800;border-top:1px solid #fee2e2;margin-top:4px;padding-top:6px;';
+        delItem.style.cssText = 'display:flex;align-items:center;gap:8px;width:100%;padding:8px 12px;border:none;border-top:1px solid #fee2e2;background:transparent;text-align:right;color:#dc2626;font-weight:800;cursor:pointer;';
         delItem.innerHTML = '🗑️ حذف المستخدم نهائياً';
         delItem.onclick = async function () {
+          box.remove();
           const ok = await UI.confirm('⚠️ هل أنت متأكد من حذف المستخدم (' + email + ') نهائياً؟ سيتم سحب صلاحياته فوراً ومنعه من الدخول للبرنامج.');
           if (!ok) return;
 
@@ -451,13 +457,11 @@
           UI.toast('✅ تم حذف المستخدم (' + email + ') نهائياً وتحرير مقعده في الباقة', 'success');
           KX.App.refresh();
         };
-        menu.appendChild(delItem);
+        box.appendChild(delItem);
       }
     });
-  });
+  }
 
-  document.addEventListener('DOMContentLoaded', function () {
-    const host = document.getElementById('pageHost');
-    if (host) teamObserver.observe(host, { childList: true, subtree: true });
-  });
+  const bodyObserver = new MutationObserver(injectTeamDropdownActions);
+  bodyObserver.observe(document.body, { childList: true, subtree: true });
 })();
