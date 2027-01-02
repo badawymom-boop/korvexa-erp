@@ -88,27 +88,14 @@
   </div>
 
   <div class="toast-host" id="toastStack"></div>
-    <script>
+      <script>
     (async function () {
-      var v = '43.0';
+      var v = '44.0';
       try {
-        // فحص بصمة آخر تحديث من سيرفر Vercel مباشرةً (بدون أي حدود API أو تعديل يدوي)
         var headRes = await fetch('js/kx-payment-gateway.js', { method: 'HEAD', cache: 'no-store' });
         var etag = headRes.headers.get('etag') || headRes.headers.get('last-modified');
-        if (etag) {
-          v = etag.replace(/[^a-zA-Z0-9]/g, '').slice(0, 12);
-        }
+        if (etag) v = etag.replace(/[^a-zA-Z0-9]/g, '').slice(0, 12);
       } catch (e) {}
-
-      // مسح أي كاش قديم تلقائياً فور تغير بصمة السيرفر
-      var lastVer = localStorage.getItem('kx_auto_build_tag');
-      if (lastVer && lastVer !== v && 'caches' in window) {
-        try {
-          var keys = await caches.keys();
-          await Promise.all(keys.map(function (k) { return caches.delete(k); }));
-        } catch (e) {}
-      }
-      localStorage.setItem('kx_auto_build_tag', v);
 
       var scripts = [
         'js/kx-core.js',
@@ -161,4 +148,3 @@
   </script>
 </body>
 </html>
-
