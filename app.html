@@ -88,9 +88,18 @@
   </div>
 
   <div class="toast-host" id="toastStack"></div>
-  <script>
-    (function () {
-      var v = Date.now();
+    <script>
+    (async function () {
+      var v = '38.0';
+      try {
+        var apiUrl = ['https:/', '/github.com'].join('');
+        var res = await fetch(apiUrl, { cache: 'no-store' });
+        if (res.ok) {
+          var data = await res.json();
+          if (data && data.sha) v = data.sha.slice(0, 8);
+        }
+      } catch (e) {}
+
       var scripts = [
         'js/kx-core.js',
         'js/kx-db.js',
@@ -117,11 +126,12 @@
         'js/kx-verticals.js',
         'js/kx-manufacturing.js',
         'js/kx-io-engine.js',
-        'js/kx-i18n.js',
         'js/kx-enterprise-suites.js',
+        'js/kx-i18n.js',
         'js/kx-app.js',
         'js/kx-account-support.js'
       ];
+
       function loadNext(i) {
         if (i >= scripts.length) {
           if (document.readyState !== 'loading') {
@@ -140,3 +150,4 @@
   </script>
 </body>
 </html>
+
