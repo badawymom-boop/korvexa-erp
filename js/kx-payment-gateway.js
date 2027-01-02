@@ -439,7 +439,7 @@
 
           await KX.DB.audit('user_deleted', 'حذف المستخدم نهائياً وسحب صلاحياته: ' + email);
           await KX.EnterpriseCore.emit('onUserDeleted', { email: email });
-                             try {
+                                  try {
             const sb = (KX.Cloud && (KX.Cloud.sb || KX.Cloud.client)) || window.supabaseClient;
             if (sb && sb.from) {
               await sb.from('tenant_users').delete().ilike('email', email);
@@ -449,7 +449,8 @@
           document.querySelectorAll('table tbody tr').forEach(function (tr) {
             if ((tr.innerText || '').toLowerCase().includes(email.toLowerCase())) tr.remove();
           });
-          UI.toast('✅ تم حذف المستخدم (' + email + ') نهائياً وتحرير مقعده في الباقة', 'success');
+
+                   UI.toast('✅ تم حذف المستخدم (' + email + ') نهائياً وتحرير مقعده في الباقة', 'success');
           KX.App.refresh();
         };
         box.appendChild(delItem);
