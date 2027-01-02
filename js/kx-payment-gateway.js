@@ -15,10 +15,10 @@
 
   // ضع أرقامك الفعلية هنا لاستقبال تحويلات المشتركين
   const DEFAULT_WALLETS = {
-    instapayHandle: 'korvexa@instapay',
-    instapayPhone:  '01000000000',
-    vcashNumber:    '01000000000',
-    whatsappAdmin:  '201000000000', // رقم الواتساب بصيغة دولية بدون + لاستقبال الإيصالات
+    instapayHandle: 'badawymom@instapay',
+    instapayPhone:  '+201003372099',
+    vcashNumber:    '+201003372099',
+    whatsappAdmin:  '+201003372099', // رقم الواتساب بصيغة دولية بدون + لاستقبال الإيصالات
     receiverName:   'إدارة منصة Korvexa Cloud ERP'
   };
 
