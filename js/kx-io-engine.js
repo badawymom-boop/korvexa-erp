@@ -1,6 +1,6 @@
 /* ============================================================================
-   Korvexa Cloud ERP v33.1 — Universal Report Enhancer (All 151 Reports),
-   Full-Render PDF Download, Direct Print & Excel / CSV Data Importer
+   Korvexa Cloud ERP v34.0 — Compact Charts + Sleek Toggle, Clean Topbar,
+   Full-Render PDF Download, Debit/Credit Tags & Excel/CSV Data Importer
    ============================================================================ */
 (function () {
   'use strict';
@@ -25,7 +25,28 @@
   })();
 
   /* ==========================================================================
-     1. الطباعة المباشرة الفورية في نفس الصفحة + تنزيل ملف PDF حقيقي ممتلئ 100%
+     1. تنسيقات تصغير الرسوم البيانية وتنظيف شريط الهيدر العلوي
+     ========================================================================== */
+  (function injectCompactUiStyles() {
+    if (document.getElementById('kxCompactUiCss')) return;
+    const st = document.createElement('style');
+    st.id = 'kxCompactUiCss';
+    st.textContent =
+      '/* إزالة النص الفرعي تحت اسم المشترك فقط وإزالة شارة الدعم من الهيدر */' +
+      '.topbar #topSub, .topbar .company-sub, .topbar #topSupportBadges, .topbar .kx-support-pill, .topbar .tb-support-badges { display: none !important; }' +
+      '/* تصغير ارتفاع الرسوم البيانية في التقارير ولوحة التحكم */' +
+      '#biChartArea { max-height: 235px; overflow: hidden; transition: all .22s ease; }' +
+      '#biChartArea svg, .chart-box svg { max-height: 205px !important; height: 205px !important; width: 100% !important; }' +
+      '#biChartArea.kx-chart-hidden { display: none !important; }' +
+      '/* زر تبديل الرسم البياني الأنيق */' +
+      '.kx-chart-toggle-btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 13px; border-radius: 9px; border: 1px solid #cbd5e1; background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%); color: #1e293b; font-size: .8rem; font-weight: 800; cursor: pointer; box-shadow: 0 1px 2px rgba(15,23,42,.05); transition: all .15s ease; }' +
+      '.kx-chart-toggle-btn:hover { background: var(--primary-50); border-color: #93c5fd; color: var(--primary-600); }' +
+      '.kx-chart-toggle-btn.is-hidden { background: #f1f5f9; color: #64748b; border-color: #cbd5e1; }';
+    document.head.appendChild(st);
+  })();
+
+  /* ==========================================================================
+     2. الطباعة المباشرة الفورية في نفس الصفحة + تنزيل ملف PDF حقيقي ممتلئ 100%
      ========================================================================== */
   function buildPrintableHtml(title, bodyHtml, settings) {
     const s = settings || {};
@@ -137,7 +158,7 @@
     const tblWrap = document.querySelector('#biOutputHost .card:last-child');
 
     let html = '';
-    if (includeChart && chartDom && chartDom.innerHTML.trim()) {
+    if (includeChart && chartDom && chartDom.innerHTML.trim() && !chartDom.classList.contains('kx-chart-hidden')) {
       html += '<div style="margin-bottom:12px;">' + chartDom.innerHTML + '</div>';
     }
     if (tblWrap) html += tblWrap.innerHTML;
@@ -148,9 +169,10 @@
   }, true);
 
   /* ==========================================================================
-     2. معزز جميع التقارير في النظام (All Reports):
-        - توضيح حالة الرصيد (مدين / دائن / متزن) تلقائياً في كل التقارير
-        - خيار «إخفاء الأرصدة الصفرية» في شريط كل تقرير
+     3. معزز جميع التقارير:
+        - زر أنيق لإخفاء وإظهار الرسم البياني
+        - توضيح حالة الرصيد (مدين / دائن / متزن) تلقائياً
+        - خيار «إخفاء الأرصدة الصفرية»
      ========================================================================== */
   function parseArabicOrEnglishNumber(txt) {
     if (!txt) return 0;
@@ -165,9 +187,36 @@
     if (!outHost) return;
 
     const headerBar = outHost.querySelector('.card .flex-row');
+    const chartArea = document.getElementById('biChartArea');
     const table = outHost.querySelector('table.kx-table');
+
+    // إضافة زر أنيق لإخفاء/إظهار الرسم البياني بجانب زر الإعدادات
+    if (headerBar && chartArea && !document.getElementById('kxToggleChartBtn')) {
+      const tBtn = document.createElement('button');
+      tBtn.type = 'button';
+      tBtn.id = 'kxToggleChartBtn';
+      tBtn.className = 'kx-chart-toggle-btn';
+      const savedHidden = localStorage.getItem('kx_hide_rep_chart') === '1';
+      if (savedHidden) {
+        chartArea.classList.add('kx-chart-hidden');
+        tBtn.classList.add('is-hidden');
+        tBtn.innerHTML = '📊 إظهار الرسم البياني';
+      } else {
+        tBtn.innerHTML = '📉 إخفاء الرسم البياني';
+      }
+
+      tBtn.onclick = function () {
+        const nowHidden = chartArea.classList.toggle('kx-chart-hidden');
+        tBtn.classList.toggle('is-hidden', nowHidden);
+        tBtn.innerHTML = nowHidden ? '📊 إظهار الرسم البياني' : '📉 إخفاء الرسم البياني';
+        localStorage.setItem('kx_hide_rep_chart', nowHidden ? '1' : '0');
+      };
+      headerBar.prepend(tBtn);
+    }
+
     if (!table) return;
 
+    // إضافة خيار إخفاء الأرصدة الصفرية
     if (headerBar && !document.getElementById('kxHideZeroWrap')) {
       const wrap = document.createElement('label');
       wrap.id = 'kxHideZeroWrap';
@@ -224,7 +273,7 @@
   });
 
   /* ==========================================================================
-     3. شاشة استيراد البيانات الشاملة من Excel & CSV (PAGES.data_import)
+     4. شاشة استيراد البيانات الشاملة من Excel & CSV (PAGES.data_import)
      ========================================================================== */
   const IMPORT_SCHEMAS = {
     customers: {
