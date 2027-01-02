@@ -439,6 +439,12 @@
 
           await KX.DB.audit('user_deleted', 'حذف المستخدم نهائياً وسحب صلاحياته: ' + email);
           await KX.EnterpriseCore.emit('onUserDeleted', { email: email });
+                     try {
+            if (KX.Cloud && KX.Cloud.client) {
+              await KX.Cloud.client.from('tenant_users').delete().eq('email', email);
+            }
+          } catch (e) {}
+
           UI.toast('✅ تم حذف المستخدم (' + email + ') نهائياً وتحرير مقعده في الباقة', 'success');
           KX.App.refresh();
         };
