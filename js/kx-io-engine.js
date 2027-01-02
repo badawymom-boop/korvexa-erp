@@ -1,6 +1,6 @@
 /* ============================================================================
-   Korvexa Cloud ERP v34.0 — Compact Charts + Sleek Toggle, Clean Topbar,
-   Full-Render PDF Download, Debit/Credit Tags & Excel/CSV Data Importer
+   Korvexa Cloud ERP v37.0 — Clean Titles (No Subtitles/Counts), Topbar AI Button,
+   Full-Chart PDF Export, Compact Charts, Debit/Credit Tags & Excel/CSV Importer
    ============================================================================ */
 (function () {
   'use strict';
@@ -25,7 +25,7 @@
   })();
 
   /* ==========================================================================
-     1. تنسيقات تصغير الرسوم البيانية وتنظيف شريط الهيدر العلوي
+     1. تنسيقات تنظيف العناوين وتصغير الرسوم البيانية وتنظيف شريط الهيدر العلوي
      ========================================================================== */
   (function injectCompactUiStyles() {
     if (document.getElementById('kxCompactUiCss')) return;
@@ -34,10 +34,14 @@
     st.textContent =
       '/* إزالة النص الفرعي تحت اسم المشترك فقط وإزالة شارة الدعم من الهيدر */' +
       '.topbar #topSub, .topbar .company-sub, .topbar #topSupportBadges, .topbar .kx-support-pill, .topbar .tb-support-badges { display: none !important; }' +
+      '/* إخفاء كافة النصوص التوضيحية والوصفية أسفل عناوين الصفحات والبطاقات في كل البرنامج */' +
+      '.page-header p, .ph-sub, .page-sub, .card-sub { display: none !important; }' +
       '/* تصغير ارتفاع الرسوم البيانية في التقارير ولوحة التحكم */' +
       '#biChartArea { max-height: 235px; overflow: hidden; transition: all .22s ease; }' +
       '#biChartArea svg, .chart-box svg { max-height: 205px !important; height: 205px !important; width: 100% !important; }' +
       '#biChartArea.kx-chart-hidden { display: none !important; }' +
+      '/* إظهار الأعمدة البيانية كاملة بارتفاعها الطبيعي داخل ملف PDF */' +
+      '.kx-pdf-rendering #biChartArea, .kx-pdf-rendering svg { max-height: none !important; height: 220px !important; overflow: visible !important; }' +
       '/* زر تبديل الرسم البياني الأنيق */' +
       '.kx-chart-toggle-btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 13px; border-radius: 9px; border: 1px solid #cbd5e1; background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%); color: #1e293b; font-size: .8rem; font-weight: 800; cursor: pointer; box-shadow: 0 1px 2px rgba(15,23,42,.05); transition: all .15s ease; }' +
       '.kx-chart-toggle-btn:hover { background: var(--primary-50); border-color: #93c5fd; color: var(--primary-600); }' +
@@ -46,7 +50,40 @@
   })();
 
   /* ==========================================================================
-     2. الطباعة المباشرة الفورية في نفس الصفحة + تنزيل ملف PDF حقيقي ممتلئ 100%
+     2. إضافة زر المساعد الذكي في الهيدر + تنظيف العناوين من الأقواس التوضيحية
+     ========================================================================== */
+  function mountTopbarAiButton() {
+    const actions = document.querySelector('.topbar .tb-actions');
+    if (!actions || document.getElementById('btnTopAiCopilot')) return;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'btnTopAiCopilot';
+    btn.className = 'kx-lang-pill';
+    btn.title = 'المساعد الذكي الاستراتيجي والمالي';
+    btn.style.cssText = 'background:linear-gradient(135deg,#2563eb,#7c3aed);color:#fff;border:none;font-weight:800;display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border-radius:9px;cursor:pointer;';
+    btn.innerHTML = '🤖 <span>المساعد الذكي</span>';
+    btn.onclick = function () { if (KX.App) KX.App.navigate('ai_copilot'); };
+    actions.prepend(btn);
+  }
+
+  function cleanModuleTitles() {
+    document.querySelectorAll('#repHubDomainFilter option, .page-header h1, .card-title').forEach(function (el) {
+      if (el.getAttribute('data-cleaned') === '1') return;
+      if (el.children.length === 0) {
+        el.textContent = el.textContent
+          .replace(/\s*\(\d+\)\s*/g, '')
+          .replace(/\s*\(BI\)\s*/gi, '')
+          .replace(/\s*\(POS\)\s*/gi, '')
+          .replace(/\s*\(BOQ\)\s*/gi, '')
+          .replace(/\s*\(Korvexa AI Copilot\)\s*/gi, '')
+          .trim();
+      }
+      el.setAttribute('data-cleaned', '1');
+    });
+  }
+
+  /* ==========================================================================
+     3. الطباعة المباشرة الفورية في نفس الصفحة + تنزيل ملف PDF حقيقي ممتلئ 100%
      ========================================================================== */
   function buildPrintableHtml(title, bodyHtml, settings) {
     const s = settings || {};
@@ -105,6 +142,7 @@
 
     const sheet = document.createElement('div');
     sheet.dir = 'rtl';
+    sheet.className = 'kx-pdf-rendering';
     sheet.style.cssText = 'width:1040px;background:#ffffff;color:#0f172a;padding:22px;border-radius:10px;font-family:"Cairo","Segoe UI",Tahoma,Arial,sans-serif;box-shadow:0 20px 50px rgba(0,0,0,.4);';
     sheet.innerHTML =
       '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #0f172a;padding-bottom:10px;margin-bottom:14px;">' +
@@ -131,7 +169,7 @@
     const safeName = String(title || 'report').replace(/[\\/:*?"<>|]/g, '_') + '_' + KX.today() + '.pdf';
 
     try {
-      await new Promise(function (r) { setTimeout(r, 150); });
+      await new Promise(function (r) { setTimeout(r, 200); });
       await window.html2pdf().set({
         margin: 8,
         filename: safeName,
@@ -169,7 +207,7 @@
   }, true);
 
   /* ==========================================================================
-     3. معزز جميع التقارير:
+     4. معزز جميع التقارير:
         - زر أنيق لإخفاء وإظهار الرسم البياني
         - توضيح حالة الرصيد (مدين / دائن / متزن) تلقائياً
         - خيار «إخفاء الأرصدة الصفرية»
@@ -183,6 +221,9 @@
   }
 
   function enhanceBiReportOutput() {
+    mountTopbarAiButton();
+    cleanModuleTitles();
+
     const outHost = document.getElementById('biOutputHost');
     if (!outHost) return;
 
@@ -190,7 +231,6 @@
     const chartArea = document.getElementById('biChartArea');
     const table = outHost.querySelector('table.kx-table');
 
-    // إضافة زر أنيق لإخفاء/إظهار الرسم البياني بجانب زر الإعدادات
     if (headerBar && chartArea && !document.getElementById('kxToggleChartBtn')) {
       const tBtn = document.createElement('button');
       tBtn.type = 'button';
@@ -216,7 +256,6 @@
 
     if (!table) return;
 
-    // إضافة خيار إخفاء الأرصدة الصفرية
     if (headerBar && !document.getElementById('kxHideZeroWrap')) {
       const wrap = document.createElement('label');
       wrap.id = 'kxHideZeroWrap';
@@ -269,33 +308,35 @@
     enhanceBiReportOutput();
   });
   document.addEventListener('DOMContentLoaded', function () {
+    mountTopbarAiButton();
+    cleanModuleTitles();
     observer.observe(document.body, { childList: true, subtree: true });
   });
 
   /* ==========================================================================
-     4. شاشة استيراد البيانات الشاملة من Excel & CSV (PAGES.data_import)
+     5. شاشة استيراد البيانات الشاملة من Excel & CSV (PAGES.data_import)
      ========================================================================== */
   const IMPORT_SCHEMAS = {
     customers: {
-      title: 'استيراد العملاء (Customers)',
+      title: 'استيراد العملاء',
       sampleName: 'قالب_استيراد_العملاء',
       headers: ['اسم العميل', 'رقم الهاتف', 'البريد الإلكتروني', 'الرقم الضريبي', 'حد الائتمان', 'الرصيد الافتتاحي', 'العنوان'],
       sampleRow: ['شركة النور للتجارة', '01001234567', 'info@alnoor.com', '300123456789', '50000', '0', 'القاهرة - مدينة نصر']
     },
     suppliers: {
-      title: 'استيراد الموردين (Suppliers)',
+      title: 'استيراد الموردين',
       sampleName: 'قالب_استيراد_الموردين',
       headers: ['اسم المورد', 'رقم الهاتف', 'البريد الإلكتروني', 'الرقم الضريبي', 'الرصيد الافتتاحي', 'العنوان'],
       sampleRow: ['مصنع الأمل للتوريدات', '01119876543', 'sales@alamal.com', '400987654321', '0', 'العاشر من رمضان']
     },
     products: {
-      title: 'استيراد المنتجات والخدمات (Products)',
+      title: 'استيراد المنتجات والخدمات',
       sampleName: 'قالب_استيراد_المنتجات',
       headers: ['كود الصنف', 'اسم المنتج', 'الباركود', 'الوحدة', 'سعر البيع', 'سعر التكلفة', 'الرصيد الافتتاحي', 'حد إعادة الطلب'],
       sampleRow: ['PRD-501', 'شاشة عرض 24 بوصة', '6221000501', 'قطعة', '4500', '3600', '25', '5']
     },
     pricelists: {
-      title: 'استيراد وتحديث قوائم الأسعار (Price Lists)',
+      title: 'استيراد وتحديث قوائم الأسعار',
       sampleName: 'قالب_تحديث_قوائم_الأسعار',
       headers: ['كود الصنف أو الباركود', 'اسم المنتج', 'سعر البيع الجديد', 'سعر الجملة', 'سعر التكلفة الجديد'],
       sampleRow: ['PRD-501', 'شاشة عرض 24 بوصة', '4750', '4400', '3650']
@@ -306,11 +347,7 @@
     let curType = IMPORT_SCHEMAS[presetType] ? presetType : 'products';
     let parsedRows = [];
 
-    root.appendChild(UI.pageHeader(
-      'استيراد البيانات من Excel و CSV',
-      '📥',
-      'استيراد جماعي سريع للعملاء، الموردين، المنتجات والخدمات، وقوائم الأسعار من ملفات (.xlsx / .xls / .csv)'
-    ));
+    root.appendChild(UI.pageHeader('استيراد البيانات من Excel و CSV', '📥'));
 
     const controlCard = UI.el(
       '<div class="card" style="margin-bottom:16px;">' +
@@ -318,21 +355,21 @@
           '<div class="form-group">' +
             '<label class="req">1️⃣ اختر نوع البيانات المراد استيرادها</label>' +
             '<select class="form-control" id="impEntityType" style="font-weight:800;">' +
-              '<option value="products">🏷️ المنتجات والخدمات (Products)</option>' +
-              '<option value="customers">👥 العملاء (Customers)</option>' +
-              '<option value="suppliers">🏭 الموردون (Suppliers)</option>' +
-              '<option value="pricelists">💲 قوائم الأسعار وتحديث الأسعار (Price Lists)</option>' +
+              '<option value="products">🏷️ المنتجات والخدمات</option>' +
+              '<option value="customers">👥 العملاء</option>' +
+              '<option value="suppliers">🏭 الموردون</option>' +
+              '<option value="pricelists">💲 قوائم الأسعار وتحديث الأسعار</option>' +
             '</select>' +
           '</div>' +
           '<div class="form-group">' +
-            '<label>2️⃣ تحميل ملف القالب الجاهز (Excel / CSV)</label>' +
+            '<label>2️⃣ تحميل ملف القالب الجاهز</label>' +
             '<div class="flex-row" style="gap:6px;">' +
               '<button type="button" class="btn btn-outline" id="impDownloadXlsx" style="flex:1;">📊 تحميل قالب Excel</button>' +
               '<button type="button" class="btn btn-outline" id="impDownloadCsv" style="flex:1;">📄 تحميل قالب CSV</button>' +
             '</div>' +
           '</div>' +
           '<div class="form-group">' +
-            '<label class="req">3️⃣ اختر ملف البيانات من جهازك (.xlsx, .xls, .csv)</label>' +
+            '<label class="req">3️⃣ اختر ملف البيانات من جهازك</label>' +
             '<input type="file" class="form-control" id="impFileInput" accept=".xlsx,.xls,.csv">' +
           '</div>' +
         '</div>' +
@@ -349,7 +386,7 @@
     function updateHint() {
       const sch = IMPORT_SCHEMAS[curType];
       document.getElementById('impSchemaHint').innerHTML =
-        '<b>الأعمدة المطلوبة في الملف لـ (' + sch.title + '):</b> ' +
+        '<b>الأعمدة المطلوبة في الملف:</b> ' +
         sch.headers.map(function (h) { return '<span class="badge blue" style="margin:2px;">' + KX.esc(h) + '</span>'; }).join(' ');
     }
     updateHint();
