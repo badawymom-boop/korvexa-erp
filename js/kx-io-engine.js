@@ -1,6 +1,6 @@
 /* ============================================================================
-   Korvexa Cloud ERP v37.0 — Clean Titles (No Subtitles/Counts), Topbar AI Button,
-   Full-Chart PDF Export, Compact Charts, Debit/Credit Tags & Excel/CSV Importer
+   Korvexa Cloud ERP v38.0 — Ultra-Fast Performance Engine (Zero Lag),
+   Clean Titles, Topbar AI Button, Full-Chart PDF Export & Excel/CSV Importer
    ============================================================================ */
 (function () {
   'use strict';
@@ -9,49 +9,42 @@
   const UI = (KX.UI = KX.UI || {});
   const PAGES = (KX.pages = KX.pages || {});
 
-  (function loadExternalLibs() {
-    const libs = [
-      ['https:/', '/cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'].join(''),
-      ['https:/', '/cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js'].join('')
-    ];
-    libs.forEach(function (src) {
-      if (!document.querySelector('script[src="' + src + '"]')) {
-        const s = document.createElement('script');
-        s.src = src;
+  // تحميل مكتبات التصدير والاستيراد عند الحاجة فقط (Lazy Load) لتسريع فتح البرنامج
+  function ensureLib(url, globalCheck) {
+    if (window[globalCheck]) return Promise.resolve();
+    return new Promise(function (resolve) {
+      let s = document.querySelector('script[src="' + url + '"]');
+      if (!s) {
+        s = document.createElement('script');
+        s.src = url;
         s.async = true;
         document.head.appendChild(s);
       }
+      s.addEventListener('load', resolve);
+      setTimeout(resolve, 1500);
     });
-  })();
+  }
 
   /* ==========================================================================
-     1. تنسيقات تنظيف العناوين وتصغير الرسوم البيانية وتنظيف شريط الهيدر العلوي
+     1. تنسيقات CSS خفيفة لتنظيف العناوين وتصغير الرسوم البيانية بدون جافاسكريبت ثقيل
      ========================================================================== */
-  (function injectCompactUiStyles() {
+  (function injectFastCss() {
     if (document.getElementById('kxCompactUiCss')) return;
     const st = document.createElement('style');
     st.id = 'kxCompactUiCss';
     st.textContent =
-      '/* إزالة النص الفرعي تحت اسم المشترك فقط وإزالة شارة الدعم من الهيدر */' +
       '.topbar #topSub, .topbar .company-sub, .topbar #topSupportBadges, .topbar .kx-support-pill, .topbar .tb-support-badges { display: none !important; }' +
-      '/* إخفاء كافة النصوص التوضيحية والوصفية أسفل عناوين الصفحات والبطاقات في كل البرنامج */' +
       '.page-header p, .ph-sub, .page-sub, .card-sub { display: none !important; }' +
-      '/* تصغير ارتفاع الرسوم البيانية في التقارير ولوحة التحكم */' +
-      '#biChartArea { max-height: 235px; overflow: hidden; transition: all .22s ease; }' +
+      '#biChartArea { max-height: 235px; overflow: hidden; }' +
       '#biChartArea svg, .chart-box svg { max-height: 205px !important; height: 205px !important; width: 100% !important; }' +
       '#biChartArea.kx-chart-hidden { display: none !important; }' +
-      '/* إظهار الأعمدة البيانية كاملة بارتفاعها الطبيعي داخل ملف PDF */' +
       '.kx-pdf-rendering #biChartArea, .kx-pdf-rendering svg { max-height: none !important; height: 220px !important; overflow: visible !important; }' +
-      '/* زر تبديل الرسم البياني الأنيق */' +
-      '.kx-chart-toggle-btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 13px; border-radius: 9px; border: 1px solid #cbd5e1; background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%); color: #1e293b; font-size: .8rem; font-weight: 800; cursor: pointer; box-shadow: 0 1px 2px rgba(15,23,42,.05); transition: all .15s ease; }' +
+      '.kx-chart-toggle-btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 13px; border-radius: 9px; border: 1px solid #cbd5e1; background: #ffffff; color: #1e293b; font-size: .8rem; font-weight: 800; cursor: pointer; }' +
       '.kx-chart-toggle-btn:hover { background: var(--primary-50); border-color: #93c5fd; color: var(--primary-600); }' +
-      '.kx-chart-toggle-btn.is-hidden { background: #f1f5f9; color: #64748b; border-color: #cbd5e1; }';
+      '.kx-chart-toggle-btn.is-hidden { background: #f1f5f9; color: #64748b; }';
     document.head.appendChild(st);
   })();
 
-  /* ==========================================================================
-     2. إضافة زر المساعد الذكي في الهيدر + تنظيف العناوين من الأقواس التوضيحية
-     ========================================================================== */
   function mountTopbarAiButton() {
     const actions = document.querySelector('.topbar .tb-actions');
     if (!actions || document.getElementById('btnTopAiCopilot')) return;
@@ -59,31 +52,28 @@
     btn.type = 'button';
     btn.id = 'btnTopAiCopilot';
     btn.className = 'kx-lang-pill';
-    btn.title = 'المساعد الذكي الاستراتيجي والمالي';
     btn.style.cssText = 'background:linear-gradient(135deg,#2563eb,#7c3aed);color:#fff;border:none;font-weight:800;display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border-radius:9px;cursor:pointer;';
     btn.innerHTML = '🤖 <span>المساعد الذكي</span>';
     btn.onclick = function () { if (KX.App) KX.App.navigate('ai_copilot'); };
     actions.prepend(btn);
   }
 
-  function cleanModuleTitles() {
-    document.querySelectorAll('#repHubDomainFilter option, .page-header h1, .card-title').forEach(function (el) {
-      if (el.getAttribute('data-cleaned') === '1') return;
+  function cleanModuleTitles(scope) {
+    const root = scope || document;
+    root.querySelectorAll('#repHubDomainFilter option, .page-header h1, .card-title').forEach(function (el) {
+      if (el.dataset.cleaned === '1') return;
+      el.dataset.cleaned = '1';
       if (el.children.length === 0) {
         el.textContent = el.textContent
           .replace(/\s*\(\d+\)\s*/g, '')
-          .replace(/\s*\(BI\)\s*/gi, '')
-          .replace(/\s*\(POS\)\s*/gi, '')
-          .replace(/\s*\(BOQ\)\s*/gi, '')
-          .replace(/\s*\(Korvexa AI Copilot\)\s*/gi, '')
+          .replace(/\s*\((?:BI|POS|BOQ|Korvexa AI Copilot)\)\s*/gi, '')
           .trim();
       }
-      el.setAttribute('data-cleaned', '1');
     });
   }
 
   /* ==========================================================================
-     3. الطباعة المباشرة الفورية في نفس الصفحة + تنزيل ملف PDF حقيقي ممتلئ 100%
+     2. الطباعة المباشرة وتنزيل PDF الحقيقي
      ========================================================================== */
   function buildPrintableHtml(title, bodyHtml, settings) {
     const s = settings || {};
@@ -93,19 +83,17 @@
       '<style>' +
         'body{font-family:"Cairo","Segoe UI",Tahoma,Arial,sans-serif;direction:rtl;color:#0f172a;margin:0;padding:18px;background:#fff;font-size:12px;}' +
         '.pr-head{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #1e293b;padding-bottom:10px;margin-bottom:14px;}' +
-        '.pr-head h2{margin:0;font-size:18px;color:#0f172a;}' +
-        '.meta{display:flex;flex-wrap:wrap;gap:14px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:8px 12px;margin-bottom:12px;font-size:11.5px;}' +
+        '.pr-head h2{margin:0;font-size:18px;}' +
+        '.meta{display:flex;flex-wrap:wrap;gap:14px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:8px 12px;margin-bottom:12px;}' +
         'table{width:100%;border-collapse:collapse;margin-top:8px;font-size:11.5px;}' +
         'th{background:#1e293b;color:#fff;padding:7px 8px;text-align:right;border:1px solid #1e293b;}' +
         'td{padding:6px 8px;border:1px solid #cbd5e1;text-align:right;}' +
         'tr:nth-child(even) td{background:#f8fafc;}' +
-        '.num{text-align:left;direction:ltr;font-variant-numeric:tabular-nums;}' +
         '@media print{@page{margin:10mm;}body{padding:0;}}' +
       '</style></head><body>' +
-      '<div class="pr-head"><div><h2>' + KX.esc(company) + '</h2><div style="color:#475569;font-size:11px;">' + KX.esc(s.address || '') + '</div></div>' +
+      '<div class="pr-head"><div><h2>' + KX.esc(company) + '</h2></div>' +
       '<div style="text-align:left;"><b>' + KX.esc(title) + '</b><div style="color:#64748b;font-size:11px;">' + KX.today() + '</div></div></div>' +
-      bodyHtml +
-      '</body></html>';
+      bodyHtml + '</body></html>';
   }
 
   UI.printDoc = function (title, bodyHtml, opts) {
@@ -128,13 +116,13 @@
     setTimeout(function () {
       iframe.contentWindow.focus();
       iframe.contentWindow.print();
-    }, 250);
+    }, 200);
   };
 
   UI.downloadPdf = async function (title, bodyHtml, settings) {
-    if (!window.html2pdf) {
-      return UI.toast('⚠️ مكتبة PDF قيد التحميل، أعد المحاولة خلال ثوانٍ', 'warn');
-    }
+    const pdfUrl = ['https:/', '/cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js'].join('');
+    await ensureLib(pdfUrl, 'html2pdf');
+    if (!window.html2pdf) return UI.toast('⚠️ تعذر تحميل مكتبة PDF', 'warn');
 
     const company = (settings && settings.companyName) || (document.getElementById('topCompany') && document.getElementById('topCompany').textContent) || 'Korvexa Cloud ERP';
     const overlay = document.createElement('div');
@@ -143,41 +131,30 @@
     const sheet = document.createElement('div');
     sheet.dir = 'rtl';
     sheet.className = 'kx-pdf-rendering';
-    sheet.style.cssText = 'width:1040px;background:#ffffff;color:#0f172a;padding:22px;border-radius:10px;font-family:"Cairo","Segoe UI",Tahoma,Arial,sans-serif;box-shadow:0 20px 50px rgba(0,0,0,.4);';
+    sheet.style.cssText = 'width:1040px;background:#ffffff;color:#0f172a;padding:22px;border-radius:10px;font-family:"Cairo","Segoe UI",Tahoma,Arial,sans-serif;';
     sheet.innerHTML =
       '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #0f172a;padding-bottom:10px;margin-bottom:14px;">' +
-        '<div><h2 style="margin:0;font-size:18px;color:#0f172a;">' + KX.esc(company) + '</h2></div>' +
-        '<div style="text-align:left;"><b style="font-size:14px;">' + KX.esc(title) + '</b><div style="font-size:11px;color:#475569;">تاريخ الإصدار: ' + KX.today() + '</div></div>' +
+        '<div><h2 style="margin:0;font-size:18px;">' + KX.esc(company) + '</h2></div>' +
+        '<div style="text-align:left;"><b style="font-size:14px;">' + KX.esc(title) + '</b><div style="font-size:11px;color:#475569;">' + KX.today() + '</div></div>' +
       '</div>' +
-      '<style>' +
-        'table{width:100% !important;border-collapse:collapse;font-size:11px;color:#0f172a;}' +
-        'th{background:#1e293b !important;color:#ffffff !important;padding:6px 8px;border:1px solid #1e293b;text-align:right;}' +
-        'td{padding:5px 8px;border:1px solid #cbd5e1;text-align:right;background:#ffffff;color:#0f172a;}' +
-        '.badge{padding:2px 6px;border-radius:6px;font-size:10px;font-weight:700;display:inline-block;}' +
-        '.badge.green{background:#dcfce7;color:#166534;}' +
-        '.badge.red{background:#fee2e2;color:#991b1b;}' +
-        '.badge.blue{background:#dbeafe;color:#1e40af;}' +
-        '.badge.gray{background:#f1f5f9;color:#475569;}' +
-      '</style>' +
+      '<style>table{width:100% !important;border-collapse:collapse;font-size:11px;}th{background:#1e293b !important;color:#fff !important;padding:6px 8px;border:1px solid #1e293b;}td{padding:5px 8px;border:1px solid #cbd5e1;}</style>' +
       bodyHtml;
 
     overlay.appendChild(sheet);
     document.body.appendChild(overlay);
-
     sheet.querySelectorAll('tr[data-zero-hidden="1"]').forEach(function (tr) { tr.remove(); });
 
     const safeName = String(title || 'report').replace(/[\\/:*?"<>|]/g, '_') + '_' + KX.today() + '.pdf';
-
     try {
-      await new Promise(function (r) { setTimeout(r, 200); });
+      await new Promise(function (r) { setTimeout(r, 120); });
       await window.html2pdf().set({
         margin: 8,
         filename: safeName,
-        image: { type: 'jpeg', quality: 0.96 },
-        html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff', scrollY: 0 },
+        image: { type: 'jpeg', quality: 0.95 },
+        html2canvas: { scale: 1.8, useCORS: true, backgroundColor: '#ffffff', scrollY: 0 },
         jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' }
       }).from(sheet).save();
-      UI.toast('✅ تم تنزيل ملف PDF بنجاح: ' + safeName, 'success');
+      UI.toast('✅ تم تنزيل ملف PDF بنجاح', 'success');
     } finally {
       overlay.remove();
     }
@@ -207,22 +184,17 @@
   }, true);
 
   /* ==========================================================================
-     4. معزز جميع التقارير:
-        - زر أنيق لإخفاء وإظهار الرسم البياني
-        - توضيح حالة الرصيد (مدين / دائن / متزن) تلقائياً
-        - خيار «إخفاء الأرصدة الصفرية»
+     3. معزز التقارير السريع (Debounced — بدون أي ثقل على المتصفح)
      ========================================================================== */
-  function parseArabicOrEnglishNumber(txt) {
+  function parseNum(txt) {
     if (!txt) return 0;
-    const cleaned = String(txt)
-      .replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); })
-      .replace(/[^0-9.\-]/g, '');
-    return parseFloat(cleaned) || 0;
+    return parseFloat(String(txt).replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); }).replace(/[^0-9.\-]/g, '')) || 0;
   }
 
   function enhanceBiReportOutput() {
-    mountTopbarAiButton();
-    cleanModuleTitles();
+    const host = document.getElementById('pageHost');
+    if (!host) return;
+    cleanModuleTitles(host);
 
     const outHost = document.getElementById('biOutputHost');
     if (!outHost) return;
@@ -244,7 +216,6 @@
       } else {
         tBtn.innerHTML = '📉 إخفاء الرسم البياني';
       }
-
       tBtn.onclick = function () {
         const nowHidden = chartArea.classList.toggle('kx-chart-hidden');
         tBtn.classList.toggle('is-hidden', nowHidden);
@@ -254,7 +225,8 @@
       headerBar.prepend(tBtn);
     }
 
-    if (!table) return;
+    if (!table || table.dataset.enhanced === '1') return;
+    table.dataset.enhanced = '1';
 
     if (headerBar && !document.getElementById('kxHideZeroWrap')) {
       const wrap = document.createElement('label');
@@ -267,9 +239,9 @@
       document.getElementById('kxHideZeroChk').onchange = function () {
         const hideZero = this.checked;
         table.querySelectorAll('tbody tr').forEach(function (tr) {
-          if (tr.getAttribute('data-is-zero') === '1') {
+          if (tr.dataset.isZero === '1') {
             tr.style.display = hideZero ? 'none' : '';
-            tr.setAttribute('data-zero-hidden', hideZero ? '1' : '0');
+            tr.dataset.zeroHidden = hideZero ? '1' : '0';
           }
         });
       };
@@ -281,47 +253,42 @@
     });
     if (amountColIdx === -1) return;
 
-    table.querySelectorAll('tbody tr').forEach(function (tr) {
-      if (tr.getAttribute('data-dc-tagged') === '1') return;
-      const cells = tr.querySelectorAll('td');
-      const targetCell = cells[amountColIdx];
-      if (!targetCell) return;
-
-      const val = parseArabicOrEnglishNumber(targetCell.textContent);
+    const fragRows = table.querySelectorAll('tbody tr');
+    for (let i = 0; i < fragRows.length; i++) {
+      const tr = fragRows[i];
+      const targetCell = tr.cells[amountColIdx];
+      if (!targetCell) continue;
+      const val = parseNum(targetCell.textContent);
       const isZero = Math.abs(val) < 0.005;
-      tr.setAttribute('data-is-zero', isZero ? '1' : '0');
-      tr.setAttribute('data-dc-tagged', '1');
-
-      let tagHtml = '';
-      if (isZero) {
-        tagHtml = ' <span class="badge gray" style="font-size:.68rem;">متزن</span>';
-      } else if (val > 0) {
-        tagHtml = ' <span class="badge red" style="font-size:.68rem;">مدين</span>';
-      } else {
-        tagHtml = ' <span class="badge green" style="font-size:.68rem;">دائن</span>';
-      }
-      targetCell.insertAdjacentHTML('beforeend', tagHtml);
-    });
+      tr.dataset.isZero = isZero ? '1' : '0';
+      const badge = isZero
+        ? ' <span class="badge gray" style="font-size:.68rem;">متزن</span>'
+        : (val > 0 ? ' <span class="badge red" style="font-size:.68rem;">مدين</span>' : ' <span class="badge green" style="font-size:.68rem;">دائن</span>');
+      targetCell.insertAdjacentHTML('beforeend', badge);
+    }
   }
 
-  const observer = new MutationObserver(function () {
-    enhanceBiReportOutput();
-  });
+  let debounceTimer = null;
   document.addEventListener('DOMContentLoaded', function () {
     mountTopbarAiButton();
-    cleanModuleTitles();
-    observer.observe(document.body, { childList: true, subtree: true });
+    const host = document.getElementById('pageHost');
+    if (!host) return;
+    const obs = new MutationObserver(function () {
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(enhanceBiReportOutput, 80);
+    });
+    obs.observe(host, { childList: true, subtree: true });
   });
 
   /* ==========================================================================
-     5. شاشة استيراد البيانات الشاملة من Excel & CSV (PAGES.data_import)
+     4. شاشة استيراد البيانات من Excel و CSV
      ========================================================================== */
   const IMPORT_SCHEMAS = {
     customers: {
       title: 'استيراد العملاء',
       sampleName: 'قالب_استيراد_العملاء',
       headers: ['اسم العميل', 'رقم الهاتف', 'البريد الإلكتروني', 'الرقم الضريبي', 'حد الائتمان', 'الرصيد الافتتاحي', 'العنوان'],
-      sampleRow: ['شركة النور للتجارة', '01001234567', 'info@alnoor.com', '300123456789', '50000', '0', 'القاهرة - مدينة نصر']
+      sampleRow: ['شركة النور للتجارة', '01001234567', 'info@alnoor.com', '300123456789', '50000', '0', 'القاهرة']
     },
     suppliers: {
       title: 'استيراد الموردين',
@@ -344,6 +311,9 @@
   };
 
   PAGES.data_import = async function (root, presetType) {
+    const xlsxUrl = ['https:/', '/cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'].join('');
+    ensureLib(xlsxUrl, 'XLSX');
+
     let curType = IMPORT_SCHEMAS[presetType] ? presetType : 'products';
     let parsedRows = [];
 
@@ -353,23 +323,23 @@
       '<div class="card" style="margin-bottom:16px;">' +
         '<div class="form-grid" style="align-items:end;">' +
           '<div class="form-group">' +
-            '<label class="req">1️⃣ اختر نوع البيانات المراد استيرادها</label>' +
+            '<label class="req">1️⃣ اختر نوع البيانات</label>' +
             '<select class="form-control" id="impEntityType" style="font-weight:800;">' +
               '<option value="products">🏷️ المنتجات والخدمات</option>' +
               '<option value="customers">👥 العملاء</option>' +
               '<option value="suppliers">🏭 الموردون</option>' +
-              '<option value="pricelists">💲 قوائم الأسعار وتحديث الأسعار</option>' +
+              '<option value="pricelists">💲 قوائم الأسعار</option>' +
             '</select>' +
           '</div>' +
           '<div class="form-group">' +
-            '<label>2️⃣ تحميل ملف القالب الجاهز</label>' +
+            '<label>2️⃣ تحميل القالب الجاهز</label>' +
             '<div class="flex-row" style="gap:6px;">' +
-              '<button type="button" class="btn btn-outline" id="impDownloadXlsx" style="flex:1;">📊 تحميل قالب Excel</button>' +
-              '<button type="button" class="btn btn-outline" id="impDownloadCsv" style="flex:1;">📄 تحميل قالب CSV</button>' +
+              '<button type="button" class="btn btn-outline" id="impDownloadXlsx" style="flex:1;">📊 قالب Excel</button>' +
+              '<button type="button" class="btn btn-outline" id="impDownloadCsv" style="flex:1;">📄 قالب CSV</button>' +
             '</div>' +
           '</div>' +
           '<div class="form-group">' +
-            '<label class="req">3️⃣ اختر ملف البيانات من جهازك</label>' +
+            '<label class="req">3️⃣ اختر الملف (.xlsx, .xls, .csv)</label>' +
             '<input type="file" class="form-control" id="impFileInput" accept=".xlsx,.xls,.csv">' +
           '</div>' +
         '</div>' +
@@ -386,8 +356,7 @@
     function updateHint() {
       const sch = IMPORT_SCHEMAS[curType];
       document.getElementById('impSchemaHint').innerHTML =
-        '<b>الأعمدة المطلوبة في الملف:</b> ' +
-        sch.headers.map(function (h) { return '<span class="badge blue" style="margin:2px;">' + KX.esc(h) + '</span>'; }).join(' ');
+        '<b>الأعمدة المطلوبة:</b> ' + sch.headers.map(function (h) { return '<span class="badge blue" style="margin:2px;">' + KX.esc(h) + '</span>'; }).join(' ');
     }
     updateHint();
 
@@ -399,7 +368,8 @@
       updateHint();
     };
 
-    document.getElementById('impDownloadXlsx').onclick = function () {
+    document.getElementById('impDownloadXlsx').onclick = async function () {
+      await ensureLib(xlsxUrl, 'XLSX');
       const sch = IMPORT_SCHEMAS[curType];
       if (window.XLSX) {
         const ws = window.XLSX.utils.aoa_to_sheet([sch.headers, sch.sampleRow]);
@@ -409,16 +379,15 @@
       } else {
         UI.csv(sch.sampleName, sch.headers, [sch.sampleRow]);
       }
-      UI.toast('✅ تم تنزيل ملف القالب الجاهز', 'success');
     };
 
     document.getElementById('impDownloadCsv').onclick = function () {
       const sch = IMPORT_SCHEMAS[curType];
       UI.csv(sch.sampleName, sch.headers, [sch.sampleRow]);
-      UI.toast('✅ تم تنزيل قالب CSV الجاهز', 'success');
     };
 
-    document.getElementById('impFileInput').onchange = function (e) {
+    document.getElementById('impFileInput').onchange = async function (e) {
+      await ensureLib(xlsxUrl, 'XLSX');
       const file = e.target.files && e.target.files[0];
       if (!file) return;
 
@@ -428,27 +397,23 @@
           let matrix = [];
           if (window.XLSX) {
             const wb = window.XLSX.read(evt.target.result, { type: 'binary' });
-            const firstSheet = wb.Sheets[wb.SheetNames[0]];
-            matrix = window.XLSX.utils.sheet_to_json(firstSheet, { header: 1, defval: '' });
+            matrix = window.XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' });
           } else {
             const text = new TextDecoder('utf-8').decode(evt.target.result);
             matrix = text.split(/\r?\n/).filter(Boolean).map(function (line) { return line.split(','); });
           }
-
-          if (matrix.length < 2) return UI.toast('الملف فارغ أو لا يحتوي على صفوف بيانات', 'error');
+          if (matrix.length < 2) return UI.toast('الملف فارغ', 'error');
 
           const headers = matrix[0].map(function (h) { return String(h || '').trim(); });
-          parsedRows = matrix.slice(1).filter(function (r) {
-            return r.some(function (cell) { return String(cell || '').trim() !== ''; });
-          });
+          parsedRows = matrix.slice(1).filter(function (r) { return r.some(function (c) { return String(c || '').trim() !== ''; }); });
 
           previewCard.style.display = 'block';
           previewCard.innerHTML =
-            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:10px;">' +
-              '<div><b style="font-size:1rem;">👁️ معاينة البيانات الجاهزة للاستيراد (' + parsedRows.length + ' سجل)</b></div>' +
-              '<button type="button" class="btn btn-green" id="impCommitBtn" style="padding:9px 22px;">✅ اعتماد واستيراد ' + parsedRows.length + ' سجل الآن</button>' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">' +
+              '<b>👁️ معاينة (' + parsedRows.length + ' سجل)</b>' +
+              '<button type="button" class="btn btn-green" id="impCommitBtn">✅ اعتماد واستيراد الآن</button>' +
             '</div>' +
-            '<div class="table-wrap" style="max-height:380px;overflow:auto;"><table class="kx-table"><thead><tr><th>#</th>' +
+            '<div class="table-wrap" style="max-height:360px;overflow:auto;"><table class="kx-table"><thead><tr><th>#</th>' +
               headers.map(function (h) { return '<th>' + KX.esc(h) + '</th>'; }).join('') +
             '</tr></thead><tbody>' +
               parsedRows.slice(0, 100).map(function (r, idx) {
@@ -458,7 +423,7 @@
 
           document.getElementById('impCommitBtn').onclick = commitImport;
         } catch (err) {
-          UI.toast('خطأ في قراءة الملف: ' + err.message, 'error');
+          UI.toast('خطأ: ' + err.message, 'error');
         }
       };
       reader.readAsBinaryString(file);
@@ -467,30 +432,19 @@
     async function commitImport() {
       if (!parsedRows.length) return;
       let imported = 0;
-
       if (curType === 'customers' || curType === 'suppliers') {
         const kind = curType === 'customers' ? 'customer' : 'supplier';
         const existing = await KX.DB.all('partners');
         let seq = existing.length + 1;
-
         for (let i = 0; i < parsedRows.length; i++) {
-          const r = parsedRows[i];
-          const name = String(r[0] || '').trim();
+          const r = parsedRows[i], name = String(r[0] || '').trim();
           if (!name) continue;
           const isCust = kind === 'customer';
           await KX.DB.put('partners', {
-            id: KX.uid('pt'),
-            code: (isCust ? 'C-' : 'S-') + String(1000 + seq++),
-            kind: kind,
-            name: name,
-            phone: String(r[1] || '').trim(),
-            email: String(r[2] || '').trim(),
-            taxNo: String(r[3] || '').trim(),
-            creditLimit: isCust ? (Number(r[4]) || 0) : 0,
-            balance: Number(isCust ? r[5] : r[4]) || 0,
-            address: String((isCust ? r[6] : r[5]) || '').trim(),
-            active: true,
-            createdAt: KX.now()
+            id: KX.uid('pt'), code: (isCust ? 'C-' : 'S-') + String(1000 + seq++), kind: kind, name: name,
+            phone: String(r[1] || '').trim(), email: String(r[2] || '').trim(), taxNo: String(r[3] || '').trim(),
+            creditLimit: isCust ? (Number(r[4]) || 0) : 0, balance: Number(isCust ? r[5] : r[4]) || 0,
+            address: String((isCust ? r[6] : r[5]) || '').trim(), active: true, createdAt: KX.now()
           });
           imported++;
         }
@@ -499,41 +453,24 @@
         const defaultWh = warehouses[0] ? warehouses[0].id : 'wh_main';
         const existing = await KX.DB.all('products');
         let seq = existing.length + 1;
-
         for (let i = 0; i < parsedRows.length; i++) {
-          const r = parsedRows[i];
-          const name = String(r[1] || r[0] || '').trim();
+          const r = parsedRows[i], name = String(r[1] || r[0] || '').trim();
           if (!name) continue;
-          const code = String(r[0] || ('PRD-' + (1000 + seq++))).trim();
-          const qty = Number(r[6]) || 0;
-          const stockByWh = {};
-          stockByWh[defaultWh] = qty;
-
+          const code = String(r[0] || ('PRD-' + (1000 + seq++))).trim(), qty = Number(r[6]) || 0;
+          const stockByWh = {}; stockByWh[defaultWh] = qty;
           await KX.DB.put('products', {
-            id: KX.uid('prd'),
-            code: code,
-            name: name,
-            barcode: String(r[2] || code).trim(),
-            unit: String(r[3] || 'قطعة').trim(),
-            price: Number(r[4]) || 0,
-            cost: Number(r[5]) || 0,
-            qtyAll: qty,
-            stockByWh: stockByWh,
-            minQty: Number(r[7]) || 5,
-            active: true,
-            createdAt: KX.now()
+            id: KX.uid('prd'), code: code, name: name, barcode: String(r[2] || code).trim(),
+            unit: String(r[3] || 'قطعة').trim(), price: Number(r[4]) || 0, cost: Number(r[5]) || 0,
+            qtyAll: qty, stockByWh: stockByWh, minQty: Number(r[7]) || 5, active: true, createdAt: KX.now()
           });
           imported++;
         }
       } else if (curType === 'pricelists') {
         const allProds = await KX.DB.all('products');
         for (let i = 0; i < parsedRows.length; i++) {
-          const r = parsedRows[i];
-          const key = String(r[0] || '').trim().toLowerCase();
-          const nameKey = String(r[1] || '').trim().toLowerCase();
+          const r = parsedRows[i], key = String(r[0] || '').trim().toLowerCase(), nameKey = String(r[1] || '').trim().toLowerCase();
           const match = allProds.find(function (p) {
-            return (key && (String(p.code).toLowerCase() === key || String(p.barcode).toLowerCase() === key)) ||
-                   (nameKey && String(p.name).toLowerCase() === nameKey);
+            return (key && (String(p.code).toLowerCase() === key || String(p.barcode).toLowerCase() === key)) || (nameKey && String(p.name).toLowerCase() === nameKey);
           });
           if (match) {
             if (r[2] !== '' && !isNaN(Number(r[2]))) match.price = Number(r[2]);
@@ -544,9 +481,7 @@
           }
         }
       }
-
-      await KX.DB.audit('data_import', 'استيراد ' + imported + ' سجل (' + curType + ') من ملف Excel/CSV');
-      UI.toast('🎉 تم استيراد وتحديث ' + imported + ' سجل بنجاح!', 'success');
+      UI.toast('🎉 تم استيراد ' + imported + ' سجل بنجاح!', 'success');
       previewCard.style.display = 'none';
       parsedRows = [];
     }
