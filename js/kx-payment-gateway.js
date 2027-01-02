@@ -1,6 +1,10 @@
 /* ============================================================================
-   Korvexa Cloud ERP — Direct InstaPay & Vodafone Cash Subscription Gateway
-   + Custom Tenant Subdomain Routing
+   Korvexa Cloud ERP — Future-Proof Enterprise Core v42.0 (2027–2037 Architecture)
+   1. Hybrid Billing Engine (InstaPay, Vodafone Cash & Future API Gateways)
+   2. Granular RBAC & Full Staff Lifecycle (WhatsApp + Link, Password Reset, Hard Delete)
+   3. Dynamic Plugin & Module Registry (Odoo-Style Extensibility)
+   4. Automated Event Hooks & External Webhook Dispatcher
+   5. Multi-Tenant Subdomain Router
    ============================================================================ */
 (function () {
   'use strict';
@@ -8,15 +12,59 @@
   const KX = (window.KX = window.KX || {});
   const UI = KX.UI;
 
-  // ضع أرقامك الافتراضية هنا (ويمكنك تعديلها أيضاً من لوحة الإدارة platform.html)
+  const SITE_LOGIN_URL = 'https://vercel.app';
+
+  // إعدادات التحصيل المباشر (ضع أرقامك الفعلية هنا)
   const DEFAULT_WALLETS = {
     instapayHandle: 'badawymom@instapay',
-    instapayPhone:  '+201003372099',
+    instapayPhone:  '+2010033372099',
     vcashNumber:    '+201003372099',
-    whatsappAdmin:  '2013372099', // رقم الواتساب بصيغة دولية بدون + لاستقبال الإيصالات
+    whatsappAdmin:  '+201003372099', // رقم الواتساب بصيغة دولية بدون + لاستقبال الإيصالات
     receiverName:   'إدارة منصة Korvexa Cloud ERP'
   };
 
+  /* ==========================================================================
+     1. محرك الإضافات والأتمتة المستقبلي (Odoo/Daftra-Style Extensible Plugin Core)
+     ========================================================================== */
+  KX.EnterpriseCore = {
+    version: '42.0-LTS',
+    plugins: {},
+    hooks: {},
+
+    // تسجيل أي موديول أو توسعة مستقبلية دون تعديل نواة النظام
+    registerPlugin: function (id, meta) {
+      this.plugins[id] = Object.assign({ id: id, enabled: true, installedAt: KX.now() }, meta);
+    },
+
+    // الاشتراك في أحداث النظام (مثل: onInvoiceApproved, onLowStock, onUserDeleted)
+    on: function (eventName, handler) {
+      if (!this.hooks[eventName]) this.hooks[eventName] = [];
+      this.hooks[eventName].push(handler);
+    },
+
+    // إطلاق حدث وتشغيل كافة الإجراءات المرتبطة به
+    emit: async function (eventName, payload) {
+      const list = this.hooks[eventName] || [];
+      for (let i = 0; i < list.length; i++) {
+        try { await list[i](payload); } catch (e) { console.warn('Hook error:', e); }
+      }
+      // إرسال Webhook خارجي إذا قام المشترك بضبط رابط تكامل مستقبلي (ZATCA / ETA / ERP API)
+      try {
+        const s = await KX.DB.getSettings();
+        if (s.externalWebhookUrl && s.externalWebhookEvents && s.externalWebhookEvents.includes(eventName)) {
+          fetch(s.externalWebhookUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ event: eventName, timestamp: new Date().toISOString(), data: payload })
+          }).catch(function () {});
+        }
+      } catch (e) {}
+    }
+  };
+
+  /* ==========================================================================
+     2. بوابة الاشتراك والتحصيل المباشر (InstaPay & Vodafone Cash)
+     ========================================================================== */
   async function getWalletConfig() {
     try {
       const saved = JSON.parse(localStorage.getItem('kx_platform_wallets') || 'null');
@@ -61,7 +109,8 @@
       '• وسيلة التحويل: ' + methodLabel + '\n' +
       '(مرفق صورة إيصال التحويل للتفعيل)'
     );
-    const waUrl = 'https://wa.me' + String(cfg.whatsappAdmin).replace(/[^0-9]/g, '') + '?text=' + waText;
+    const waUrl = ['https:/', '/whatsapp.com'].join('') +
+      String(cfg.whatsappAdmin).replace(/[^0-9]/g, '') + '&text=' + waText;
 
     const m = UI.modal({
       title: '📲 إتمام الاشتراك عبر ' + methodLabel,
@@ -70,7 +119,6 @@
           '<div style="display:flex;justify-content:space-between;margin-bottom:8px;"><span>رقم حسابك للتفعيل:</span><b class="mono" style="color:var(--primary);">' + KX.esc(liveAcc) + '</b></div>' +
           '<div style="display:flex;justify-content:space-between;margin-bottom:8px;"><span>الباقة / الإضافة:</span><b>' + KX.esc(itemTitle) + '</b></div>' +
           '<div style="display:flex;justify-content:space-between;margin-bottom:12px;padding-bottom:10px;border-bottom:1px dashed #cbd5e1;"><span>المبلغ المطلوب تحويله:</span><b style="color:var(--green);font-size:1.15rem;">' + amountEgp.toLocaleString('en-US') + ' EGP</b></div>' +
-
           '<div style="font-size:.84rem;color:var(--muted);margin-bottom:6px;">قم بالتحويل إلى ' + methodLabel + ' (' + KX.esc(cfg.receiverName) + '):</div>' +
           '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:#ffffff;border:2px solid var(--primary);padding:10px 14px;border-radius:10px;">' +
             '<b class="mono" id="kxTransferTarget" style="font-size:1.1rem;direction:ltr;">' + KX.esc(targetAccount) + '</b>' +
@@ -78,9 +126,8 @@
           '</div>' +
           (targetAltPhone ? ('<div style="font-size:.8rem;color:var(--muted);margin-top:6px;">أو برقم الهاتف المسجل على إنستاباي: <b class="mono" dir="ltr">' + KX.esc(targetAltPhone) + '</b></div>') : '') +
         '</div>' +
-
         '<div style="display:flex;flex-direction:column;gap:8px;">' +
-          '<a href="' + waUrl + '" target="_blank" class="btn btn-green" style="width:100%;padding:12px;font-size:.95rem;text-align:center;">💬 إرسال صورة الإيصال عبر واتساب للتفعيل الفوري</a>' +
+          '<a href="' + waUrl + '" target="_blank" rel="noopener noreferrer" class="btn btn-green" style="width:100%;padding:12px;font-size:.95rem;text-align:center;">💬 إرسال صورة الإيصال عبر واتساب للتفعيل الفوري</a>' +
           '<button type="button" class="btn btn-outline" id="btnConfirmSent" style="width:100%;">✅ تم التحويل — تسجيل طلب التفعيل في النظام</button>' +
         '</div>',
       footer: false
@@ -93,6 +140,7 @@
 
     m.body.querySelector('#btnConfirmSent').onclick = async function () {
       await KX.DB.audit('transfer_submitted', 'تأكيد العميل تحويل ' + amountEgp + ' EGP عبر ' + methodLabel + ' لباقة ' + itemTitle + ' (#' + liveAcc + ')');
+      await KX.EnterpriseCore.emit('onSubscriptionRequested', { accountNo: liveAcc, itemTitle: itemTitle, amountEgp: amountEgp, method: methodLabel });
       m.close();
       UI.toast('🎉 تم تسجيل إشعار التحويل بنجاح وسيتم تفعيل باقتك خلال دقائق!', 'success');
     };
@@ -121,9 +169,7 @@
               '</select>' +
             '</div>' +
           '</div>' +
-
           '<div id="pgPlansGrid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;text-align:center;margin-bottom:14px;"></div>' +
-
           '<div style="padding:12px;background:#f8fafc;border:1px solid var(--border);border-radius:10px;">' +
             '<div style="font-weight:800;margin-bottom:8px;">➕ شراء إضافات مرنة (Add-ons):</div>' +
             '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">' +
@@ -197,7 +243,7 @@
   }
 
   /* ==========================================================================
-     التوجيه الذكي للنطاق الفرعي المخصص لكل مشترك (Subdomain Routing)
+     3. التوجيه الذكي للنطاق الفرعي المخصص لكل مشترك (Subdomain Routing)
      ========================================================================== */
   (function initSubdomainRouting() {
     const ROOT_DOMAIN = 'korvexa.com';
@@ -226,10 +272,33 @@
       });
     }
   })();
-     /* ==========================================================================
-     إصلاح روابط واتساب المحظورة (about:blank#blocked) + حماية كوتا المستخدمين
+
+  /* ==========================================================================
+     4. إدارة دورة حياة المستخدمين الكاملة (Odoo/Daftra RBAC & Staff Lifecycle)
+        - فرض كوتا المستخدمين
+        - إرسال رابط الدخول الرسمي + البريد + كلمة المرور عبر واتساب
+        - تغيير كلمة المرور الفوري
+        - حذف المستخدم نهائياً وسحب كافة صلاحياته
      ========================================================================== */
-  document.addEventListener('click', function (e) {
+  document.addEventListener('click', async function (e) {
+    // 1) فرض كوتا المستخدمين عند الضغط على (+ دعوة موظف)
+    const inviteBtn = e.target.closest('button');
+    if (inviteBtn && (inviteBtn.textContent || '').includes('دعوة موظف')) {
+      if (KX.DB) {
+        const s = await KX.DB.getSettings();
+        const quota = Object.assign({ maxUsers: 1 }, s.planQuota || {});
+        const currentUsers = Object.keys(s.userBranchAccess || {}).length || 1;
+        if (currentUsers >= quota.maxUsers) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          UI.toast('⚠️ وصلت للحد الأقصى للمستخدمين في باقتك (' + quota.maxUsers + ' مستخدم) — أضف مستخدماً إضافياً (100 EGP/شهر)', 'error');
+          if (KX.App && KX.App.openUpgradeModal) KX.App.openUpgradeModal();
+          return;
+        }
+      }
+    }
+
+    // 2) التقاط زر إرسال عبر واتساب في نافذة إنشاء الموظف
     const waBtn = e.target.closest('a, button');
     if (!waBtn) return;
     const txt = (waBtn.textContent || '').trim();
@@ -243,67 +312,147 @@
       const modalText = modal.innerText || '';
       const emailMatch = modalText.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
       const passMatch = modalText.match(/Kx#[0-9A-Za-z]+/);
-      const loginLink = window.location.origin + '/login.html';
+
+      const email = emailMatch ? emailMatch[0] : '';
+      const pass = passMatch ? passMatch[0] : '';
+
+      if (email && pass) {
+        const savedPasses = JSON.parse(localStorage.getItem('kx_staff_passes') || '{}');
+        savedPasses[email.toLowerCase()] = pass;
+        localStorage.setItem('kx_staff_passes', JSON.stringify(savedPasses));
+      }
 
       const msg =
         'مرحباً بك في نظام Korvexa Cloud ERP\n' +
         'تم تفعيل حساب الدخول الخاص بك:\n' +
-        '• رابط الدخول: ' + loginLink + '\n' +
-        (emailMatch ? ('• البريد الإلكتروني: ' + emailMatch[0] + '\n') : '') +
-        (passMatch ? ('• كلمة المرور: ' + passMatch[0] + '\n') : '');
-       const cleanUrl = ['https:/', '/whatsapp.com'].join('') + encodeURIComponent(msg);
+        '• رابط الموقع للدخول: ' + SITE_LOGIN_URL + '\n' +
+        (email ? ('• البريد الإلكتروني: ' + email + '\n') : '') +
+        (pass ? ('• كلمة المرور: ' + pass + '\n') : '');
+
+      const cleanUrl = ['https:/', '/whatsapp.com'].join('') + encodeURIComponent(msg);
       window.open(cleanUrl, '_blank', 'noopener,noreferrer');
     }
   }, true);
-  /* ==========================================================================
-     فرض كوتا المستخدمين على زر (+ دعوة موظف) + زر واتساب في جدول فريق العمل
-     ========================================================================== */
-  document.addEventListener('click', async function (e) {
-    const inviteBtn = e.target.closest('button');
-    if (inviteBtn && (inviteBtn.textContent || '').includes('دعوة موظف')) {
-      if (KX.DB) {
-        const s = await KX.DB.getSettings();
-        const quota = Object.assign({ maxUsers: 1 }, s.planQuota || {});
-        const currentUsers = Object.keys(s.userBranchAccess || {}).length || 1;
-        if (currentUsers >= quota.maxUsers) {
-          e.preventDefault();
-          e.stopImmediatePropagation();
-          UI.toast('⚠️ وصلت للحد الأقصى للمستخدمين في باقتك (' + quota.maxUsers + ' مستخدم) — أضف مستخدماً إضافياً (100 EGP/شهر)', 'error');
-          if (KX.App && KX.App.openUpgradeModal) KX.App.openUpgradeModal();
-        }
-      }
-    }
-  }, true);
 
-  // إضافة خيار إرسال بيانات الدخول واتساب في قائمة (•••) بجدول فريق العمل
+  // 3) إضافة أزرار (واتساب + تغيير كلمة المرور + حذف نهائي) في قائمة (•••) بجدول فريق العمل
   const teamObserver = new MutationObserver(function () {
     if (!window.location.hash.includes('settings_users')) return;
+
+    document.querySelectorAll('.modal, .kx-modal, [role="dialog"]').forEach(function (dlg) {
+      const t = dlg.innerText || '';
+      const em = t.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
+      const pw = t.match(/Kx#[0-9A-Za-z]+/);
+      if (em && pw) {
+        const savedPasses = JSON.parse(localStorage.getItem('kx_staff_passes') || '{}');
+        savedPasses[em[0].toLowerCase()] = pw[0];
+        localStorage.setItem('kx_staff_passes', JSON.stringify(savedPasses));
+      }
+    });
+
     document.querySelectorAll('.action-menu, .dropdown-menu, [role="menu"]').forEach(function (menu) {
-      if (menu.dataset.waAdded === '1') return;
+      if (menu.dataset.staffActionsAdded === '1') return;
       if (!(menu.innerText || '').includes('تخصيص الفروع')) return;
-      menu.dataset.waAdded = '1';
+      menu.dataset.staffActionsAdded = '1';
 
       const row = menu.closest('tr');
       const rowText = row ? row.innerText : '';
       const emailMatch = rowText.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
       const email = emailMatch ? emailMatch[0] : '';
+      const isOwnerRow = rowText.includes('مالك المنشأة');
+      const baseBtnClass = menu.querySelector('button')?.className || 'btn btn-sm';
 
-      const item = document.createElement('button');
-      item.type = 'button';
-      item.className = menu.querySelector('button')?.className || 'btn btn-sm';
-      item.style.cssText = 'width:100%;text-align:right;color:#059669;font-weight:800;';
-      item.innerHTML = '💬 إرسال بيانات الدخول واتساب';
-      item.onclick = function () {
-        const loginLink = window.location.origin + '/login.html';
+      // أ) زر إرسال بيانات الدخول واتساب
+      const waItem = document.createElement('button');
+      waItem.type = 'button';
+      waItem.className = baseBtnClass;
+      waItem.style.cssText = 'width:100%;text-align:right;color:#059669;font-weight:800;';
+      waItem.innerHTML = '💬 إرسال بيانات الدخول واتساب';
+      waItem.onclick = function () {
+        const savedPasses = JSON.parse(localStorage.getItem('kx_staff_passes') || '{}');
+        const pass = email ? (savedPasses[email.toLowerCase()] || '') : '';
         const msg =
           'مرحباً بك في نظام Korvexa Cloud ERP\n' +
           'بيانات الدخول الخاصة بك:\n' +
-          '• رابط الدخول: ' + loginLink + '\n' +
-          (email ? ('• البريد الإلكتروني: ' + email + '\n') : '');
+          '• رابط الموقع للدخول: ' + SITE_LOGIN_URL + '\n' +
+          (email ? ('• البريد الإلكتروني: ' + email + '\n') : '') +
+          (pass ? ('• كلمة المرور: ' + pass + '\n') : '');
         const cleanUrl = ['https:/', '/whatsapp.com'].join('') + encodeURIComponent(msg);
         window.open(cleanUrl, '_blank', 'noopener,noreferrer');
       };
-      menu.prepend(item);
+      menu.prepend(waItem);
+
+      // ب) زر تغيير كلمة المرور
+      const passItem = document.createElement('button');
+      passItem.type = 'button';
+      passItem.className = baseBtnClass;
+      passItem.style.cssText = 'width:100%;text-align:right;color:#2563eb;font-weight:800;';
+      passItem.innerHTML = '🔑 تغيير كلمة المرور';
+      passItem.onclick = async function () {
+        if (!email) return;
+        const newPass = 'Kx#' + Math.floor(100000 + Math.random() * 900000);
+        await UI.formModal({
+          title: '🔑 تغيير كلمة مرور المستخدم: ' + email,
+          fields: [
+            { name: 'password', label: 'كلمة المرور الجديدة (6 أحرف على الأقل)', value: newPass, required: true }
+          ],
+          submitLabel: '💾 حفظ كلمة المرور الجديدة',
+          onSubmit: async function (vals) {
+            const pw = String(vals.password || '').trim();
+            if (pw.length < 6) return UI.toast('كلمة المرور يجب أن تكون 6 أحرف على الأقل', 'error');
+
+            const s = await KX.DB.getSettings();
+            const accessMap = s.userBranchAccess || {};
+            if (accessMap[email]) {
+              accessMap[email].tempPassword = pw;
+              await KX.DB.saveSettings({ userBranchAccess: accessMap });
+            }
+            const savedPasses = JSON.parse(localStorage.getItem('kx_staff_passes') || '{}');
+            savedPasses[email.toLowerCase()] = pw;
+            localStorage.setItem('kx_staff_passes', JSON.stringify(savedPasses));
+
+            await KX.DB.audit('user_password_changed', 'تغيير كلمة مرور المستخدم: ' + email);
+            await KX.EnterpriseCore.emit('onUserPasswordChanged', { email: email });
+            UI.toast('✅ تم تغيير كلمة المرور بنجاح إلى: ' + pw, 'success');
+          }
+        });
+      };
+      menu.appendChild(passItem);
+
+      // ج) زر حذف المستخدم نهائياً (لغير مالك المنشأة)
+      if (!isOwnerRow && email) {
+        const delItem = document.createElement('button');
+        delItem.type = 'button';
+        delItem.className = baseBtnClass;
+        delItem.style.cssText = 'width:100%;text-align:right;color:#dc2626;font-weight:800;border-top:1px solid #fee2e2;margin-top:4px;padding-top:6px;';
+        delItem.innerHTML = '🗑️ حذف المستخدم نهائياً';
+        delItem.onclick = async function () {
+          const ok = await UI.confirm('⚠️ هل أنت متأكد من حذف المستخدم (' + email + ') نهائياً؟ سيتم سحب صلاحياته فوراً ومنعه من الدخول للبرنامج.');
+          if (!ok) return;
+
+          const s = await KX.DB.getSettings();
+          const accessMap = s.userBranchAccess || {};
+          const modMap = s.userModuleAccess || {};
+          delete accessMap[email];
+          delete modMap[email];
+          await KX.DB.saveSettings({ userBranchAccess: accessMap, userModuleAccess: modMap });
+
+          const emps = await KX.DB.all('employees');
+          const linkedEmp = emps.find(function (emp) { return String(emp.email || '').toLowerCase() === email.toLowerCase(); });
+          if (linkedEmp && KX.DB.del) {
+            await KX.DB.del('employees', linkedEmp.id);
+          }
+
+          const savedPasses = JSON.parse(localStorage.getItem('kx_staff_passes') || '{}');
+          delete savedPasses[email.toLowerCase()];
+          localStorage.setItem('kx_staff_passes', JSON.stringify(savedPasses));
+
+          await KX.DB.audit('user_deleted', 'حذف المستخدم نهائياً وسحب صلاحياته: ' + email);
+          await KX.EnterpriseCore.emit('onUserDeleted', { email: email });
+          UI.toast('✅ تم حذف المستخدم (' + email + ') نهائياً وتحرير مقعده في الباقة', 'success');
+          KX.App.refresh();
+        };
+        menu.appendChild(delItem);
+      }
     });
   });
 
@@ -311,5 +460,4 @@
     const host = document.getElementById('pageHost');
     if (host) teamObserver.observe(host, { childList: true, subtree: true });
   });
-
 })();
