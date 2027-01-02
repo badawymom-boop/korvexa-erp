@@ -1,5 +1,6 @@
 /* ============================================================================
-   Korvexa Cloud ERP — Payment Gateway (Paymob & Fawry) + Subdomain Routing
+   Korvexa Cloud ERP — Direct InstaPay & Vodafone Cash Subscription Gateway
+   + Custom Tenant Subdomain Routing
    ============================================================================ */
 (function () {
   'use strict';
@@ -7,23 +8,24 @@
   const KX = (window.KX = window.KX || {});
   const UI = KX.UI;
 
-  const PAYMENT_CONFIG = {
-    mode: 'payment_links', // غيّره إلى 'edge_function' بعد نشر دوال Supabase
-    edgeFunctionUrl: 'https://supabase.co',
-    links: {
-      starter_monthly: 'https://paymob.com',
-      starter_yearly:  'https://paymob.com',
-      pro_monthly:     'https://paymob.com',
-      pro_yearly:      'https://paymob.com',
-      business_monthly:'https://paymob.com',
-      business_yearly: 'https://paymob.com',
-      ent_monthly:     'https://paymob.com',
-      ent_yearly:      'https://paymob.com',
-      addon_user:      'https://paymob.com',
-      addon_branch:    'https://paymob.com',
-      addon_warehouse: 'https://paymob.com'
-    }
+  // ضع أرقامك الافتراضية هنا (ويمكنك تعديلها أيضاً من لوحة الإدارة platform.html)
+  const DEFAULT_WALLETS = {
+    instapayHandle: 'badawymom@instapay',
+    instapayPhone:  '+201003372099',
+    vcashNumber:    '+201003372099',
+    whatsappAdmin:  '2013372099', // رقم الواتساب بصيغة دولية بدون + لاستقبال الإيصالات
+    receiverName:   'إدارة منصة Korvexa Cloud ERP'
   };
+
+  async function getWalletConfig() {
+    try {
+      const saved = JSON.parse(localStorage.getItem('kx_platform_wallets') || 'null');
+      if (saved && (saved.vcashNumber || saved.instapayHandle)) {
+        return Object.assign({}, DEFAULT_WALLETS, saved);
+      }
+    } catch (e) {}
+    return DEFAULT_WALLETS;
+  }
 
   const CATALOG = [
     { id: 'starter',  name: 'الباقة الأساسية (Starter)',  monthly: 350,  quota: '1 مستخدم • فرع 1 • 5 مخازن' },
@@ -38,90 +40,97 @@
     { id: 'addon_warehouse', name: '➕ مخزن إضافي',   price: 50 }
   ];
 
-  async function startCheckout(itemKey, itemTitle, amountEgp, method) {
+  async function openTransferCheckout(itemTitle, amountEgp, method) {
+    const cfg = await getWalletConfig();
     const liveAcc = (KX.Support && KX.Support.getAccountNo) ? KX.Support.getAccountNo() : 'KX-1001';
-    const userEmail = (KX.Cloud && KX.Cloud.getSession && KX.Cloud.getSession()?.user?.email) || 'client@korvexa.com';
+    const companyName = (document.getElementById('topCompany') && document.getElementById('topCompany').textContent) || 'منشأة مشتركة';
 
-    await KX.DB.audit('payment_initiated', 'بدء دفع إلكتروني (' + itemTitle + ') بقيمة ' + amountEgp + ' EGP عبر ' + method + ' لحساب #' + liveAcc);
+    const isInsta = method === 'instapay';
+    const targetAccount = isInsta ? cfg.instapayHandle : cfg.vcashNumber;
+    const targetAltPhone = isInsta ? cfg.instapayPhone : '';
+    const methodLabel = isInsta ? 'إنستاباي (InstaPay)' : 'فودافون كاش (Vodafone Cash)';
 
-    if (PAYMENT_CONFIG.mode === 'edge_function') {
-      UI.toast('⏳ جارٍ الاتصال ببوابة الدفع Paymob / Fawry...', 'info');
-      try {
-        const res = await fetch(PAYMENT_CONFIG.edgeFunctionUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            accountNo: liveAcc,
-            email: userEmail,
-            itemKey: itemKey,
-            itemTitle: itemTitle,
-            amountCents: Math.round(amountEgp * 100),
-            paymentMethod: method
-          })
-        });
-        const data = await res.json();
-        if (data && data.checkoutUrl) {
-          window.open(data.checkoutUrl, '_blank');
-          return;
-        }
-        throw new Error(data.error || 'تعذر إنشاء جلسة الدفع');
-      } catch (err) {
-        UI.toast('⚠️ ' + err.message, 'error');
-        return;
-      }
-    }
+    await KX.DB.audit('transfer_request', 'طلب اشتراك (' + itemTitle + ') بقيمة ' + amountEgp + ' EGP عبر ' + methodLabel + ' لحساب #' + liveAcc);
 
-    const payUrl = PAYMENT_CONFIG.links[itemKey];
-    if (payUrl && !payUrl.includes('KORVEXA_')) {
-      window.open(payUrl, '_blank');
-    } else {
-      UI.modal({
-        title: '💳 تأكيد بيانات الدفع الإلكتروني — حساب #' + liveAcc,
-        body:
-          '<div style="padding:14px;background:#f8fafc;border:1px solid var(--border);border-radius:10px;margin-bottom:12px;">' +
-            '<div><b>البند المختار:</b> ' + KX.esc(itemTitle) + '</div>' +
-            '<div><b>المبلغ المستحق:</b> <span style="color:var(--green);font-weight:900;">' + amountEgp + ' EGP</span></div>' +
-            '<div><b>وسيلة الدفع:</b> ' + KX.esc(method) + '</div>' +
-            '<div><b>رقم حسابك:</b> <span class="mono" style="font-weight:900;">' + KX.esc(liveAcc) + '</span></div>' +
+    const waText = encodeURIComponent(
+      'السلام عليكم، تم تحويل مبلغ الاشتراك في Korvexa Cloud ERP:\n' +
+      '• رقم الحساب: ' + liveAcc + '\n' +
+      '• اسم المنشأة: ' + companyName + '\n' +
+      '• الباقة / الإضافة: ' + itemTitle + '\n' +
+      '• المبلغ المحول: ' + amountEgp + ' EGP\n' +
+      '• وسيلة التحويل: ' + methodLabel + '\n' +
+      '(مرفق صورة إيصال التحويل للتفعيل)'
+    );
+    const waUrl = 'https://wa.me' + String(cfg.whatsappAdmin).replace(/[^0-9]/g, '') + '?text=' + waText;
+
+    const m = UI.modal({
+      title: '📲 إتمام الاشتراك عبر ' + methodLabel,
+      body:
+        '<div style="padding:16px;background:#f8fafc;border:1px solid var(--border);border-radius:12px;margin-bottom:14px;">' +
+          '<div style="display:flex;justify-content:space-between;margin-bottom:8px;"><span>رقم حسابك للتفعيل:</span><b class="mono" style="color:var(--primary);">' + KX.esc(liveAcc) + '</b></div>' +
+          '<div style="display:flex;justify-content:space-between;margin-bottom:8px;"><span>الباقة / الإضافة:</span><b>' + KX.esc(itemTitle) + '</b></div>' +
+          '<div style="display:flex;justify-content:space-between;margin-bottom:12px;padding-bottom:10px;border-bottom:1px dashed #cbd5e1;"><span>المبلغ المطلوب تحويله:</span><b style="color:var(--green);font-size:1.15rem;">' + amountEgp.toLocaleString('en-US') + ' EGP</b></div>' +
+
+          '<div style="font-size:.84rem;color:var(--muted);margin-bottom:6px;">قم بالتحويل إلى ' + methodLabel + ' (' + KX.esc(cfg.receiverName) + '):</div>' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:#ffffff;border:2px solid var(--primary);padding:10px 14px;border-radius:10px;">' +
+            '<b class="mono" id="kxTransferTarget" style="font-size:1.1rem;direction:ltr;">' + KX.esc(targetAccount) + '</b>' +
+            '<button type="button" class="btn btn-outline btn-sm" id="btnCopyTarget">📋 نسخ</button>' +
           '</div>' +
-          '<p style="font-size:.85rem;color:var(--muted);">ضع روابط الدفع الفعلية من حسابك في <b>Paymob</b> داخل <code>PAYMENT_CONFIG.links</code> في ملف <code>js/kx-payment-gateway.js</code>.</p>',
-        okLabel: 'تم الفهم'
-      });
-    }
+          (targetAltPhone ? ('<div style="font-size:.8rem;color:var(--muted);margin-top:6px;">أو برقم الهاتف المسجل على إنستاباي: <b class="mono" dir="ltr">' + KX.esc(targetAltPhone) + '</b></div>') : '') +
+        '</div>' +
+
+        '<div style="display:flex;flex-direction:column;gap:8px;">' +
+          '<a href="' + waUrl + '" target="_blank" class="btn btn-green" style="width:100%;padding:12px;font-size:.95rem;text-align:center;">💬 إرسال صورة الإيصال عبر واتساب للتفعيل الفوري</a>' +
+          '<button type="button" class="btn btn-outline" id="btnConfirmSent" style="width:100%;">✅ تم التحويل — تسجيل طلب التفعيل في النظام</button>' +
+        '</div>',
+      footer: false
+    });
+
+    m.body.querySelector('#btnCopyTarget').onclick = function () {
+      navigator.clipboard.writeText(targetAccount);
+      UI.toast('📋 تم نسخ ' + targetAccount + ' بنجاح', 'success');
+    };
+
+    m.body.querySelector('#btnConfirmSent').onclick = async function () {
+      await KX.DB.audit('transfer_submitted', 'تأكيد العميل تحويل ' + amountEgp + ' EGP عبر ' + methodLabel + ' لباقة ' + itemTitle + ' (#' + liveAcc + ')');
+      m.close();
+      UI.toast('🎉 تم تسجيل إشعار التحويل بنجاح وسيتم تفعيل باقتك خلال دقائق!', 'success');
+    };
   }
 
   if (KX.App) {
     KX.App.openUpgradeModal = function () {
       const liveAcc = (KX.Support && KX.Support.getAccountNo) ? KX.Support.getAccountNo() : 'KX-1001';
       let isYearly = false;
-      let selectedMethod = 'بطاقة بنكية (Visa / Mastercard / Meeza)';
+      let selectedMethod = 'instapay';
 
       const m = UI.modal({
-        title: '💳 بوابة الاشتراك والدفع الإلكتروني (Paymob & Fawry) — #' + liveAcc,
+        title: '💳 الاشتراك وتجديد الباقات (InstaPay & Vodafone Cash) — #' + liveAcc,
         wide: true,
         body:
           '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">' +
             '<div style="display:inline-flex;background:#f1f5f9;padding:4px;border-radius:10px;">' +
-              '<button type="button" class="btn btn-sm btn-primary" id="pgBillM">دفع شهري</button>' +
-              '<button type="button" class="btn btn-sm" id="pgBillY" style="background:transparent;">دفع سنوي (خصم 20%)</button>' +
+              '<button type="button" class="btn btn-sm btn-primary" id="pgBillM">اشتراك شهري</button>' +
+              '<button type="button" class="btn btn-sm" id="pgBillY" style="background:transparent;">اشتراك سنوي (خصم 20%)</button>' +
             '</div>' +
-            '<div style="display:flex;align-items:center;gap:6px;">' +
-              '<label style="font-size:.82rem;font-weight:800;">وسيلة الدفع:</label>' +
-              '<select class="form-control" id="pgMethodSel" style="width:auto;font-weight:700;">' +
-                '<option value="بطاقة بنكية (Visa / Mastercard / Meeza)">💳 بطاقة بنكية (Visa / Mastercard / Meeza)</option>' +
-                '<option value="محفظة إلكترونية (Vodafone / Etisalat / Orange)">📱 محفظة إلكترونية (Vodafone Cash وغيرها)</option>' +
-                '<option value="كود دفع فوري / أمان (Fawry Reference)">🧾 كود دفع نقدي (فوري Fawry / أمان)</option>' +
+            '<div style="display:flex;align-items:center;gap:8px;">' +
+              '<label style="font-size:.82rem;font-weight:800;">وسيلة التحويل:</label>' +
+              '<select class="form-control" id="pgMethodSel" style="width:auto;font-weight:800;">' +
+                '<option value="instapay">⚡ إنستاباي (InstaPay)</option>' +
+                '<option value="vcash">📱 فودافون كاش (Vodafone Cash)</option>' +
               '</select>' +
             '</div>' +
           '</div>' +
+
           '<div id="pgPlansGrid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;text-align:center;margin-bottom:14px;"></div>' +
+
           '<div style="padding:12px;background:#f8fafc;border:1px solid var(--border);border-radius:10px;">' +
             '<div style="font-weight:800;margin-bottom:8px;">➕ شراء إضافات مرنة (Add-ons):</div>' +
             '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">' +
               ADDONS.map(function (ad) {
                 return '<div style="background:#fff;border:1px solid var(--border);border-radius:8px;padding:10px;display:flex;justify-content:space-between;align-items:center;">' +
                   '<div><div style="font-weight:800;font-size:.85rem;">' + ad.name + '</div><div style="font-size:.75rem;color:var(--muted);">' + ad.price + ' EGP/شهر</div></div>' +
-                  '<button type="button" class="btn btn-outline btn-sm pg-addon-btn" data-id="' + ad.id + '" data-name="' + ad.name + '" data-price="' + ad.price + '">دفع</button>' +
+                  '<button type="button" class="btn btn-outline btn-sm pg-addon-btn" data-name="' + ad.name + '" data-price="' + ad.price + '">تحويل</button>' +
                 '</div>';
               }).join('') +
             '</div>' +
@@ -142,21 +151,21 @@
         grid.innerHTML = CATALOG.map(function (p) {
           const price = Math.round(p.monthly * mult);
           const totalToPay = isYearly ? price * 12 : price;
-          const key = p.id + (isYearly ? '_yearly' : '_monthly');
+          const label = p.name + (isYearly ? ' - سنوي' : ' - شهري');
           return '<div class="card" style="margin:0;display:flex;flex-direction:column;justify-content:space-between;">' +
             '<div>' +
               '<h4>' + p.name + '</h4>' +
               '<div style="font-size:1.35rem;font-weight:900;color:var(--primary);margin:6px 0;">' + price.toLocaleString('en-US') + ' EGP <small style="font-size:.72rem;">' + cycleLbl + '</small></div>' +
               '<p class="form-hint">' + p.quota + '</p>' +
             '</div>' +
-            '<button type="button" class="btn btn-primary btn-sm pg-pay-btn" style="margin-top:10px;width:100%;" data-key="' + key + '" data-name="' + p.name + '" data-amt="' + totalToPay + '">اشترك الآن (' + totalToPay.toLocaleString('en-US') + ' EGP)</button>' +
+            '<button type="button" class="btn btn-primary btn-sm pg-pay-btn" style="margin-top:10px;width:100%;" data-name="' + label + '" data-amt="' + totalToPay + '">تحويل (' + totalToPay.toLocaleString('en-US') + ' EGP)</button>' +
           '</div>';
         }).join('');
 
         grid.querySelectorAll('.pg-pay-btn').forEach(function (b) {
           b.onclick = function () {
             m.close();
-            startCheckout(b.dataset.key, b.dataset.name, Number(b.dataset.amt), selectedMethod);
+            openTransferCheckout(b.dataset.name, Number(b.dataset.amt), selectedMethod);
           };
         });
       }
@@ -179,7 +188,7 @@
       m.body.querySelectorAll('.pg-addon-btn').forEach(function (b) {
         b.onclick = function () {
           m.close();
-          startCheckout(b.dataset.id, b.dataset.name, Number(b.dataset.price), selectedMethod);
+          openTransferCheckout(b.dataset.name, Number(b.dataset.price), selectedMethod);
         };
       });
 
@@ -191,7 +200,7 @@
      التوجيه الذكي للنطاق الفرعي المخصص لكل مشترك (Subdomain Routing)
      ========================================================================== */
   (function initSubdomainRouting() {
-    const ROOT_DOMAIN = 'korvexa.com'; // استبدله بنطاقك الرسمي فور تفعيله
+    const ROOT_DOMAIN = 'korvexa.com';
     const host = window.location.hostname.toLowerCase();
 
     if (host.endsWith('github.io') || host.endsWith('vercel.app') || host === 'localhost' || host === '127.0.0.1') return;
