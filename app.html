@@ -9,10 +9,13 @@
   <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
-  <div class="app-shell">
+  <div class="app-layout" id="appLayout">
     <aside class="sidebar" id="sidebar">
-      <div class="sb-brand">
-        <img src="assets/logo-full.png" onerror="this.src='assets/logo-icon.png'" alt="Korvexa Cloud ERP">
+      <div class="sb-top">
+        <a href="#dashboard" class="sb-brand">
+          <img src="assets/logo-full.png" onerror="this.src='assets/logo-icon.png'" alt="Korvexa Cloud ERP">
+        </a>
+        <button type="button" class="sb-close" id="sbCloseBtn">✕</button>
       </div>
       <nav class="sb-nav" id="sidebarNav"></nav>
       <div class="sb-foot" id="sidebarFoot"></div>
@@ -21,10 +24,10 @@
     <div class="main-wrap">
       <header class="topbar">
         <div class="tb-right">
-          <button type="button" class="btn-icon" id="btnToggleSidebar">☰</button>
-          <div class="tb-company">
-            <b id="topCompany">Korvexa Cloud ERP</b>
-            <span id="topSub"></span>
+          <button type="button" class="tb-burger" id="sbOpenBtn">☰</button>
+          <div>
+            <div class="tb-title" id="topCompany">Korvexa Cloud ERP</div>
+            <div class="tb-sub" id="topSub"></div>
           </div>
         </div>
         <div class="tb-actions" id="topActions"></div>
@@ -35,7 +38,7 @@
 
   <script>
     (async function () {
-      var v = '45.0';
+      var v = '47.0';
       try {
         var headRes = await fetch('js/kx-payment-gateway.js', { method: 'HEAD', cache: 'no-store' });
         var etag = headRes.headers.get('etag') || headRes.headers.get('last-modified');
@@ -63,6 +66,7 @@
         'js/kx-sitebuilder.js',
         'js/kx-tax.js',
         'js/kx-reports.js',
+        'js/kx-details.js',
         'js/kx-settings.js',
         'js/kx-verticals.js',
         'js/kx-manufacturing.js',
