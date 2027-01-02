@@ -1,833 +1,572 @@
-<!DOCTYPE html>
-<html lang="ar" dir="rtl" id="htmlRoot">
+<!doctype html>
+<html lang="ar" dir="rtl" id="lpHtmlRoot">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Korvexa Cloud ERP — منصة إدارة الأعمال السحابية المتكاملة للوطن العربي</title>
-  <meta name="description" content="Korvexa Cloud ERP — نظام تخطيط موارد المؤسسات السحابي بالذكاء الاصطناعي لكافة القطاعات العربية: مدارس، مستشفيات، صيدليات، مقاولات، تصنيع، وتجزئة.">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Korvexa Cloud ERP — شريكك الرقمي لإدارة أعمالك</title>
+  <meta name="description" content="نظام Korvexa Cloud ERP السحابي لإدارة المبيعات ونقاط البيع، المخزون، الحسابات العامة، التصنيع، المقاولات، المدارس، العيادات، والموارد البشرية">
   <link rel="icon" type="image/png" href="assets/logo-icon.png">
-  <link rel="preconnect" href="https://googleapis.com">
-  <link rel="preconnect" href="https://gstatic.com" crossorigin>
-  <link href="https://googleapis.com" rel="stylesheet">
+  <link rel="stylesheet" href="css/fonts.css">
   <style>
     :root {
-      --bg-dark: #060b16;
-      --bg-card: #0f172a;
-      --border: rgba(255, 255, 255, 0.08);
-      --primary: #10b981;
-      --primary-hover: #059669;
-      --accent: #38bdf8;
+      --bg: #070d19;
+      --surface: #0f172a;
+      --surface-2: #1e293b;
+      --border: rgba(255,255,255,.1);
       --text: #f8fafc;
       --muted: #94a3b8;
+      --primary: #2563eb;
+      --primary-light: #60a5fa;
+      --cyan: #06b6d4;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --violet: #8b5cf6;
+      --radius: 16px;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
     body {
-      font-family: 'Cairo', system-ui, sans-serif;
-      background: var(--bg-dark);
+      font-family: "Cairo", "Segoe UI", Tahoma, sans-serif;
+      background: radial-gradient(circle at 15% 10%, rgba(37,99,235,.18), transparent 40%),
+                  radial-gradient(circle at 85% 20%, rgba(6,182,212,.14), transparent 40%),
+                  var(--bg);
       color: var(--text);
       line-height: 1.65;
       overflow-x: hidden;
     }
-    a { text-decoration: none; color: inherit; }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1220px; margin: 0 auto; padding: 0 20px; }
 
     /* Navbar */
-    .kx-nav {
-      position: sticky; top: 0; z-index: 1000;
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 14px 6%;
-      background: rgba(6, 11, 22, 0.92);
+    .navbar {
+      position: sticky; top: 0; z-index: 100;
+      background: rgba(7,13,25,.85);
       backdrop-filter: blur(14px);
       border-bottom: 1px solid var(--border);
     }
-    .kx-brand {
-      display: flex; align-items: center; gap: 10px;
-      font-size: 1.25rem; font-weight: 900;
+    .nav-inner {
+      display: flex; align-items: center; justify-content: space-between;
+      height: 76px; gap: 16px;
     }
-    .kx-brand img { width: 36px; height: 36px; border-radius: 9px; object-fit: contain; }
-    .kx-brand span { color: var(--primary); }
+    .brand-logo { display: flex; align-items: center; gap: 10px; }
+    .brand-logo img { height: 48px; width: auto; object-fit: contain; border-radius: 8px; }
+    .nav-links { display: flex; align-items: center; gap: 24px; font-weight: 700; font-size: .95rem; color: #cbd5e1; }
+    .nav-links a:hover { color: #fff; }
+    .nav-cta { display: flex; align-items: center; gap: 10px; }
 
-    .nav-links { display: flex; align-items: center; gap: 24px; }
-    .nav-links > a, .nav-drop-btn {
-      font-weight: 700; font-size: 0.94rem; color: #cbd5e1;
-      cursor: pointer; background: none; border: none; font-family: inherit;
-      display: inline-flex; align-items: center; gap: 5px; transition: color 0.2s;
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 11px 22px; border-radius: 11px; font-weight: 800; font-size: .92rem;
+      border: 1px solid transparent; cursor: pointer; transition: all .2s ease; font-family: inherit;
     }
-    .nav-links > a:hover, .nav-drop-btn:hover { color: var(--primary); }
+    .btn-primary {
+      background: linear-gradient(135deg, #2563eb 0%, #06b6d4 100%);
+      color: #fff; box-shadow: 0 8px 25px rgba(37,99,235,.35);
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 12px 30px rgba(37,99,235,.48); }
+    .btn-outline { background: rgba(255,255,255,.05); border-color: rgba(255,255,255,.16); color: #fff; }
+    .btn-outline:hover { background: rgba(255,255,255,.11); border-color: rgba(255,255,255,.3); }
+    .btn-green { background: linear-gradient(135deg, #10b981, #059669); color: #fff; }
 
-    /* Mega Dropdown */
-    .nav-drop { position: relative; }
-    .nav-mega {
-      position: absolute; top: 135%; inset-inline-start: -80px;
-      width: 680px; max-width: 94vw; max-height: 78vh; overflow-y: auto;
-      background: #0f172a; border: 1px solid rgba(56, 189, 248, 0.25);
-      border-radius: 16px; padding: 18px;
-      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.75);
-      display: none; grid-template-columns: repeat(2, 1fr); gap: 8px;
-      z-index: 1500;
-    }
-    .nav-drop.open .nav-mega { display: grid; }
-    .mega-item {
-      display: flex; align-items: flex-start; gap: 10px;
-      padding: 9px 10px; border-radius: 10px; transition: background 0.15s;
-    }
-    .mega-item:hover { background: rgba(255, 255, 255, 0.06); }
-    .mega-ico {
-      width: 32px; height: 32px; border-radius: 8px;
-      background: rgba(16, 185, 129, 0.14); color: var(--primary);
-      display: flex; align-items: center; justify-content: center; font-size: 1.05rem; flex-shrink: 0;
-    }
-    .mega-item b { display: block; font-size: 0.85rem; color: #fff; }
-    .mega-item small { display: block; font-size: 0.74rem; color: var(--muted); }
-
-    .nav-actions { display: flex; align-items: center; gap: 10px; }
-    .lang-btn {
-      background: rgba(255, 255, 255, 0.07); border: 1px solid var(--border);
-      color: #fff; padding: 6px 12px; border-radius: 99px;
-      font-family: inherit; font-weight: 800; font-size: 0.82rem; cursor: pointer;
-    }
-    .kx-btn-ghost {
-      padding: 8px 16px; border-radius: 10px; border: 1px solid var(--border);
-      font-weight: 800; font-size: 0.88rem; color: #e2e8f0; transition: all 0.2s;
-    }
-    .kx-btn-ghost:hover { border-color: var(--accent); color: #fff; }
-    .kx-btn-primary {
-      padding: 9px 18px; border-radius: 10px; background: var(--primary);
-      color: #04130d; font-weight: 900; font-size: 0.9rem; border: none; cursor: pointer;
-      transition: transform 0.15s, background 0.2s;
-    }
-    .kx-btn-primary:hover { background: var(--primary-hover); color: #fff; transform: translateY(-1px); }
-
-    /* Hero Section */
-    .kx-hero {
-      padding: 64px 6% 72px;
-      display: grid; grid-template-columns: 1.18fr 0.82fr; gap: 40px; align-items: center;
-      background: radial-gradient(circle at 80% 20%, rgba(16, 185, 129, 0.14), transparent 45%),
-                  radial-gradient(circle at 15% 80%, rgba(56, 189, 248, 0.12), transparent 45%);
-    }
-    .hero-pill {
+    /* Hero */
+    .hero { padding: 64px 0 54px; }
+    .hero-grid { display: grid; grid-template-columns: 1.12fr .88fr; gap: 36px; align-items: center; }
+    .pill-badge {
       display: inline-flex; align-items: center; gap: 8px;
-      background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.35);
-      color: #6ee7b7; padding: 5px 14px; border-radius: 99px;
-      font-size: 0.82rem; font-weight: 800; margin-bottom: 16px;
+      padding: 6px 14px; border-radius: 999px;
+      background: rgba(37,99,235,.15); border: 1px solid rgba(96,165,250,.35);
+      color: #93c5fd; font-size: .82rem; font-weight: 800; margin-bottom: 16px;
     }
-    .kx-hero h1 {
-      font-size: clamp(1.65rem, 2.5vw, 2.3rem);
-      font-weight: 900; line-height: 1.38; margin-bottom: 16px;
+    .hero h1 { font-size: 2.65rem; font-weight: 900; line-height: 1.25; margin-bottom: 16px; }
+    .hero h1 span {
+      background: linear-gradient(90deg, #60a5fa, #22d3ee, #34d399);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
     }
-    .kx-hero h1 .hl { color: var(--primary); display: block; margin-top: 6px; }
-    .kx-hero p { color: var(--muted); font-size: 1.02rem; margin-bottom: 24px; max-width: 620px; }
-    .hero-btns { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 22px; }
-    .hero-btns .kx-btn-primary, .hero-btns .kx-btn-ghost { padding: 12px 24px; font-size: 0.98rem; }
-    .hero-trust {
-      display: flex; flex-wrap: wrap; gap: 14px 18px;
-      font-size: 0.84rem; color: #cbd5e1; font-weight: 700;
+    .hero p { color: var(--muted); font-size: 1.08rem; margin-bottom: 26px; max-width: 600px; }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 26px; }
+    .hero-trust { display: flex; flex-wrap: wrap; gap: 18px; font-size: .85rem; color: #cbd5e1; font-weight: 700; }
+
+    /* Live Mockup Card */
+    .mockup-card {
+      background: linear-gradient(160deg, rgba(15,23,42,.95), rgba(30,41,59,.9));
+      border: 1px solid rgba(96,165,250,.28);
+      border-radius: 20px; padding: 22px;
+      box-shadow: 0 25px 60px rgba(0,0,0,.55);
+    }
+    .mk-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; gap: 8px; flex-wrap: wrap; }
+    .mk-title { font-weight: 900; font-size: 1rem; display: flex; align-items: center; gap: 8px; }
+    .mk-demo-tag { font-size: .72rem; padding: 3px 9px; border-radius: 999px; background: rgba(245,158,11,.16); color: #fcd34d; border: 1px solid rgba(245,158,11,.35); font-weight: 800; }
+    .mk-cur-btn { background: rgba(37,99,235,.22); border: 1px solid rgba(96,165,250,.4); color: #93c5fd; padding: 4px 10px; border-radius: 8px; font-size: .78rem; font-weight: 800; cursor: pointer; font-family: inherit; }
+    .mk-kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+    .mk-kpi { background: rgba(7,13,25,.65); border: 1px solid var(--border); border-radius: 14px; padding: 14px; }
+    .mk-kpi .lbl { font-size: .78rem; color: var(--muted); font-weight: 700; }
+    .mk-kpi .val { font-size: 1.35rem; font-weight: 900; margin: 4px 0; font-variant-numeric: tabular-nums; }
+    .mk-kpi .sub { font-size: .75rem; font-weight: 800; display: inline-block; }
+    .mk-ledger { background: rgba(7,13,25,.65); border: 1px solid var(--border); border-radius: 14px; padding: 14px; }
+    .mk-row { display: flex; justify-content: space-between; align-items: center; padding: 7px 0; border-bottom: 1px dashed rgba(255,255,255,.08); font-size: .83rem; }
+    .mk-row:last-child { border-bottom: none; }
+
+    /* Sections */
+    .section { padding: 68px 0; border-top: 1px solid var(--border); }
+    .sec-head { text-align: center; max-width: 720px; margin: 0 auto 42px; }
+    .sec-head h2 { font-size: 2rem; font-weight: 900; margin-bottom: 10px; }
+    .sec-head p { color: var(--muted); font-size: 1rem; }
+
+    /* Modules Grid */
+    .mod-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+    .mod-card {
+      background: rgba(15,23,42,.8); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 22px; transition: all .2s ease;
+    }
+    .mod-card:hover { transform: translateY(-4px); border-color: rgba(96,165,250,.45); }
+    .mod-ico {
+      width: 46px; height: 46px; border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.45rem; background: rgba(37,99,235,.15); margin-bottom: 14px;
+    }
+    .mod-card h3 { font-size: 1.08rem; font-weight: 800; margin-bottom: 8px; }
+    .mod-card p { font-size: .88rem; color: var(--muted); }
+
+    /* Pricing Controls & Cards */
+    .price-controls {
+      display: flex; justify-content: center; align-items: center; flex-wrap: wrap;
+      gap: 14px; margin-bottom: 34px;
+    }
+    .bill-toggle {
+      display: inline-flex; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 4px;
+    }
+    .bill-toggle button {
+      background: transparent; border: none; color: var(--muted);
+      padding: 8px 18px; border-radius: 9px; font-weight: 800; font-size: .88rem;
+      cursor: pointer; font-family: inherit;
+    }
+    .bill-toggle button.active { background: var(--primary); color: #fff; }
+    .cur-select {
+      background: var(--surface); color: #fff; border: 1px solid var(--border);
+      padding: 10px 16px; border-radius: 11px; font-weight: 800; font-family: inherit;
     }
 
-    /* Hero Card */
-    .hero-card {
-      background: #0f172a; border: 1px solid rgba(56, 189, 248, 0.25);
-      border-radius: 20px; padding: 20px;
-      box-shadow: 0 30px 70px rgba(0, 0, 0, 0.6);
+    .plans-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px;
+      align-items: stretch;
     }
-    .hc-top {
-      display: flex; justify-content: space-between; align-items: center;
-      margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--border);
-    }
-    .hc-dots { display: flex; gap: 6px; }
-    .hc-dots span { width: 10px; height: 10px; border-radius: 50%; }
-    .hc-curr-btn {
-      background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.35);
-      color: #7dd3fc; padding: 4px 12px; border-radius: 99px;
-      font-family: inherit; font-weight: 800; font-size: 0.78rem; cursor: pointer;
-    }
-    .hc-kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
-    .hc-kpi {
-      background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border);
-      border-radius: 12px; padding: 12px;
-    }
-    .hc-kpi .lbl { font-size: 0.78rem; color: var(--muted); }
-    .hc-kpi .val { font-size: 1.25rem; font-weight: 900; color: #fff; margin: 2px 0; }
-    .hc-kpi .sub { font-size: 0.75rem; color: #34d399; font-weight: 700; }
-    .hc-feed { display: flex; flex-direction: column; gap: 8px; }
-    .hc-row {
-      display: flex; justify-content: space-between; align-items: center;
-      padding: 8px 10px; border-radius: 9px; background: rgba(255, 255, 255, 0.025);
-      font-size: 0.8rem;
-    }
-
-    /* Sections & Grids */
-    .kx-sec { padding: 68px 6%; }
-    .sec-head { text-align: center; max-width: 760px; margin: 0 auto 42px; }
-    .sec-head h2 { font-size: clamp(1.6rem, 3vw, 2.2rem); font-weight: 900; margin-bottom: 10px; }
-    .sec-head p { color: var(--muted); font-size: 0.98rem; }
-
-    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 18px; }
-    .f-card {
-      background: var(--bg-card); border: 1px solid var(--border);
-      border-radius: 16px; padding: 22px; transition: transform 0.2s, border-color 0.2s;
-    }
-    .f-card:hover { transform: translateY(-4px); border-color: rgba(16, 185, 129, 0.4); }
-    .f-ico {
-      width: 44px; height: 44px; border-radius: 12px;
-      background: rgba(16, 185, 129, 0.12); color: var(--primary);
-      display: flex; align-items: center; justify-content: center; font-size: 1.35rem; margin-bottom: 14px;
-    }
-    .f-card h3 { font-size: 1.06rem; font-weight: 800; margin-bottom: 8px; }
-    .f-card p { font-size: 0.86rem; color: var(--muted); }
-
-    /* Interactive Pricing Controls & Animated Switch */
-    .price-bar {
-      display: flex; flex-wrap: wrap; justify-content: center; gap: 14px;
-      margin-bottom: 34px; align-items: center;
-    }
-    .price-sel {
-      background: #0f172a; border: 1px solid rgba(56, 189, 248, 0.35);
-      color: #fff; padding: 10px 16px; border-radius: 12px;
-      font-family: inherit; font-weight: 800; font-size: 0.9rem;
-    }
-    .bill-toggle-wrap {
-      display: inline-flex; align-items: center; gap: 12px;
-      background: #0f172a; border: 1px solid rgba(56, 189, 248, 0.35);
-      padding: 8px 18px; border-radius: 99px; font-weight: 800; font-size: 0.9rem;
-    }
-    .bill-lbl { cursor: pointer; color: var(--muted); transition: color 0.25s; user-select: none; }
-    .bill-lbl.active { color: #ffffff; }
-    .kx-switch {
-      position: relative; width: 54px; height: 28px;
-      background: rgba(255, 255, 255, 0.14); border-radius: 99px;
-      cursor: pointer; border: none; padding: 0; transition: background 0.3s ease;
-    }
-    .kx-switch.on { background: var(--primary); }
-    .kx-switch-knob {
-      position: absolute; top: 3px; left: 3px;
-      width: 22px; height: 22px; border-radius: 50%;
-      background: #ffffff; box-shadow: 0 2px 6px rgba(0,0,0,0.35);
-      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
-    }
-    .kx-switch.on .kx-switch-knob { transform: translateX(26px); }
-    .save-pill {
-      background: rgba(16, 185, 129, 0.18); color: #6ee7b7;
-      border: 1px solid rgba(16, 185, 129, 0.4);
-      padding: 2px 10px; border-radius: 99px; font-size: 0.76rem; font-weight: 900;
-    }
-    .save-pill.boost { background: var(--primary); color: #04130d; }
-    .p-old-price {
-      text-decoration: line-through; color: #64748b; font-size: 0.95rem;
-      font-weight: 700; margin-inline-end: 6px;
-    }
-
-    .plans-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 18px; }
-    .p-card {
-      background: var(--bg-card); border: 1px solid var(--border);
-      border-radius: 18px; padding: 24px; display: flex; flex-direction: column;
+    .plan-card {
+      background: rgba(15,23,42,.9); border: 1px solid var(--border);
+      border-radius: 18px; padding: 24px 20px;
+      display: flex; flex-direction: column; justify-content: space-between;
       position: relative;
     }
-    .p-card.pop { border: 2px solid var(--primary); box-shadow: 0 20px 50px rgba(16, 185, 129, 0.16); }
+    .plan-card.popular {
+      border: 2px solid #2563eb;
+      box-shadow: 0 18px 45px rgba(37,99,235,.25);
+    }
     .pop-tag {
-      position: absolute; top: -12px; inset-inline-end: 20px;
-      background: var(--primary); color: #04130d; font-weight: 900;
-      font-size: 0.74rem; padding: 3px 12px; border-radius: 99px;
+      position: absolute; top: -13px; right: 20px;
+      background: linear-gradient(135deg, #2563eb, #06b6d4);
+      color: #fff; font-size: .74rem; font-weight: 900;
+      padding: 3px 12px; border-radius: 999px;
     }
-    .p-price { font-size: 2rem; font-weight: 900; margin: 12px 0; color: #fff; }
-    .p-price small { font-size: 0.85rem; color: var(--muted); font-weight: 600; }
-    .p-list { list-style: none; margin: 14px 0 22px; flex: 1; display: flex; flex-direction: column; gap: 8px; font-size: 0.86rem; color: #cbd5e1; }
-    .p-list li::before { content: "✓ "; color: var(--primary); font-weight: 900; }
+    .plan-name { font-size: 1.2rem; font-weight: 900; margin-bottom: 4px; }
+    .plan-desc { font-size: .82rem; color: var(--muted); margin-bottom: 14px; }
+    .plan-price { font-size: 2rem; font-weight: 900; color: #fff; margin-bottom: 4px; }
+    .plan-price small { font-size: .85rem; color: var(--muted); font-weight: 700; }
+    .plan-quota {
+      background: rgba(37,99,235,.12); border: 1px solid rgba(96,165,250,.25);
+      border-radius: 10px; padding: 9px 11px; margin: 12px 0 14px;
+      font-size: .8rem; font-weight: 800; color: #93c5fd;
+    }
+    .plan-list { list-style: none; margin-bottom: 20px; flex: 1; }
+    .plan-list li { font-size: .85rem; color: #cbd5e1; padding: 5px 0; display: flex; align-items: flex-start; gap: 7px; }
+    .plan-card .btn { width: 100%; margin-top: auto; }
 
-    /* Add-on Services */
-    .addon-card {
-      background: linear-gradient(145deg, #0f172a, #131f38);
-      border: 1px solid rgba(56, 189, 248, 0.25);
-      border-radius: 16px; padding: 22px;
+    /* Add-ons Bar */
+    .addons-box {
+      margin-top: 26px; background: rgba(15,23,42,.85);
+      border: 1px solid rgba(96,165,250,.3); border-radius: 18px; padding: 24px;
     }
-    .addon-tag {
-      display: inline-block; background: rgba(56, 189, 248, 0.14); color: #7dd3fc;
-      padding: 3px 10px; border-radius: 99px; font-size: 0.75rem; font-weight: 800; margin-bottom: 10px;
+    .addons-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 14px; }
+    .addon-item {
+      background: rgba(7,13,25,.7); border: 1px solid var(--border);
+      border-radius: 14px; padding: 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px;
     }
+    .addon-price { font-size: 1.15rem; font-weight: 900; color: #34d399; white-space: nowrap; }
 
     /* Footer */
-    .kx-foot {
-      border-top: 1px solid var(--border); padding: 36px 6%;
-      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px;
-      color: var(--muted); font-size: 0.86rem;
-    }
+    .footer { padding: 42px 0 28px; border-top: 1px solid var(--border); background: #050912; }
+    .foot-grid { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 20px; }
 
-    @media (max-width: 960px) {
-      .kx-hero { grid-template-columns: 1fr; padding-top: 40px; }
+    @media (max-width: 1024px) {
+      .hero-grid { grid-template-columns: 1fr; }
+      .plans-grid { grid-template-columns: repeat(2, 1fr); }
+      .mod-grid { grid-template-columns: repeat(2, 1fr); }
+      .addons-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 640px) {
       .nav-links { display: none; }
+      .hero h1 { font-size: 1.95rem; }
+      .plans-grid, .mod-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
 <body>
 
-  <!-- Clean Single-Level Navigation Bar -->
-  <nav class="kx-nav">
-    <a href="index.html" class="kx-brand">
-      <img src="assets/logo-icon.png" alt="Korvexa">
-      <div>Korvexa <span>Cloud ERP</span></div>
-    </a>
-
-    <div class="nav-links">
-      <!-- Programs Dropdown -->
-      <div class="nav-drop" id="dropPrograms">
-        <button type="button" class="nav-drop-btn" data-i18n="nav_prog">البرامج ▾</button>
-        <div class="nav-mega" id="megaModulesHost"></div>
-      </div>
-
-      <!-- Sectors / Industries Dropdown -->
-      <div class="nav-drop" id="dropSectors">
-        <button type="button" class="nav-drop-btn" data-i18n="nav_sec">مجالات العمل ▾</button>
-        <div class="nav-mega" id="megaSectorsHost"></div>
-      </div>
-
-      <a href="#modules" data-i18n="nav_feat">المزايا</a>
-      <a href="#pricing" data-i18n="nav_price">الأسعار</a>
-      <a href="#addons" data-i18n="nav_addons">الخدمات الإضافية</a>
-    </div>
-
-    <div class="nav-actions">
-      <button type="button" class="lang-btn" id="btnLang">🌐 English</button>
-      <a href="login.html" class="kx-btn-ghost" data-i18n="nav_login">🔐 تسجيل الدخول</a>
-      <a href="login.html?mode=signup" class="kx-btn-primary" data-i18n="nav_signup">ابدأ الاستخدام مجاناً</a>
-    </div>
-  </nav>
-
-  <!-- Hero Section -->
-  <header class="kx-hero">
-    <div>
-      <div class="hero-pill" data-i18n="h_badge">⚡ الذكاء الاصطناعي في أبهى صوره</div>
-      <h1>
-        <span data-i18n="h_title_1" style="display: block;">شريكك الرقمي لإدارة أعمالك</span>
-        <span class="hl" data-i18n="h_title_2" style="display: block; margin-top: 6px;">بدقة محاسبية حيث تتحول الفوضى إلى أرقام</span>
-      </h1>
-      <p data-i18n="h_desc">أدِر المبيعات ونقاط البيع، المخزون، الحسابات العامة، المدارس، المستشفيات والعيادات، المقاولات، التصنيع، والموارد البشرية في منظومة سحابية واحدة متوافقة مع الفاتورة الإلكترونية لكافة القطاعات العربية.</p>
-      <div class="hero-btns">
-        <a href="login.html?mode=signup" class="kx-btn-primary" data-i18n="h_cta1">🚀 ابدأ 14 يوماً مجاناً</a>
-        <a href="login.html" class="kx-btn-ghost" data-i18n="h_cta2">🔐 دخول مساحة العمل</a>
-      </div>
-      <div class="hero-trust">
-        <span data-i18n="tr1">✓ تجربة مجانية 14 يوماً</span>
-        <span data-i18n="tr2">✓ لا حاجة لبطاقة ائتمان</span>
-        <span data-i18n="tr3">✓ جاهز للعمل فوراً</span>
-        <span data-i18n="tr4">✓ شامل جميع التطبيقات والتقارير</span>
-      </div>
-    </div>
-
-    <!-- Live Interactive Financial Preview Card -->
-    <div class="hero-card">
-      <div class="hc-top">
-        <div class="hc-dots"><span style="background:#ef4444;"></span><span style="background:#f59e0b;"></span><span style="background:#10b981;"></span></div>
-        <div style="font-size:.8rem;color:#94a3b8;font-weight:700;">Korvexa Live Ledger</div>
-        <button type="button" id="heroCurrToggle" class="hc-curr-btn" title="تغيير العملة">
-          <span data-i18n="hc_curr_lbl">العملة:</span> <b id="heroCurrLabel">EGP</b> ⇄
-        </button>
-      </div>
-
-      <div class="hc-kpis">
-        <div class="hc-kpi">
-          <div class="lbl" data-i18n="hc_k1">صافي مبيعات اليوم</div>
-          <div class="val" id="hcSalesVal">EGP 148,500</div>
-          <div class="sub">▲ +18.4%</div>
-        </div>
-        <div class="hc-kpi">
-          <div class="lbl" data-i18n="hc_k2">السيولة بالخزينة والبنك</div>
-          <div class="val" id="hcCashVal">EGP 620,900</div>
-          <div class="sub" data-i18n="hc_k2s">✓ ميزان المراجعة متزن</div>
-        </div>
-      </div>
-
-      <div class="hc-feed">
-        <div style="font-size:.78rem;color:#64748b;font-weight:800;margin-bottom:4px;" data-i18n="hc_feed_t">أحدث القيود الآلية (قيد مزدوج):</div>
-        <div class="hc-row"><span>#JE-1094 | فاتورة مبيعات ضريبية</span><b id="hcFeed1" style="color:#34d399;">+14,250 EGP</b></div>
-        <div class="hc-row"><span>#JE-1093 | توريد مخزون رئيسي</span><b id="hcFeed2" style="color:#38bdf8;">-8,400 EGP</b></div>
-        <div class="hc-row"><span>#JE-1092 | تحصيل عميل (تحويل دولي)</span><b id="hcFeed3" style="color:#fbbf24;">+2,500 USD</b></div>
+  <!-- Header -->
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="#" class="brand-logo">
+        <img src="assets/logo-full.png" alt="Korvexa Cloud ERP">
+      </a>
+      <nav class="nav-links">
+        <a href="#modules">الموديولات والأنظمة</a>
+        <a href="#pricing">الباقات والأسعار</a>
+        <a href="#addons">الإضافات المرنة</a>
+        <a href="login.html">دخول المشتركين</a>
+      </nav>
+      <div class="nav-cta">
+        <a href="login.html" class="btn btn-outline">تسجيل الدخول</a>
+        <a href="login.html#register" class="btn btn-primary">ابدأ 14 يوماً مجاناً</a>
       </div>
     </div>
   </header>
-    <!-- Core ERP Modules Section -->
-  <section class="kx-sec" id="modules">
-    <div class="sec-head">
-      <h2 data-i18n="sec_m_t">منظومة برمجية متكاملة تغطي كافة إدارات منشأتك</h2>
-      <p data-i18n="sec_m_d">ترابط محاسبي لحظي بين جميع الإدارات — كل فاتورة، حركة مخزنية، مسير رواتب، أو مستخلص مشروع يُنشئ قيده المحاسبي تلقائياً.</p>
-    </div>
-    <div class="grid-3" id="modulesGridHost"></div>
-  </section>
 
-  <!-- Interactive Multi-Currency Pricing Calculator with Animated 20% Toggle Switch -->
-  <section class="kx-sec" id="pricing" style="background: rgba(15, 23, 42, 0.55);">
-    <div class="sec-head">
-      <h2 data-i18n="sec_p_t">باقات مرنة تناسب حجم ونشاط منشأتك</h2>
-      <p data-i18n="sec_p_d">اختر عملتك المحلية ومجال عملك وفعّل مفتاح الخصم السنوي 20% لحساب السعر الفوري — ابدأ بـ 14 يوماً مجاناً.</p>
-    </div>
-
-    <div class="price-bar">
-      <!-- Animated Monthly / Annual 20% Off Toggle Switch -->
-      <div class="bill-toggle-wrap">
-        <span class="bill-lbl" id="lblMonthly" data-i18n="bill_m">دفع شهري</span>
-        <button type="button" class="kx-switch on" id="btnDiscountSwitch" aria-label="تفعيل خصم 20% السنوي" aria-pressed="true">
-          <span class="kx-switch-knob"></span>
-        </button>
-        <span class="bill-lbl active" id="lblAnnual" data-i18n="bill_y">دفع سنوي</span>
-        <span class="save-pill boost" id="badgeSave20" data-i18n="save_20">وفر 20%</span>
-      </div>
-
-      <select id="calcCurrency" class="price-sel" title="العملة">
-        <option value="USD" data-rate="1">🇺🇸 USD — دولار أمريكي ($)</option>
-        <option value="EGP" data-rate="50" selected>🇪🇬 EGP — جنيه مصري (ج.م)</option>
-        <option value="SAR" data-rate="3.75">🇸🇦 SAR — ريال سعودي (ر.س)</option>
-        <option value="AED" data-rate="3.67">🇦🇪 AED — درهم إماراتي (د.إ)</option>
-        <option value="KWD" data-rate="0.31">🇰🇼 KWD — دينار كويتي (د.ك)</option>
-        <option value="QAR" data-rate="3.64">🇶🇦 QAR — ريال قطري (ر.ق)</option>
-        <option value="OMR" data-rate="0.38">🇴🇲 OMR — ريال عماني (ر.ع)</option>
-        <option value="BHD" data-rate="0.38">🇧🇭 BHD — دينار بحريني (د.ب)</option>
-        <option value="JOD" data-rate="0.71">🇯🇴 JOD — دينار أردني (د.أ)</option>
-      </select>
-
-      <select id="calcSector" class="price-sel" title="مجال العمل"></select>
-    </div>
-
-    <div class="plans-grid" id="plansHost"></div>
-  </section>
-
-  <!-- Add-on Enterprise Services -->
-  <section class="kx-sec" id="addons">
-    <div class="sec-head">
-      <h2 data-i18n="sec_a_t">خدمات وحلول مؤسسية إضافية عند الطلب</h2>
-      <p data-i18n="sec_a_d">نرافقك في التحول الرقمي الكامل من التخصيص البرمجي وحتى ربط الفروع وأجهزة نقاط البيع والبصمة.</p>
-    </div>
-    <div class="grid-3">
-      <div class="addon-card"><span class="addon-tag">API & Webhooks</span><h3 data-i18n="a1_t">الربط البرمجي مع المتاجر والتطبيقات</h3><p data-i18n="a1_d">ربط فوري مع WooCommerce و Shopify وتطبيقات التوصيل وبوابات الدفع الإلكتروني.</p></div>
-      <div class="addon-card"><span class="addon-tag">Custom ERP</span><h3 data-i18n="a2_t">تخصيص التقارير والنماذج المطبوعة</h3><p data-i18n="a2_d">تصميم فواتير وسندات وشهادات وتقارير مخصصة بهوية شركتك ومتطلبات قطاعك.</p></div>
-      <div class="addon-card"><span class="addon-tag">Dedicated Cloud</span><h3 data-i18n="a3_t">استضافة سحابية خاصة ونسخ احتياطي</h3><p data-i18n="a3_d">سيرفرات معزولة فائقة السرعة مع نسخ احتياطي يومي آلي ودعم فني مباشر.</p></div>
-    </div>
-  </section>
-
-  <!-- Enterprise Mega-Footer (Daftra-Style 4-Column Directory) -->
-  <style>
-    .mega-footer {
-      background: #040811;
-      border-top: 1px solid rgba(56, 189, 248, 0.18);
-      padding: 64px 6% 28px;
-      color: #cbd5e1;
-      font-size: 0.86rem;
-    }
-    .mf-grid {
-      display: grid;
-      grid-template-columns: 1.15fr 1fr 1.35fr 1fr;
-      gap: 32px;
-      padding-bottom: 42px;
-      border-bottom: 1px solid var(--border);
-    }
-    .mf-col h4 {
-      color: #ffffff;
-      font-size: 0.98rem;
-      font-weight: 900;
-      margin-bottom: 14px;
-      padding-bottom: 8px;
-      border-bottom: 2px solid rgba(16, 185, 129, 0.35);
-      display: inline-block;
-    }
-    .mf-links {
-      list-style: none;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .mf-links.two-col {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 7px 14px;
-    }
-    .mf-links a {
-      color: #94a3b8;
-      font-weight: 600;
-      font-size: 0.82rem;
-      transition: color 0.15s, transform 0.15s;
-      display: inline-block;
-    }
-    .mf-links a:hover {
-      color: var(--primary);
-    }
-    .mf-comp-box {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      margin-top: 14px;
-    }
-    .mf-badge {
-      display: flex;
-      align-items: center;
-      gap: 9px;
-      background: rgba(255, 255, 255, 0.035);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      padding: 8px 12px;
-      border-radius: 10px;
-      font-size: 0.78rem;
-      font-weight: 700;
-      color: #e2e8f0;
-    }
-    .mf-badge span { font-size: 1.1rem; }
-    .mf-bottom {
-      padding-top: 22px;
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 14px;
-      color: #64748b;
-      font-size: 0.82rem;
-    }
-    @media (max-width: 1024px) {
-      .mf-grid { grid-template-columns: 1fr 1fr; }
-    }
-    @media (max-width: 640px) {
-      .mf-grid { grid-template-columns: 1fr; }
-      .mf-links.two-col { grid-template-columns: 1fr; }
-    }
-  </style>
-
-  <footer class="mega-footer">
-    <div class="mf-grid">
-      <!-- Column 1: Brand & Regional Tax Compliance Badges -->
-      <div class="mf-col">
-        <a href="index.html" class="kx-brand" style="margin-bottom:12px;">
-          <img src="assets/logo-icon.png" alt="Korvexa">
-          <div>Korvexa <span>Cloud ERP</span></div>
-        </a>
-        <p style="color:#94a3b8;font-size:.83rem;line-height:1.7;" data-i18n="mf_about">
-          منصة سحابية متكاملة لإدارة الأعمال والمحاسبة والمخزون والموارد البشرية في الوطن العربي، مدعومة بالذكاء الاصطناعي وتقارير ذكاء الأعمال.
+  <!-- Hero Section -->
+  <section class="hero">
+    <div class="container hero-grid">
+      <div>
+        <div class="pill-badge">✨ منصة ERP سحابية شاملة — مصممة خصيصاً للسوق المصري والعربي</div>
+        <h1>أدِر شركتك بالكامل في <span>منصة سحابية واحدة</span> بذكاء ودقة محاسبية</h1>
+        <p>
+          نظام متكامل يجمع المبيعات ونقاط البيع، المخزون، الحسابات العامة، التصنيع، المقاولات والمستخلصات،
+          المدارس، العيادات، الأسطول، والموارد البشرية مع مساعد ذكي للتنبؤ المالي.
         </p>
-        <div class="mf-comp-box">
-          <div class="mf-badge"><span>🇸🇦</span> <span data-i18n="comp_sa">متوافق مع هيئة الزكاة والضريبة (ZATCA)</span></div>
-          <div class="mf-badge"><span>🇪🇬</span> <span data-i18n="comp_eg">متوافق مع الفاتورة الإلكترونية المصرية (ETA)</span></div>
-          <div class="mf-badge"><span>🇦🇪</span> <span data-i18n="comp_ae">متوافق مع الهيئة الاتحادية للضرائب (FTA)</span></div>
-          <div class="mf-badge"><span>🛡️</span> <span data-i18n="comp_sec">تشفير بنكي وعزل بيانات سحابي كامل</span></div>
+        <div class="hero-actions">
+          <a href="login.html#register" class="btn btn-primary">🚀 أنشئ حسابك التجريبي مجاناً</a>
+          <a href="#pricing" class="btn btn-outline">💎 استكشف الباقات والأسعار</a>
+        </div>
+        <div class="hero-trust">
+          <span>✅ بدون بطاقة ائتمان</span>
+          <span>✅ 5 مخازن مجاناً في كل باقة</span>
+          <span>✅ دعم فني مباشر وتحديثات مستمرة</span>
         </div>
       </div>
 
-      <!-- Column 2: Programs & Modules -->
-      <div class="mf-col">
-        <h4 data-i18n="mf_col_prog">البرامج والأنظمة</h4>
-        <ul class="mf-links" id="mfModulesList"></ul>
-      </div>
+      <!-- Interactive Demo Mockup -->
+      <div class="mockup-card">
+        <div class="mk-top">
+          <div class="mk-title">
+            <span>📊 Korvexa Live Ledger</span>
+            <span class="mk-demo-tag">معاينة تجريبية تفاعلية</span>
+          </div>
+          <button type="button" class="mk-cur-btn" id="btnHeroCur">العملة: EGP ⇄</button>
+        </div>
 
-      <!-- Column 3: All 22 Arab Business Sectors (2-Column Grid) -->
-      <div class="mf-col">
-        <h4 data-i18n="mf_col_sec">مجالات العمل والقطاعات</h4>
-        <ul class="mf-links two-col" id="mfSectorsList"></ul>
-      </div>
+        <div class="mk-kpis">
+          <div class="mk-kpi">
+            <div class="lbl">صافي مبيعات الشهر</div>
+            <div class="val" id="mkSalesVal" style="color:#34d399;">EGP 148,500</div>
+            <div class="sub" dir="ltr" style="color:#34d399;">▲ +18.4%</div>
+          </div>
+          <div class="mk-kpi">
+            <div class="lbl">الخزائن والحسابات البنكية</div>
+            <div class="val" id="mkCashVal" style="color:#38bdf8;">EGP 620,900</div>
+            <div class="sub" style="color:#94a3b8;">محدث لحظياً</div>
+          </div>
+        </div>
 
-      <!-- Column 4: Quick Start, Support & Contact -->
-      <div class="mf-col">
-        <h4 data-i18n="mf_col_help">ابدأ الآن والمساعدة</h4>
-        <ul class="mf-links" style="margin-bottom:18px;">
-          <li><a href="login.html?mode=signup" data-i18n="mf_trial">🚀 إنشاء حساب تجريبي (14 يوماً مجاناً)</a></li>
-          <li><a href="login.html" data-i18n="nav_login">🔐 تسجيل الدخول لمساحة العمل</a></li>
-          <li><a href="#pricing" data-i18n="mf_calc">🧮 حاسبة الباقات بالعملات المحلية</a></li>
-          <li><a href="#addons" data-i18n="nav_addons">🔌 الخدمات والربط البرمجي API</a></li>
-          <li><a href="#modules" data-i18n="mf_rep">📊 مركز الـ 151 تقريراً محورياً</a></li>
-        </ul>
-
-        <h4 data-i18n="mf_col_contact">تواصل معنا</h4>
-        <div style="color:#94a3b8;font-size:.82rem;display:flex;flex-direction:column;gap:6px;">
-          <div>📧 support@korvexa.com</div>
-          <div data-i18n="mf_loc">📍 القاهرة • الرياض • دبي</div>
-          <div style="color:#34d399;font-weight:700;" data-i18n="mf_sup">🟢 دعم فني سحابي على مدار الساعة</div>
+        <div class="mk-ledger">
+          <div style="font-size:.82rem;font-weight:800;color:#cbd5e1;margin-bottom:8px;">⚡ أحدث القيود المحاسبية الآلية (نموذج عرض)</div>
+          <div class="mk-row">
+            <span>قيد مبيعات فاتورة #INV-2048</span>
+            <span style="color:#34d399;font-weight:800;">متزن ✓</span>
+          </div>
+          <div class="mk-row">
+            <span>سند قبض تحصيل عميل #RV-812</span>
+            <span style="color:#34d399;font-weight:800;">متزن ✓</span>
+          </div>
+          <div class="mk-row">
+            <span>قيد تكلفة البضاعة المباعة #COGS-94</span>
+            <span style="color:#34d399;font-weight:800;">متزن ✓</span>
+          </div>
         </div>
       </div>
     </div>
+  </section>
 
-    <div class="mf-bottom">
-      <div>© 2026 <b>Korvexa Cloud ERP</b> — <span data-i18n="ft_rights">جميع الحقوق محفوظة</span></div>
-      <div style="display:flex;gap:18px;">
-        <a href="#modules" data-i18n="nav_feat">المزايا</a>
-        <a href="#pricing" data-i18n="nav_price">الأسعار</a>
-        <a href="login.html" data-i18n="nav_login">تسجيل الدخول</a>
+  <!-- Modules Section (100% Matched to Live App) -->
+  <section class="section" id="modules">
+    <div class="container">
+      <div class="sec-head">
+        <h2>منظومة متكاملة تغطي كافة إدارات منشأتك</h2>
+        <p>فعّل الموديولات التي تناسب نشاطك فقط، وخصّص صلاحيات الوصول لكل موظف وفرع بمرونة تامة</p>
+      </div>
+
+      <div class="mod-grid">
+        <div class="mod-card">
+          <div class="mod-ico">💼</div>
+          <h3>المبيعات ونقاط البيع (POS)</h3>
+          <p>عروض الأسعار، أوامر البيع، الفواتير، المرتجعات، وكاشير نقاط البيع بالجلسات والورديات والباركود.</p>
+        </div>
+        <div class="mod-card">
+          <div class="mod-ico">📒</div>
+          <h3>الحسابات العامة والأصول الثابتة</h3>
+          <p>دليل حسابات شجري، قيود يومية آلية ويدوية، إهلاك الأصول، ميزان المراجعة، قائمة الدخل، والميزانية.</p>
+        </div>
+        <div class="mod-card">
+          <div class="mod-ico">📦</div>
+          <h3>المخزون والمستودعات المتعددة</h3>
+          <p>إدارة الأذون المخزنية، التحويلات بين المستودعات، الجرد الفعلي، وكارت حركة الصنف مع 5 مخازن مجانية.</p>
+        </div>
+        <div class="mod-card">
+          <div class="mod-ico">🚚</div>
+          <h3>المشتريات ودورة الموردين</h3>
+          <p>فواتير الشراء، مرتجعات المشتريات، كشوف حسابات الموردين، وسندات الصرف مرتبطة بالمخزون والحسابات.</p>
+        </div>
+        <div class="mod-card">
+          <div class="mod-ico">💰</div>
+          <h3>المالية ودورة الشيكات</h3>
+          <p>إدارة الخزائن والحسابات البنكية، تحويلات السيولة، الشيكات الواردة والصادرة، وتقرير مقاصة الشيكات.</p>
+        </div>
+        <div class="mod-card">
+          <div class="mod-ico">🛠️</div>
+          <h3>التصنيع وخطوط الإنتاج (BOM)</h3>
+          <p>قوائم مواد الإنتاج، خطط وأوامر التصنيع، محطات العمل، وحساب التكاليف غير المباشرة للمنتج التام.</p>
+        </div>
+        <div class="mod-card">
+          <div class="mod-ico">🏗️</div>
+          <h3>المقاولات والمشاريع ومراكز التكلفة</h3>
+          <p>متابعة المشاريع والمقايسات، إصدار المستخلصات الجارية والختامية، وحساب صافي ربح كل مشروع بدقة.</p>
+        </div>
+        <div class="mod-card">
+          <div class="mod-ico">🎓</div>
+          <h3>إدارة المدارس والأكاديميات</h3>
+          <p>سجل الطلاب وأولياء الأمور، الصفوف الدراسية، جدولة الأقساط، وتحصيل الرسوم بإيصالات مالية فورية.</p>
+        </div>
+        <div class="mod-card">
+          <div class="mod-ico">🏥</div>
+          <h3>إدارة العيادات والمراكز الطبية</h3>
+          <p>ملفات المرضى، حجز الكشوفات والخدمات الطبية، الروشتة، والاحتساب الآلي لنسب الأطباء.</p>
+        </div>
+        <div class="mod-card">
+          <div class="mod-ico">👔</div>
+          <h3>الموارد البشرية والبصمة والرواتب</h3>
+          <p>إدارة الموظفين، الحضور والانصراف بالبصمة ونطاق GPS، الإجازات، ومسيرات الرواتب الشهرية.</p>
+        </div>
+        <div class="mod-card">
+          <div class="mod-ico">🚛</div>
+          <h3>إدارة الأسطول والتسويق والمتجر</h3>
+          <p>متابعة المركبات والسائقين والرحلات والوقود، مع إدارة الحملات التسويقية وبرامج الولاء والمتجر.</p>
+        </div>
+        <div class="mod-card">
+          <div class="mod-ico">🤖</div>
+          <h3>المساعد الذكي والتقارير التحليلية</h3>
+          <p>تنبؤات الميزانيات المستقبلية، خطط العمل والسيولة، و151 تقريراً تحليلياً مع تصدير Excel و PDF.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Unified Competitive Pricing Section -->
+  <section class="section" id="pricing">
+    <div class="container">
+      <div class="sec-head">
+        <h2>باقات تنافسية مرنة تنمو مع توسّع أعمالك</h2>
+        <p>ابدأ بباقة تناسب حجم شركتك اليوم، وأضف مستخدمين أو فروعاً أو مخازن إضافية في أي وقت</p>
+      </div>
+
+      <div class="price-controls">
+        <div class="bill-toggle">
+          <button type="button" class="active" id="btnMonthly">دفع شهري</button>
+          <button type="button" id="btnYearly">دفع سنوي (وفر 20%)</button>
+        </div>
+        <select class="cur-select" id="selPricingCur">
+          <option value="EGP" data-rate="1">🇪🇬 الجنيه المصري (EGP)</option>
+          <option value="SAR" data-rate="0.075">🇸🇦 الريال السعودي (SAR)</option>
+          <option value="AED" data-rate="0.073">🇦🇪 الدرهم الإماراتي (AED)</option>
+          <option value="USD" data-rate="0.020">🇺🇸 الدولار الأمريكي (USD)</option>
+        </select>
+      </div>
+
+      <div class="plans-grid">
+        <!-- Plan 1: Starter -->
+        <div class="plan-card">
+          <div>
+            <div class="plan-name">الباقة الأساسية (Starter)</div>
+            <div class="plan-desc">مثالية للمتاجر والشركات الناشئة</div>
+            <div class="plan-price" data-egp="350">350 EGP <small>/ شهرياً</small></div>
+            <div class="plan-quota">👤 1 مستخدم (Admin) • 🏢 فرع 1 • 📦 5 مخازن</div>
+            <ul class="plan-list">
+              <li>✅ المبيعات والفواتير وعروض الأسعار</li>
+              <li>✅ نقاط البيع (POS) والورديات</li>
+              <li>✅ إدارة المخزون (5 مخازن مجاناً)</li>
+              <li>✅ المشتريات والعملاء والموردون</li>
+              <li>✅ الخزائن والحسابات العامة</li>
+            </ul>
+          </div>
+          <a href="login.html#register" class="btn btn-outline">ابدأ 14 يوماً مجاناً</a>
+        </div>
+
+        <!-- Plan 2: Pro -->
+        <div class="plan-card popular">
+          <div class="pop-tag">الأكثر طلباً 🔥</div>
+          <div>
+            <div class="plan-name">الباقة الاحترافية (Pro)</div>
+            <div class="plan-desc">للشركات المتنامية وفرق العمل</div>
+            <div class="plan-price" data-egp="650">650 EGP <small>/ شهرياً</small></div>
+            <div class="plan-quota">👥 3 مستخدمين • 🏢 فرع 1 • 📦 5 مخازن</div>
+            <ul class="plan-list">
+              <li>✅ كافة مميزات الباقة الأساسية</li>
+              <li>✅ موديول التصنيع وخطوط الإنتاج (BOM)</li>
+              <li>✅ الموارد البشرية والحضور والبصمة</li>
+              <li>✅ مسيرات الرواتب والأصول الثابتة</li>
+              <li>✅ صلاحيات مخصصة لكل مستخدم وموديول</li>
+            </ul>
+          </div>
+          <a href="login.html#register" class="btn btn-primary">ابدأ 14 يوماً مجاناً</a>
+        </div>
+
+        <!-- Plan 3: Business -->
+        <div class="plan-card">
+          <div>
+            <div class="plan-name">باقة الأعمال (Business)</div>
+            <div class="plan-desc">للمؤسسات متعددة الفروع والأنشطة</div>
+            <div class="plan-price" data-egp="1150">1,150 EGP <small>/ شهرياً</small></div>
+            <div class="plan-quota">👥 7 مستخدمين • 🏢 3 فروع • 📦 10 مخازن</div>
+            <ul class="plan-list">
+              <li>✅ كافة مميزات الباقة الاحترافية</li>
+              <li>✅ المقاولات والمشاريع والمدارس والعيادات</li>
+              <li>✅ إدارة الأسطول والمركبات والتسويق</li>
+              <li>✅ المساعد الذكي للتنبؤ المالي والسيولة</li>
+              <li>✅ 151 تقريراً تحليلياً + مولد التقارير الذكي</li>
+            </ul>
+          </div>
+          <a href="login.html#register" class="btn btn-outline">ابدأ 14 يوماً مجاناً</a>
+        </div>
+
+        <!-- Plan 4: Enterprise -->
+        <div class="plan-card">
+          <div>
+            <div class="plan-name">الباقة المؤسسية (Enterprise)</div>
+            <div class="plan-desc">للمجموعات التجارية والمصانع الكبرى</div>
+            <div class="plan-price" data-egp="2200">2,200 EGP <small>/ شهرياً</small></div>
+            <div class="plan-quota">👥 20 مستخدماً • 🏢 10 فروع • 📦 25 مخزناً</div>
+            <ul class="plan-list">
+              <li>✅ كافة موديولات المنصة بلا قيود</li>
+              <li>✅ منشئ الموقع والمتجر الإلكتروني</li>
+              <li>✅ الاستيراد الجماعي من Excel و CSV</li>
+              <li>✅ مدير حساب ودعم فني ذو أولوية قصوى</li>
+              <li>✅ نسخ احتياطي سحابي فوري وسجل تدقيق</li>
+            </ul>
+          </div>
+          <a href="login.html#register" class="btn btn-outline">ابدأ 14 يوماً مجاناً</a>
+        </div>
+      </div>
+
+      <!-- Flexible Add-ons Section -->
+      <div class="addons-box" id="addons">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+          <div>
+            <h3 style="font-size:1.2rem;font-weight:900;">➕ الإضافات المرنة (Add-ons) لأي باقة</h3>
+            <p style="font-size:.86rem;color:var(--muted);">ادفع فقط مقابل التوسع الفعلي دون الحاجة للانتقال لباقة أعلى</p>
+          </div>
+          <a href="login.html#register" class="btn btn-green">اطلب باقتك المخصصة</a>
+        </div>
+
+        <div class="addons-grid">
+          <div class="addon-item">
+            <div>
+              <div style="font-weight:800;">👤 مستخدم إضافي</div>
+              <div style="font-size:.8rem;color:var(--muted);">بصلاحيات مخصصة للفروع والموديولات</div>
+            </div>
+            <div class="addon-price" data-addon-egp="100">100 EGP / شهر</div>
+          </div>
+
+          <div class="addon-item">
+            <div>
+              <div style="font-weight:800;">🏢 فرع إضافي</div>
+              <div style="font-size:.8rem;color:var(--muted);">ربط سحابي وتقارير أرباح مستقلة</div>
+            </div>
+            <div class="addon-price" data-addon-egp="150">150 EGP / شهر</div>
+          </div>
+
+          <div class="addon-item">
+            <div>
+              <div style="font-weight:800;">📦 مخزن إضافي (فوق الـ 5 مجاناً)</div>
+              <div style="font-size:.8rem;color:var(--muted);">أول 5 مخازن مشمولة مجاناً في كل باقة</div>
+            </div>
+            <div class="addon-price" data-addon-egp="50">50 EGP / شهر</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container foot-grid">
+      <div class="brand-logo">
+        <img src="assets/logo-full.png" alt="Korvexa Cloud ERP">
+      </div>
+      <div style="color:var(--muted);font-size:.86rem;">
+        © 2027 Korvexa Cloud ERP — جميع الحقوق محفوظة • شريكك الرقمي لإدارة أعمالك
+      </div>
+      <div style="display:flex;gap:16px;font-size:.88rem;font-weight:700;">
+        <a href="login.html">دخول المشتركين</a>
+        <a href="platform.html">بوابة الإدارة</a>
       </div>
     </div>
   </footer>
 
   <script>
     (function () {
-      'use strict';
+      let yearly = false;
+      const curSel = document.getElementById('selPricingCur');
+      const btnM = document.getElementById('btnMonthly');
+      const btnY = document.getElementById('btnYearly');
 
-      let currentLang = 'ar';
-      let isAnnualDiscount = true;
+      function updatePrices() {
+        const opt = curSel.options[curSel.selectedIndex];
+        const cur = opt.value;
+        const rate = parseFloat(opt.getAttribute('data-rate')) || 1;
+        const mult = yearly ? 0.8 : 1;
 
-      // 1. 12 Comprehensive ERP Modules
-      const MODULES = [
-        { ico: '🧾', arT: 'المبيعات ونقاط البيع POS', arD: 'فواتير ضريبية، عروض أسعار، أوامر بيع، وشاشة كاشير سريعة تدعم الباركود وتعدد طرق الدفع.', enT: 'Sales & Point of Sale (POS)', enD: 'Tax invoices, quotations, sales orders, and fast barcode POS cashier.' },
-        { ico: '📒', arT: 'المحاسبة العامة والقوائم المالية', arD: 'شجرة حسابات مرنة، قيود يومية آلية ويدوية، دفتر أستاذ، ميزان مراجعة، قائمة دخل، وميزانية عمومية.', enT: 'General Ledger & Financials', enD: 'Flexible COA, automated double-entry journals, trial balance, P&L, and balance sheet.' },
-        { ico: '📦', arT: 'المخزون والتكلفة المرجحة WAC', arD: 'تعدد المخازن، التحويلات المخزنية، الجرد الفعلي، وحساب متوسط التكلفة المرجح وتكلفة البضاعة المباعة.', enT: 'Multi-Warehouse Inventory & WAC', enD: 'Multi-warehouse transfers, stocktaking, weighted average cost, and automated COGS.' },
-        { ico: '🚚', arT: 'المشتريات وسلسلة التوريد', arD: 'أوامر الشراء، فواتير التوريد، إشعارات الخصم ومرتجعات الموردين مع تحديث فوري للتكلفة.', enT: 'Purchases & Supply Chain', enD: 'Purchase orders, vendor bills, debit notes, and instant stock cost updates.' },
-        { ico: '💰', arT: 'الخزينة والبنوك ودورة الشيكات', arD: 'إدارة الصناديق النقدية، الحسابات البنكية، المحافظ الإلكترونية، سندات القبض والصرف، وتحويلات السيولة.', enT: 'Treasury, Banks & Cashflow', enD: 'Cash boxes, bank accounts, e-wallets, payment/receipt vouchers, and liquidity transfers.' },
-        { ico: '👔', arT: 'الموارد البشرية والبصمة والرواتب', arD: 'ملفات الموظفين، ربط أجهزة البصمة، الحضور والانصراف، الإجازات، واحتساب مسيرات الرواتب وترحيلها.', enT: 'HR, Biometric & Payroll', enD: 'Employee records, biometric attendance, leaves, and automated monthly payroll runs.' },
-        { ico: '🏭', arT: 'التصنيع وخطوط الإنتاج (BOM)', arD: 'تحديد قوائم المواد الخام لكل منتج تام، أوامر التشغيل، وصرف الخامات وإضافة المنتج بالتكلفة الفعلية.', enT: 'Manufacturing & Production (BOM)', enD: 'Bill of Materials, production orders, raw material consumption, and finished goods costing.' },
-        { ico: '🏗️', arT: 'المشاريع ومراكز التكلفة والمستخلصات', arD: 'تتبع إيرادات ومصروفات كل مشروع أو فرع أو عقد مقاولات واستخراج صافي ربح كل مركز تكلفة.', enT: 'Projects, Contracting & Cost Centers', enD: 'Track revenues, expenses, and profitability per project, branch, or construction contract.' },
-        { ico: '🎓', arT: 'إدارة المدارس والرسوم الدراسية', arD: 'إدارة ملفات الطلاب وأولياء الأمور، جدولة الأقساط والرسوم الدراسية، الباصات، والزي المدرسي.', enT: 'Schools & Tuition Management', enD: 'Student & parent records, tuition fee installments, school buses, and uniform inventory.' },
-        { ico: '🩺', arT: 'إدارة العيادات والمراكز الطبية', arD: 'حجوزات المرضى، فواتير الكشوفات والخدمات الطبية، مستهلكات العيادة، ونسب الأطباء.', enT: 'Clinics & Medical Centers', enD: 'Patient appointments, medical service billing, clinic consumables, and doctor commissions.' },
-        { ico: '🚙', arT: 'إدارة الأسطول والمركبات والرحلات', arD: 'متابعة المركبات، رخص السائقين، خطوط السير، ومصروفات الوقود والصيانة الدورية.', enT: 'Fleet, Vehicles & Trips', enD: 'Vehicle tracking, driver licenses, trip logs, fuel consumption, and preventive maintenance.' },
-        { ico: '🤖', arT: 'الفاتورة الإلكترونية والذكاء الاصطناعي', arD: 'امتثال ضريبي للدول العربية (ZATCA / ETA / FTA) مع 151 تقريراً محورياً ومساعد ذكي.', enT: 'E-Invoicing, AI & 151 BI Reports', enD: 'Tax compliance across Arab countries, 151 pivot reports, and AI business assistant.' }
-      ];
+        document.querySelectorAll('[data-egp]').forEach(function (el) {
+          const base = parseFloat(el.getAttribute('data-egp')) || 0;
+          const val = Math.round(base * rate * mult);
+          el.innerHTML = val.toLocaleString('en-US') + ' ' + cur + ' <small>/ ' + (yearly ? 'شهرياً (سنوي)' : 'شهرياً') + '</small>';
+        });
 
-      // 2. Comprehensive Arab Business Sectors
-      const SECTORS = [
-        { id: 'retail', emo: '🛒', mult: 1.0, arN: 'التجزئة والسوبر ماركت', arD: 'باركود وكاشير POS متعدد الفروع', enN: 'Retail & Supermarkets', enD: 'Multi-branch barcode POS & fast checkout' },
-        { id: 'trading', emo: '📦', mult: 1.0, arN: 'التجارة العامة والجملة', arD: 'إدارة المخازن والبيع بالآجل وحدود الائتمان', enN: 'Wholesale & General Trading', enD: 'Bulk warehouses, credit sales & limits' },
-        { id: 'edu', emo: '🎓', mult: 1.2, arN: 'المدارس والجامعات والأكاديميات', arD: 'إدارة الطلاب والرسوم الدراسية والأقساط', enN: 'Schools, Universities & Academies', enD: 'Student records, tuition fees & installments' },
-        { id: 'clinic', emo: '🩺', mult: 1.25, arN: 'العيادات والمراكز الطبية', arD: 'الكشوفات والخدمات الطبية ومستهلكات العيادة', enN: 'Clinics & Medical Centers', enD: 'Consultations, medical services & supplies' },
-        { id: 'hospital', emo: '🏥', mult: 1.35, arN: 'المستشفيات والمختبرات الطبية', arD: 'الأقسام الطبية والصيدلية الداخلية والأشعة', enN: 'Hospitals & Medical Labs', enD: 'Medical departments, pharmacy & lab billing' },
-        { id: 'pharma', emo: '💊', mult: 1.2, arN: 'الصيدليات ومخازن الأدوية', arD: 'تتبع الأصناف والورديات والباركود السريع', enN: 'Pharmacies & Drug Stores', enD: 'Fast barcode lookup, shifts & stock alerts' },
-        { id: 'fnb', emo: '🍽️', mult: 1.15, arN: 'المطاعم والكافيهات والضيافة', arD: 'نقاط بيع سريعة ومكونات المطبخ والهالك', enN: 'Restaurants, Cafes & Catering', enD: 'Fast POS, kitchen recipes & waste tracking' },
-        { id: 'contracting', emo: '🏗️', mult: 1.35, arN: 'المقاولات والإنشاءات الهندسية', arD: 'مراكز التكلفة والمستخلصات ومواد البناء', enN: 'Contracting & Construction', enD: 'Cost centers, progress billing & materials' },
-        { id: 'realestate', emo: '🏢', mult: 1.4, arN: 'التطوير العقاري وإدارة الأملاك', arD: 'الوحدات السكنية والتجارية وأقساط العملاء', enN: 'Real Estate & Property Mgmt', enD: 'Residential/commercial units & installments' },
-        { id: 'manufac', emo: '🏭', mult: 1.3, arN: 'التصنيع وخطوط الإنتاج', arD: 'قوائم المواد الخام وتكلفة المنتج التام', enN: 'Manufacturing & Production', enD: 'Bill of materials & finished goods costing' },
-        { id: 'logistics', emo: '🚛', mult: 1.25, arN: 'اللوجستيات والشحن والتخليص', arD: 'إدارة الشحنات والأسطول ومصاريف التشغيل', enN: 'Logistics, Shipping & Freight', enD: 'Shipments, fleet trips & operating costs' },
-        { id: 'transport', emo: '🚌', mult: 1.2, arN: 'النقل والمواصلات وتأجير السيارات', arD: 'المركبات والسائقون وعقود الإيجار اليومي', enN: 'Transport & Car Rental', enD: 'Vehicles, drivers & daily/monthly rentals' },
-        { id: 'auto', emo: '🔧', mult: 1.15, arN: 'مراكز صيانة السيارات وقطع الغيار', arD: 'أوامر الصيانة ومخزون قطع الغيار والزيوت', enN: 'Auto Workshops & Spare Parts', enD: 'Repair orders, spare parts & oil inventory' },
-        { id: 'gold', emo: '💎', mult: 1.4, arN: 'الذهب والمجوهرات والساعات', arD: 'تقييم المخزون والأصناف عالية القيمة', enN: 'Gold, Jewelry & Watches', enD: 'High-value inventory & precise valuation' },
-        { id: 'hotel', emo: '🏨', mult: 1.3, arN: 'الفنادق والمنتجعات والسياحة', arD: 'إدارة الحجوزات والخدمات الفندقية والرحلات', enN: 'Hotels, Resorts & Tourism', enD: 'Bookings, hospitality services & tours' },
-        { id: 'legal', emo: '⚖️', mult: 1.25, arN: 'مكاتب المحاماة والاستشارات القانونية', arD: 'إدارة القضايا والأتعاب وعقود الموكلين', enN: 'Law Firms & Legal Consultancy', enD: 'Case files, retainers & client billing' },
-        { id: 'accounting', emo: '🧾', mult: 1.2, arN: 'مكاتب المحاسبة والمراجعة القانونية', arD: 'إدارة ملفات العملاء والخدمات الضريبية', enN: 'Accounting & Audit Firms', enD: 'Client portfolios, tax filings & advisory' },
-        { id: 'it_agency', emo: '💻', mult: 1.15, arN: 'شركات البرمجة والتسويق الرقمي', arD: 'الاشتراكات الدورية والمشاريع التقنية', enN: 'Software & Digital Agencies', enD: 'Recurring subscriptions & tech projects' },
-        { id: 'beauty', emo: '💅', mult: 1.15, arN: 'مراكز التجميل والسبا والأندية الرياضية', arD: 'اشتراكات الأعضاء والخدمات ومستحضرات العناية', enN: 'Beauty Salons, Spas & Gyms', enD: 'Memberships, services & care products' },
-        { id: 'agri', emo: '🌾', mult: 1.1, arN: 'الزراعة والإنتاج الحيواني والغذائي', arD: 'إدارة المزارع والمحاصيل ومستلزمات الإنتاج', enN: 'Agriculture & Food Production', enD: 'Farms, crops, livestock & supplies' },
-        { id: 'import', emo: '🚢', mult: 1.25, arN: 'الاستيراد والتصدير والتوكيلات التجارية', arD: 'تعدد العملات وتكاليف الشحن والجمارك', enN: 'Import, Export & Agencies', enD: 'Multi-currency, freight & customs costs' },
-        { id: 'nonprofit', emo: '🤲', mult: 0.85, arN: 'الجمعيات الخيرية والمؤسسات غير الربحية', arD: 'إدارة التبرعات والمشاريع الخيرية والرقابة', enN: 'Charities & Non-Profit Orgs', enD: 'Donations, charity projects & governance' }
-      ];
-
-      function renderDynamicCatalogs() {
-        // Navbar Mega Dropdowns
-        document.getElementById('megaModulesHost').innerHTML = MODULES.map(function (m) {
-          return '<a href="#modules" class="mega-item"><div class="mega-ico">' + m.ico + '</div><div><b>' +
-            (currentLang === 'en' ? m.enT : m.arT) + '</b><small>' +
-            (currentLang === 'en' ? m.enD : m.arD) + '</small></div></a>';
-        }).join('');
-
-        document.getElementById('megaSectorsHost').innerHTML = SECTORS.map(function (s) {
-          return '<a href="#pricing" class="mega-item" data-pick-sec="' + s.id + '"><div class="mega-ico">' + s.emo + '</div><div><b>' +
-            (currentLang === 'en' ? s.enN : s.arN) + '</b><small>' +
-            (currentLang === 'en' ? s.enD : s.arD) + '</small></div></a>';
-        }).join('');
-
-        // Modules Cards Grid
-        document.getElementById('modulesGridHost').innerHTML = MODULES.map(function (m) {
-          return '<div class="f-card"><div class="f-ico">' + m.ico + '</div><h3>' +
-            (currentLang === 'en' ? m.enT : m.arT) + '</h3><p>' +
-            (currentLang === 'en' ? m.enD : m.arD) + '</p></div>';
-        }).join('');
-
-        // Mega-Footer Directories
-        document.getElementById('mfModulesList').innerHTML = MODULES.map(function (m) {
-          return '<li><a href="#modules">' + (currentLang === 'en' ? m.enT : m.arT) + '</a></li>';
-        }).join('');
-
-        document.getElementById('mfSectorsList').innerHTML = SECTORS.map(function (s) {
-          return '<li><a href="#pricing" data-pick-sec="' + s.id + '">' + (currentLang === 'en' ? s.enN : s.arN) + '</a></li>';
-        }).join('');
-
-        // Pricing Sector Dropdown
-        const secSel = document.getElementById('calcSector');
-        const prevVal = secSel.value;
-        secSel.innerHTML = SECTORS.map(function (s) {
-          return '<option value="' + s.id + '" data-mult="' + s.mult + '">' + s.emo + ' ' +
-            (currentLang === 'en' ? s.enN : s.arN) + ' (×' + s.mult.toFixed(2) + ')</option>';
-        }).join('');
-        if (prevVal) secSel.value = prevVal;
-
-        document.querySelectorAll('[data-pick-sec]').forEach(function (el) {
-          el.onclick = function () {
-            const sid = el.getAttribute('data-pick-sec');
-            secSel.value = sid;
-            renderPricing();
-            document.querySelectorAll('.nav-drop.open').forEach(function (d) { d.classList.remove('open'); });
-            document.getElementById('pricing').scrollIntoView({ behavior: 'smooth' });
-          };
+        document.querySelectorAll('[data-addon-egp]').forEach(function (el) {
+          const base = parseFloat(el.getAttribute('data-addon-egp')) || 0;
+          const val = Math.round(base * rate * mult);
+          el.textContent = val.toLocaleString('en-US') + ' ' + cur + ' / شهر';
         });
       }
 
-      // Mega Dropdown Toggle
-      document.querySelectorAll('.nav-drop').forEach(function (drop) {
-        const btn = drop.querySelector('.nav-drop-btn');
-        btn.addEventListener('click', function (e) {
-          e.stopPropagation();
-          const wasOpen = drop.classList.contains('open');
-          document.querySelectorAll('.nav-drop.open').forEach(function (d) { d.classList.remove('open'); });
-          if (!wasOpen) drop.classList.add('open');
-        });
-      });
-      document.addEventListener('click', function () {
-        document.querySelectorAll('.nav-drop.open').forEach(function (d) { d.classList.remove('open'); });
-      });
+      btnM.onclick = function () { yearly = false; btnM.classList.add('active'); btnY.classList.remove('active'); updatePrices(); };
+      btnY.onclick = function () { yearly = true; btnY.classList.add('active'); btnM.classList.remove('active'); updatePrices(); };
+      curSel.onchange = updatePrices;
 
-      // Hero Live Ledger Currency Switcher
-      const heroCurrencies = [
-        { code: 'EGP', sales: 'EGP 148,500', cash: 'EGP 620,900', f1: '+14,250 EGP', f2: '-8,400 EGP' },
-        { code: 'SAR', sales: 'SAR 11,150', cash: 'SAR 46,560', f1: '+1,070 SAR', f2: '-630 SAR' },
-        { code: 'AED', sales: 'AED 10,900', cash: 'AED 45,570', f1: '+1,045 AED', f2: '-615 AED' },
-        { code: 'USD', sales: '$ 2,970', cash: '$ 12,418', f1: '+285 USD', f2: '-168 USD' }
+      // Hero Demo Currency Switcher
+      const demoCurs = [
+        { code: 'EGP', sales: 'EGP 148,500', cash: 'EGP 620,900' },
+        { code: 'SAR', sales: 'SAR 11,135', cash: 'SAR 46,560' },
+        { code: 'AED', sales: 'AED 10,840', cash: 'AED 45,325' },
+        { code: 'USD', sales: '$ 2,970', cash: '$ 12,418' }
       ];
-      let hcIdx = 0;
-      const hcBtn = document.getElementById('heroCurrToggle');
-      if (hcBtn) {
-        hcBtn.onclick = function () {
-          hcIdx = (hcIdx + 1) % heroCurrencies.length;
-          const c = heroCurrencies[hcIdx];
-          document.getElementById('heroCurrLabel').textContent = c.code;
-          document.getElementById('hcSalesVal').textContent = c.sales;
-          document.getElementById('hcCashVal').textContent = c.cash;
-          document.getElementById('hcFeed1').textContent = c.f1;
-          document.getElementById('hcFeed2').textContent = c.f2;
+      let dIdx = 0;
+      const heroBtn = document.getElementById('btnHeroCur');
+      if (heroBtn) {
+        heroBtn.onclick = function () {
+          dIdx = (dIdx + 1) % demoCurs.length;
+          const c = demoCurs[dIdx];
+          heroBtn.textContent = 'العملة: ' + c.code + ' ⇄';
+          document.getElementById('mkSalesVal').textContent = c.sales;
+          document.getElementById('mkCashVal').textContent = c.cash;
         };
       }
-
-      // Pricing Calculator with Animated 20% Toggle Switch
-      const PLANS = [
-        { id: 'basic', nameAr: 'الباقة الأساسية', nameEn: 'Basic', baseUSD: 12, featuresAr: ['حتى 3 مستخدمين وفرع واحد', 'المبيعات ونقاط البيع POS', 'المخزون والمشتريات', 'المحاسبة والقوائم المالية'], featuresEn: ['Up to 3 Users & 1 Branch', 'Sales & POS', 'Inventory & Purchases', 'Core Accounting & Reports'] },
-        { id: 'pro', nameAr: 'الباقة الاحترافية', nameEn: 'Professional', baseUSD: 25, popular: true, featuresAr: ['حتى 10 مستخدمين و 3 فروع', 'كل مزايا الباقة الأساسية', 'الموارد البشرية والبصمة والرواتب', 'مركز الضرائب والذكاء الاصطناعي'], featuresEn: ['Up to 10 Users & 3 Branches', 'Everything in Basic', 'HR, Biometric & Payroll', 'Tax Center & AI Assistant'] },
-        { id: 'business', nameAr: 'باقة الأعمال', nameEn: 'Business', baseUSD: 45, featuresAr: ['حتى 25 مستخدماً و 10 فروع', 'التصنيع والمدارس والعيادات والأسطول', 'التسويق والولاء ومنشئ الموقع', '151 تقريراً محورياً متقدماً'], featuresEn: ['Up to 25 Users & 10 Branches', 'Manufacturing, Schools, Clinics & Fleet', 'Marketing, Loyalty & Web Builder', '151 Advanced BI Reports'] },
-        { id: 'enterprise', nameAr: 'الباقة المؤسسية', nameEn: 'Enterprise', baseUSD: 90, featuresAr: ['حتى 100 مستخدم و 50 فرعاً', 'ربط API وتخصيصات كاملة', 'مدير حساب ودعم فني مخصص', 'نسخ احتياطي سحابي فوري'], featuresEn: ['Up to 100 Users & 50 Branches', 'Full API & Customizations', 'Dedicated Account Manager', 'Real-time Cloud Backups'] }
-      ];
-
-      const swBtn = document.getElementById('btnDiscountSwitch');
-      const lblM = document.getElementById('lblMonthly');
-      const lblY = document.getElementById('lblAnnual');
-      const badge20 = document.getElementById('badgeSave20');
-
-      function setDiscountMode(annualOn) {
-        isAnnualDiscount = annualOn;
-        swBtn.classList.toggle('on', isAnnualDiscount);
-        swBtn.setAttribute('aria-pressed', isAnnualDiscount ? 'true' : 'false');
-        lblM.classList.toggle('active', !isAnnualDiscount);
-        lblY.classList.toggle('active', isAnnualDiscount);
-        badge20.classList.toggle('boost', isAnnualDiscount);
-        renderPricing();
-      }
-
-      swBtn.onclick = function () { setDiscountMode(!isAnnualDiscount); };
-      lblM.onclick = function () { setDiscountMode(false); };
-      lblY.onclick = function () { setDiscountMode(true); };
-
-      function renderPricing() {
-        const currSel = document.getElementById('calcCurrency');
-        const rate = parseFloat(currSel.options[currSel.selectedIndex].getAttribute('data-rate')) || 1;
-        const currCode = currSel.value;
-        const secSel = document.getElementById('calcSector');
-        const mult = parseFloat(secSel.options[secSel.selectedIndex].getAttribute('data-mult')) || 1;
-        const disc = isAnnualDiscount ? 0.20 : 0;
-
-        const host = document.getElementById('plansHost');
-        host.innerHTML = PLANS.map(function (p) {
-          const originalLocal = Math.round(p.baseUSD * mult * rate);
-          const finalLocal = Math.round(originalLocal * (1 - disc));
-          const feats = currentLang === 'en' ? p.featuresEn : p.featuresAr;
-          const oldPriceHtml = isAnnualDiscount
-            ? '<span class="p-old-price">' + originalLocal.toLocaleString() + '</span>'
-            : '';
-
-          return '<div class="p-card' + (p.popular ? ' pop' : '') + '">' +
-            (p.popular ? '<span class="pop-tag">' + (currentLang === 'en' ? 'Most Popular' : 'الأكثر طلباً') + '</span>' : '') +
-            '<h3>' + (currentLang === 'en' ? p.nameEn : p.nameAr) + '</h3>' +
-            '<div class="p-price">' + oldPriceHtml + finalLocal.toLocaleString() + ' <small>' + currCode + ' / ' + (currentLang === 'en' ? 'mo' : 'شهرياً') + '</small></div>' +
-            '<ul class="p-list">' + feats.map(function (f) { return '<li>' + f + '</li>'; }).join('') + '</ul>' +
-            '<a href="login.html?mode=signup" class="kx-btn-primary" style="text-align:center;">' + (currentLang === 'en' ? 'Start 14-Day Free Trial' : 'ابدأ 14 يوماً مجاناً') + '</a>' +
-          '</div>';
-        }).join('');
-      }
-
-      renderDynamicCatalogs();
-      ['calcCurrency', 'calcSector'].forEach(function (id) {
-        document.getElementById(id).addEventListener('change', renderPricing);
-      });
-      renderPricing();
-
-      // Bilingual Translation Dictionary
-      const DICT = {
-        ar: {
-          nav_prog: 'البرامج ▾', nav_sec: 'مجالات العمل ▾', nav_feat: 'المزايا', nav_price: 'الأسعار', nav_addons: 'الخدمات الإضافية',
-          nav_login: '🔐 تسجيل الدخول', nav_signup: 'ابدأ الاستخدام مجاناً',
-          h_badge: '⚡ الذكاء الاصطناعي في أبهى صوره',
-          h_title_1: 'شريكك الرقمي لإدارة أعمالك',
-          h_title_2: 'بدقة محاسبية حيث تتحول الفوضى إلى أرقام',
-          h_desc: 'أدِر المبيعات ونقاط البيع، المخزون، الحسابات العامة، المدارس، المستشفيات والعيادات، المقاولات، التصنيع، والموارد البشرية في منظومة سحابية واحدة متوافقة مع الفاتورة الإلكترونية لكافة القطاعات العربية.',
-          h_cta1: '🚀 ابدأ 14 يوماً مجاناً', h_cta2: '🔐 دخول مساحة العمل',
-          tr1: '✓ تجربة مجانية 14 يوماً', tr2: '✓ لا حاجة لبطاقة ائتمان', tr3: '✓ جاهز للعمل فوراً', tr4: '✓ شامل جميع التطبيقات والتقارير',
-          hc_curr_lbl: 'العملة:', hc_k1: 'صافي مبيعات اليوم', hc_k2: 'السيولة بالخزينة والبنك', hc_k2s: '✓ ميزان المراجعة متزن', hc_feed_t: 'أحدث القيود الآلية (قيد مزدوج):',
-          sec_m_t: 'منظومة برمجية متكاملة تغطي كافة إدارات منشأتك',
-          sec_m_d: 'ترابط محاسبي لحظي بين جميع الإدارات — كل فاتورة، حركة مخزنية، مسير رواتب، أو مستخلص مشروع يُنشئ قيده المحاسبي تلقائياً.',
-          sec_p_t: 'باقات مرنة تناسب حجم ونشاط منشأتك',
-          sec_p_d: 'اختر عملتك المحلية ومجال عملك وفعّل مفتاح الخصم السنوي 20% لحساب السعر الفوري — ابدأ بـ 14 يوماً مجاناً.',
-          bill_m: 'دفع شهري', bill_y: 'دفع سنوي', save_20: 'وفر 20%',
-          sec_a_t: 'خدمات وحلول مؤسسية إضافية عند الطلب',
-          sec_a_d: 'نرافقك في التحول الرقمي الكامل من التخصيص البرمجي وحتى ربط الفروع وأجهزة نقاط البيع والبصمة.',
-          mf_about: 'منصة سحابية متكاملة لإدارة الأعمال والمحاسبة والمخزون والموارد البشرية في الوطن العربي، مدعومة بالذكاء الاصطناعي وتقارير ذكاء الأعمال.',
-          comp_sa: 'متوافق مع هيئة الزكاة والضريبة (ZATCA)',
-          comp_eg: 'متوافق مع الفاتورة الإلكترونية المصرية (ETA)',
-          comp_ae: 'متوافق مع الهيئة الاتحادية للضرائب (FTA)',
-          comp_sec: 'تشفير بنكي وعزل بيانات سحابي كامل',
-          mf_col_prog: 'البرامج والأنظمة',
-          mf_col_sec: 'مجالات العمل والقطاعات',
-          mf_col_help: 'ابدأ الآن والمساعدة',
-          mf_trial: '🚀 إنشاء حساب تجريبي (14 يوماً مجاناً)',
-          mf_calc: '🧮 حاسبة الباقات بالعملات المحلية',
-          mf_rep: '📊 مركز الـ 151 تقريراً محورياً',
-          mf_col_contact: 'تواصل معنا',
-          mf_loc: '📍 القاهرة • الرياض • دبي',
-          mf_sup: '🟢 دعم فني سحابي على مدار الساعة',
-          ft_rights: 'جميع الحقوق محفوظة'
-        },
-        en: {
-          nav_prog: 'Modules ▾', nav_sec: 'Industries ▾', nav_feat: 'Features', nav_price: 'Pricing', nav_addons: 'Add-ons',
-          nav_login: '🔐 Sign In', nav_signup: 'Start Free Trial',
-          h_badge: '⚡ AI-Powered Cloud ERP',
-          h_title_1: 'Your Digital Partner to Manage Your Business',
-          h_title_2: 'With Accounting Precision Where Chaos Turns Into Numbers',
-          h_desc: 'Manage Sales, POS, Inventory, General Ledger, Schools, Hospitals & Clinics, Contracting, Manufacturing, and HR in one unified cloud platform for all Arab sectors.',
-          h_cta1: '🚀 Start 14-Day Free Trial', h_cta2: '🔐 Open Workspace',
-          tr1: '✓ 14-Day Free Trial', tr2: '✓ No Credit Card Required', tr3: '✓ Ready Immediately', tr4: '✓ All Apps & Reports Included',
-          hc_curr_lbl: 'Currency:', hc_k1: "Today's Net Sales", hc_k2: 'Cash & Bank Liquidity', hc_k2s: '✓ Trial Balance Matched', hc_feed_t: 'Latest Automated Double-Entry Journals:',
-          sec_m_t: 'Integrated Modules Covering Every Department',
-          sec_m_d: 'Real-time accounting integration — every invoice, stock move, payroll run, or project certificate posts automatically.',
-          sec_p_t: 'Flexible Plans Tailored to Your Industry',
-          sec_p_d: 'Select your local currency, business sector, and toggle the 20% annual discount switch.',
-          bill_m: 'Monthly', bill_y: 'Annual', save_20: 'Save 20%',
-          sec_a_t: 'Enterprise Add-On Services on Demand',
-          sec_a_d: 'End-to-end digital transformation from custom integrations to multi-branch POS & biometric rollout.',
-          mf_about: 'Unified cloud platform for ERP, accounting, inventory, and HR across the Arab world, powered by AI and Business Intelligence.',
-          comp_sa: 'Compliant with Saudi ZATCA E-Invoicing',
-          comp_eg: 'Compliant with Egyptian ETA E-Invoicing',
-          comp_ae: 'Compliant with UAE FTA Tax Standards',
-          comp_sec: 'Bank-Grade Encryption & Tenant Isolation',
-          mf_col_prog: 'Programs & Modules',
-          mf_col_sec: 'Industries & Sectors',
-          mf_col_help: 'Quick Start & Help',
-          mf_trial: '🚀 Create Free Trial Account (14 Days)',
-          mf_calc: '🧮 Multi-Currency Pricing Calculator',
-          mf_rep: '📊 151 Advanced Pivot Reports Hub',
-          mf_col_contact: 'Contact Us',
-          mf_loc: '📍 Cairo • Riyadh • Dubai',
-          mf_sup: '🟢 24/7 Cloud Technical Support',
-          ft_rights: 'All Rights Reserved'
-        }
-      };
-
-      document.getElementById('btnLang').onclick = function () {
-        currentLang = currentLang === 'ar' ? 'en' : 'ar';
-        const root = document.getElementById('htmlRoot');
-        root.lang = currentLang;
-        root.dir = currentLang === 'en' ? 'ltr' : 'rtl';
-        this.textContent = currentLang === 'en' ? '🌐 عربي' : '🌐 English';
-        const map = DICT[currentLang];
-        document.querySelectorAll('[data-i18n]').forEach(function (el) {
-          const k = el.getAttribute('data-i18n');
-          if (map[k]) el.textContent = map[k];
-        });
-        renderDynamicCatalogs();
-        renderPricing();
-      };
     })();
-  </script>
-    <script>
-    document.write('<script src="js/kx-landing-lead.js?t=' + Date.now() + '"><\/script>');
   </script>
 </body>
 </html>
